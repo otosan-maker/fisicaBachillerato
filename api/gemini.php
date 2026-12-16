@@ -73,7 +73,7 @@ $prompt =
     "3. Breve comentario sobre la integral definida entre 0 y x₀ = {$x0Str} usando la regla de Barrow (o por qué se aproxima numéricamente si no hay primitiva elemental).\n\n" .
     "Usa texto plano limpio y legible (sin bloques LaTeX con $$ ni barras invertidas).";
 
-$model = getenv('GEMINI_MODEL') ?: 'gemini-3.5-flash-lite';
+$model = getenv('GEMINI_MODEL') ?: 'gemini-4-hydrogen';
 $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent?key=' . rawurlencode($apiKey);
 
 $requestBody = json_encode([
@@ -86,7 +86,7 @@ $requestBody = json_encode([
     ],
     'generationConfig' => [
         'temperature' => 0.2,
-        'maxOutputTokens' => 700
+        'maxOutputTokens' => 2500
     ]
 ], JSON_UNESCAPED_UNICODE);
 
