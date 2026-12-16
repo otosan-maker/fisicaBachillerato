@@ -47,9 +47,9 @@ if (!is_array($payload)) {
 }
 
 $expr = isset($payload['expr']) ? trim((string) $payload['expr']) : '';
-if ($expr === '' || mb_strlen($expr) > 120) {
+if ($expr === '' || strlen($expr) > 160) {
     http_response_code(400);
-    echo json_encode(['error' => 'Expresión matemática vacía o demasiado larga (máx. 120 caracteres).'], JSON_UNESCAPED_UNICODE);
+    echo json_encode(['error' => 'Expresión matemática vacía o demasiado larga (máx. 160 caracteres).'], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
