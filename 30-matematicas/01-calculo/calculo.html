@@ -1997,7 +1997,7 @@
               `2. Muestra los pasos clave y el resultado F(x) + C.\n` +
               `3. Comenta brevemente el valor de la integral definida entre 0 y x₀ = ${fmt(state.x0, 2)}.\n` +
               `Usa texto plano legible (sin LaTeX complejo).`;
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
             resp = await fetch(url, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
