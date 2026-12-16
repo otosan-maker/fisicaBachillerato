@@ -1,0 +1,2201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratorio de Cálculo 2D — Funciones, Derivadas e Integrales</title>
+  <style>
+    :root {
+      --bg-app: #090e1a;
+      --bg-panel: #101829;
+      --bg-card: #162036;
+      --bg-card-hover: #1c2944;
+      --bg-input: #0c1322;
+      --border: #24324d;
+      --border-strong: #364b73;
+      --text: #e6eefc;
+      --text-muted: #8ea1c2;
+      --text-dim: #5e7296;
+      --fn: #38bdf8;
+      --deriv: #f59e0b;
+      --integ: #34d399;
+      --integ-neg: #f43f5e;
+      --point: #f43f5e;
+      --gemini: #c084fc;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --radius: 10px;
+      --radius-sm: 7px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg-app);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.4;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Barra superior */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 14px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .home-link:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--fn);
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.30), rgba(56, 189, 248, 0.26));
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: #a5b4fc;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .brand p {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .toggle-bar {
+      display: flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-card);
+      color: var(--text);
+    }
+
+    .btn-deriv.active {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: rgba(245, 158, 11, 0.65);
+      color: #fde68a;
+    }
+
+    .btn-integ.active {
+      background: rgba(52, 211, 153, 0.20);
+      border-color: rgba(52, 211, 153, 0.62);
+      color: #a7f3d0;
+    }
+
+    .btn-subtle {
+      background: var(--bg-card);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-subtle:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-gemini {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.25), rgba(99, 102, 241, 0.25));
+      border-color: rgba(192, 132, 252, 0.55);
+      color: #e9d5ff;
+      width: 100%;
+      justify-content: center;
+      padding: 8px 12px;
+    }
+
+    .btn-gemini:hover {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.38), rgba(99, 102, 241, 0.38));
+      color: #ffffff;
+    }
+
+    .btn-gemini:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .dot-fn { background: var(--fn); box-shadow: 0 0 6px var(--fn); }
+    .dot-deriv { background: var(--deriv); box-shadow: 0 0 6px var(--deriv); }
+    .dot-integ { background: var(--integ); box-shadow: 0 0 6px var(--integ); }
+    .dot-point { background: var(--point); box-shadow: 0 0 6px var(--point); }
+
+    .preset-select {
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .preset-select option {
+      background: var(--bg-panel);
+      color: var(--text);
+    }
+
+    /* Workspace principal */
+    .workspace {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+    }
+
+    .stage {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      background:
+        radial-gradient(circle at 50% 48%, rgba(28, 45, 78, 0.36) 0%, #090e1a 74%);
+      overflow: hidden;
+    }
+
+    #simCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #simCanvas.dragging-point {
+      cursor: ew-resize;
+    }
+
+    /* Overlays flotantes */
+    .overlay-top-left {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      z-index: 10;
+      max-width: calc(100% - 170px);
+    }
+
+    .chip-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 24, 41, 0.84);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.14s ease;
+    }
+
+    .chip-toggle:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .chip-toggle .indicator {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-dim);
+    }
+
+    .chip-toggle.active {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(22, 32, 54, 0.92);
+      color: var(--text);
+    }
+
+    .chip-toggle.active .indicator {
+      background: var(--fn);
+      box-shadow: 0 0 7px var(--fn);
+    }
+
+    .overlay-top-right {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 10;
+    }
+
+    .cam-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 9px;
+      background: rgba(16, 24, 41, 0.86);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+
+    .cam-btn {
+      padding: 5px 9px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .cam-btn:hover {
+      background: var(--bg-card-hover);
+      color: var(--text);
+    }
+
+    .overlay-bottom-left {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 10;
+      max-width: calc(100% - 310px);
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(16, 24, 41, 0.84);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px 11px;
+      font-size: 11px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .overlay-bottom-right {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      z-index: 10;
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      background: rgba(16, 24, 41, 0.88);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .overlay-bottom-right strong {
+      color: var(--text);
+    }
+
+    /* Barra lateral */
+    .sidebar {
+      width: 412px;
+      flex-shrink: 0;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 13px;
+      gap: 11px;
+    }
+
+    .sidebar::-webkit-scrollbar { width: 6px; }
+    .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .panel-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .badge-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      color: #bae6fd;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .badge-pill.amber {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.36);
+      color: #fde68a;
+    }
+
+    .badge-pill.emerald {
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.36);
+      color: #a7f3d0;
+    }
+
+    .badge-pill.purple {
+      background: rgba(192, 132, 252, 0.14);
+      border-color: rgba(192, 132, 252, 0.36);
+      color: #e9d5ff;
+    }
+
+    .fn-input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .fn-prefix {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--fn);
+      white-space: nowrap;
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--fn);
+    }
+
+    .quick-tokens {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .tok-btn {
+      padding: 3px 7px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tok-btn:hover {
+      background: var(--bg-card-hover);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .error-msg {
+      padding: 6px 9px;
+      border-radius: 6px;
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.42);
+      color: #fecdd3;
+      font-size: 11.5px;
+    }
+
+    .slider-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .slider-header strong {
+      font-family: var(--font-mono);
+      color: var(--text);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .metric-box {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .metric-box.accent-fn { border-left: 3px solid var(--fn); }
+    .metric-box.accent-deriv { border-left: 3px solid var(--deriv); }
+    .metric-box.accent-integ { border-left: 3px solid var(--integ); }
+    .metric-box.accent-gemini { border-left: 3px solid var(--gemini); }
+
+    .metric-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+    }
+
+    .metric-main {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .metric-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .symbolic-box {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #e0f2fe;
+      word-break: break-word;
+    }
+
+    .hint-note {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      line-height: 1.48;
+    }
+
+    .gemini-output {
+      padding: 9px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid rgba(192, 132, 252, 0.35);
+      font-size: 12px;
+      color: #e2e8f0;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .config-details summary {
+      font-size: 11px;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .config-body {
+      margin-top: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 960px) {
+      html, body { overflow: auto; }
+      .app { height: auto; min-height: 100vh; }
+      .workspace { flex-direction: column; }
+      .stage { height: 520px; flex: none; }
+      .sidebar { width: 100%; border-left: none; border-top: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Barra superior -->
+    <header class="topbar">
+      <div class="brand">
+        <a class="home-link" href="../../index.html" title="Volver a la portada principal">← Inicio</a>
+        <div class="brand-icon">∫</div>
+        <div>
+          <h1>Cálculo 2D · Funciones, Derivadas e Integrales</h1>
+          <p>Gráfica y = f(x) · Tangente y derivada f'(x) · Integral definida ∫<sub>0</sub><sup>x₀</sup> f(t)dt</p>
+        </div>
+      </div>
+
+      <div class="toggle-bar" role="toolbar" aria-label="Mostrar derivada e integral">
+        <button class="btn btn-deriv active" id="toggleDerivBtn" title="Mostrar u ocultar la recta tangente y la gráfica de la derivada f'(x)">
+          <span class="dot dot-deriv"></span> Derivada f'(x)
+        </button>
+        <button class="btn btn-integ active" id="toggleIntegBtn" title="Mostrar u ocultar el área sombreada entre 0 y x₀ y la gráfica de la integral F(x)">
+          <span class="dot dot-integ"></span> Integral ∫<sub>0</sub><sup>x₀</sup>
+        </button>
+      </div>
+
+      <div class="toolbar-group">
+        <select id="presetSelect" class="preset-select" title="Cargar función de ejemplo">
+          <option value="">Ejemplos...</option>
+          <option value="cubic" selected>Polinomio cúbico: x^3/4 - 2*x</option>
+          <option value="sine">Trigonométrica: 2*sen(x)</option>
+          <option value="parabola">Parábola: 0.5*x^2 - 1</option>
+          <option value="exp">Exponencial: e^(0.4*x)</option>
+          <option value="rational">Racional: 2/(1 + x^2)</option>
+          <option value="parts">Por partes: x*cos(x)</option>
+          <option value="gauss">Campana de Gauss: 3*e^(-x^2/4)</option>
+          <option value="log">Logarítmica: ln(x^2 + 1)</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Área de trabajo -->
+    <main class="workspace">
+      <!-- Plano cartesiano 2D -->
+      <section class="stage" id="stage">
+        <canvas id="simCanvas"></canvas>
+
+        <!-- Capas visuales -->
+        <div class="overlay-top-left">
+          <button class="chip-toggle active" data-layer="tangent" title="Mostrar la recta tangente y el triángulo de pendiente en x₀">
+            <span class="indicator"></span> Recta tangente
+          </button>
+          <button class="chip-toggle active" data-layer="area" title="Sombrear el área de la integral definida entre 0 y x₀">
+            <span class="indicator"></span> Área ∫<sub>0</sub><sup>x₀</sup>
+          </button>
+          <button class="chip-toggle" data-layer="riemann" title="Mostrar rectángulos de Riemann para ver la estimación numérica">
+            <span class="indicator"></span> Rectángulos Riemann
+          </button>
+          <button class="chip-toggle active" data-layer="grid" title="Mostrar rejilla cartesiana">
+            <span class="indicator"></span> Rejilla
+          </button>
+        </div>
+
+        <!-- Controles de zoom -->
+        <div class="overlay-top-right">
+          <div class="cam-group" role="group" aria-label="Zoom">
+            <button class="cam-btn" id="zoomInBtn" title="Acercar">+</button>
+            <button class="cam-btn" id="zoomOutBtn" title="Alejar">−</button>
+            <button class="cam-btn" id="resetViewBtn" title="Centrar vista">⌖</button>
+          </div>
+        </div>
+
+        <!-- Leyenda -->
+        <div class="overlay-bottom-left">
+          <span class="legend-item"><span class="dot dot-fn"></span> f(x)</span>
+          <span class="legend-item"><span class="dot dot-deriv"></span> f'(x) y tangente</span>
+          <span class="legend-item"><span class="dot dot-integ"></span> F(x) = ∫<sub>0</sub><sup>x</sup> f(t)dt</span>
+          <span class="legend-item"><span class="dot dot-point"></span> Punto x₀ (arrástralo)</span>
+        </div>
+
+        <!-- Lectura bajo cursor -->
+        <div class="overlay-bottom-right" id="cursorReadout">
+          Arrastra el punto rojo x₀ · Arrastra fondo para mover
+        </div>
+      </section>
+
+      <!-- Panel lateral -->
+      <aside class="sidebar">
+        <!-- 1. Entrada de función y punto x₀ -->
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Función y punto de evaluación</span>
+            <span class="badge-pill" id="x0Badge">x₀ = 1,50</span>
+          </div>
+
+          <div class="fn-input-row">
+            <span class="fn-prefix">f(x) =</span>
+            <input id="fnInput" class="text-input" type="text" value="x^3/4 - 2*x" spellcheck="false" autocomplete="off" />
+          </div>
+
+          <div class="quick-tokens" aria-label="Insertar funciones rápidas">
+            <button class="tok-btn" data-insert="x^2">x²</button>
+            <button class="tok-btn" data-insert="x^3">x³</button>
+            <button class="tok-btn" data-insert="sen(x)">sen(x)</button>
+            <button class="tok-btn" data-insert="cos(x)">cos(x)</button>
+            <button class="tok-btn" data-insert="e^x">eˣ</button>
+            <button class="tok-btn" data-insert="ln(x)">ln(x)</button>
+            <button class="tok-btn" data-insert="sqrt(x)">√x</button>
+            <button class="tok-btn" data-insert="1/(1+x^2)">1/(1+x²)</button>
+          </div>
+
+          <div id="parseError" class="error-msg hidden"></div>
+
+          <div class="slider-block">
+            <div class="slider-header">
+              <span>Punto x₀ (o arrástralo sobre la gráfica)</span>
+              <strong id="x0SliderVal">1,50</strong>
+            </div>
+            <input id="x0Slider" type="range" min="-6" max="6" step="0.05" value="1.5" />
+          </div>
+        </div>
+
+        <!-- 2. Valores numéricos en x₀ -->
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Valores en x₀</span>
+            <span class="badge-pill">Estimación numérica</span>
+          </div>
+
+          <div class="metric-box accent-fn">
+            <span class="metric-label">Valor de la función <span style="text-transform:none;">f(x₀)</span></span>
+            <span class="metric-main" id="mFx">0,00</span>
+          </div>
+
+          <div class="two-col">
+            <div class="metric-box accent-deriv" id="derivMetricBox">
+              <span class="metric-label">Derivada <span style="text-transform:none;">f'(x₀)</span></span>
+              <span class="metric-main" id="mDeriv">0,00</span>
+              <span class="metric-sub" id="mTangentEq">Pendiente tangente</span>
+            </div>
+
+            <div class="metric-box accent-integ" id="integMetricBox">
+              <span class="metric-label">Integral <span style="text-transform:none;">∫<sub>0</sub><sup>x₀</sup> f(t)dt</span></span>
+              <span class="metric-main" id="mInteg">0,00</span>
+              <span class="metric-sub">Simpson compuesto</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Expresiones simbólicas y pistas -->
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Expresión simbólica y pistas</span>
+            <span class="badge-pill amber">Cálculo simbólico</span>
+          </div>
+
+          <div class="slider-block">
+            <span class="metric-label" style="color: var(--deriv);">Derivada simbólica f'(x)</span>
+            <div class="symbolic-box" id="symDerivBox" style="border-color: rgba(245, 158, 11, 0.35); color: #fde68a;">
+              —
+            </div>
+          </div>
+
+          <div class="slider-block">
+            <span class="metric-label" style="color: var(--integ);">Integral indefinida ∫ f(x) dx</span>
+            <div class="symbolic-box" id="symIntegBox" style="border-color: rgba(52, 211, 153, 0.35); color: #a7f3d0;">
+              —
+            </div>
+          </div>
+
+          <div class="hint-note" id="integHintBox">
+            <strong>Pista:</strong> escribe una función para ver cómo calcular su derivada e integral.
+          </div>
+        </div>
+
+        <!-- 4. Asistente Gemini opcional para integrales paso a paso -->
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Asistente IA (Gemini)</span>
+            <span class="badge-pill purple">Paso a paso</span>
+          </div>
+
+          <button id="askGeminiBtn" class="btn btn-gemini">
+            ✨ Pedir integral paso a paso a Gemini
+          </button>
+
+          <details class="config-details" id="geminiConfigDetails">
+            <summary>Configurar API Key de Gemini o Proxy (guardado solo en tu navegador)</summary>
+            <div class="config-body">
+              <input id="geminiKeyInput" class="text-input" type="password" placeholder="API Key de Google AI Studio (AIza...)" />
+              <input id="geminiProxyInput" class="text-input" type="text" placeholder="Opcional: URL proxy (ej. Cloudflare Worker)" />
+              <span class="metric-sub">La clave se guarda únicamente en <code>localStorage</code> de tu navegador y nunca se sube al repositorio.</span>
+            </div>
+          </details>
+
+          <div id="geminiOutput" class="gemini-output hidden"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ======================================================================
+         1. Parser matemático seguro (Tokenizer + Recursive Descent -> AST)
+         ====================================================================== */
+      function normalizeExpr(raw) {
+        return raw
+          .trim()
+          .replace(/,/g, '.')
+          .replace(/π/g, 'pi')
+          .replace(/·/g, '*')
+          .replace(/×/g, '*')
+          .replace(/−/g, '-')
+          .replace(/²/g, '^2')
+          .replace(/³/g, '^3');
+      }
+
+      const FUNC_MAP = {
+        sin: 'sin', sen: 'sin',
+        cos: 'cos',
+        tan: 'tan', tg: 'tan',
+        asin: 'asin', arcsin: 'asin', arcsen: 'asin',
+        acos: 'acos', arccos: 'acos',
+        atan: 'atan', arctan: 'atan', arctg: 'atan',
+        exp: 'exp',
+        ln: 'ln', log: 'ln',
+        log10: 'log10',
+        sqrt: 'sqrt', raiz: 'sqrt',
+        abs: 'abs'
+      };
+
+      function tokenize(input) {
+        const s = normalizeExpr(input);
+        const tokens = [];
+        let i = 0;
+        while (i < s.length) {
+          const ch = s[i];
+          if (/\s/.test(ch)) { i++; continue; }
+          if (/[0-9.]/.test(ch)) {
+            let num = '';
+            while (i < s.length && /[0-9.]/.test(s[i])) num += s[i++];
+            if (isNaN(Number(num))) throw new Error(`Número inválido: ${num}`);
+            tokens.push({ type: 'num', value: Number(num) });
+            continue;
+          }
+          if (/[a-zA-Z]/.test(ch)) {
+            let id = '';
+            while (i < s.length && /[a-zA-Z0-9]/.test(s[i])) id += s[i++];
+            const low = id.toLowerCase();
+            if (low === 'x') {
+              tokens.push({ type: 'var', name: 'x' });
+            } else if (low === 'pi') {
+              tokens.push({ type: 'const', name: 'pi', value: Math.PI });
+            } else if (low === 'e') {
+              tokens.push({ type: 'const', name: 'e', value: Math.E });
+            } else if (FUNC_MAP[low]) {
+              tokens.push({ type: 'fn', name: FUNC_MAP[low] });
+            } else {
+              throw new Error(`Identificador desconocido: "${id}"`);
+            }
+            continue;
+          }
+          if ('+-*/^()'.includes(ch)) {
+            tokens.push({ type: 'op', value: ch });
+            i++;
+            continue;
+          }
+          throw new Error(`Carácter no reconocido: "${ch}"`);
+        }
+
+        // Insertar multiplicación implícita: 2x, 3sin(x), x(x+1), (x+1)(x-1), e x, pi x
+        const out = [];
+        const isValueEnd = t => t && (t.type === 'num' || t.type === 'var' || t.type === 'const' || (t.type === 'op' && t.value === ')'));
+        const isValueStart = t => t && (t.type === 'num' || t.type === 'var' || t.type === 'const' || t.type === 'fn' || (t.type === 'op' && t.value === '('));
+
+        for (let k = 0; k < tokens.length; k++) {
+          if (k > 0 && isValueEnd(tokens[k - 1]) && isValueStart(tokens[k])) {
+            out.push({ type: 'op', value: '*' });
+          }
+          out.push(tokens[k]);
+        }
+        return out;
+      }
+
+      function parseExpression(raw) {
+        const tokens = tokenize(raw);
+        if (tokens.length === 0) throw new Error('Escribe una función, por ejemplo: x^2 - 1');
+        let pos = 0;
+        const peek = () => tokens[pos];
+        const consume = () => tokens[pos++];
+
+        function parseAddSub() {
+          let node = parseMulDiv();
+          while (peek() && peek().type === 'op' && (peek().value === '+' || peek().value === '-')) {
+            const op = consume().value;
+            const right = parseMulDiv();
+            node = { type: 'bin', op, left: node, right };
+          }
+          return node;
+        }
+
+        function parseMulDiv() {
+          let node = parseUnary();
+          while (peek() && peek().type === 'op' && (peek().value === '*' || peek().value === '/')) {
+            const op = consume().value;
+            const right = parseUnary();
+            node = { type: 'bin', op, left: node, right };
+          }
+          return node;
+        }
+
+        function parseUnary() {
+          if (peek() && peek().type === 'op' && (peek().value === '+' || peek().value === '-')) {
+            const op = consume().value;
+            const arg = parseUnary();
+            return op === '-' ? { type: 'neg', arg } : arg;
+          }
+          return parsePower();
+        }
+
+        function parsePower() {
+          let base = parsePrimary();
+          if (peek() && peek().type === 'op' && peek().value === '^') {
+            consume();
+            const exp = parseUnary(); // asociativo a la derecha: 2^3^2 y e^-x^2
+            return { type: 'bin', op: '^', left: base, right: exp };
+          }
+          return base;
+        }
+
+        function parsePrimary() {
+          const tok = peek();
+          if (!tok) throw new Error('Expresión incompleta');
+          if (tok.type === 'num') { consume(); return { type: 'num', value: tok.value }; }
+          if (tok.type === 'var') { consume(); return { type: 'var', name: 'x' }; }
+          if (tok.type === 'const') { consume(); return { type: 'const', name: tok.name, value: tok.value }; }
+          if (tok.type === 'fn') {
+            consume();
+            if (!peek() || peek().type !== 'op' || peek().value !== '(') {
+              throw new Error(`Falta "(" después de ${tok.name}`);
+            }
+            consume();
+            const arg = parseAddSub();
+            if (!peek() || peek().type !== 'op' || peek().value !== ')') {
+              throw new Error(`Falta ")" para cerrar ${tok.name}(...)`);
+            }
+            consume();
+            return { type: 'fn', name: tok.name, arg };
+          }
+          if (tok.type === 'op' && tok.value === '(') {
+            consume();
+            const inner = parseAddSub();
+            if (!peek() || peek().type !== 'op' || peek().value !== ')') {
+              throw new Error('Falta un paréntesis de cierre ")"');
+            }
+            consume();
+            return inner;
+          }
+          throw new Error(`Token inesperado: "${tok.value || tok.name}"`);
+        }
+
+        const ast = parseAddSub();
+        if (pos < tokens.length) throw new Error('Sobran caracteres al final de la expresión');
+        return ast;
+      }
+
+      function evalAST(node, x) {
+        switch (node.type) {
+          case 'num': return node.value;
+          case 'const': return node.value;
+          case 'var': return x;
+          case 'neg': return -evalAST(node.arg, x);
+          case 'bin': {
+            const a = evalAST(node.left, x);
+            const b = evalAST(node.right, x);
+            if (node.op === '+') return a + b;
+            if (node.op === '-') return a - b;
+            if (node.op === '*') return a * b;
+            if (node.op === '/') return Math.abs(b) < 1e-12 ? NaN : a / b;
+            if (node.op === '^') return Math.pow(a, b);
+            return NaN;
+          }
+          case 'fn': {
+            const v = evalAST(node.arg, x);
+            switch (node.name) {
+              case 'sin': return Math.sin(v);
+              case 'cos': return Math.cos(v);
+              case 'tan': return Math.tan(v);
+              case 'asin': return Math.asin(v);
+              case 'acos': return Math.acos(v);
+              case 'atan': return Math.atan(v);
+              case 'exp': return Math.exp(v);
+              case 'ln': return v > 0 ? Math.log(v) : NaN;
+              case 'log10': return v > 0 ? Math.log10(v) : NaN;
+              case 'sqrt': return v >= 0 ? Math.sqrt(v) : NaN;
+              case 'abs': return Math.abs(v);
+              default: return NaN;
+            }
+          }
+          default: return NaN;
+        }
+      }
+
+      /* ======================================================================
+         2. Motor simbólico: Derivada, Simplificación, Integral y Pistas
+         ====================================================================== */
+      const N = v => ({ type: 'num', value: v });
+      const BIN = (op, left, right) => ({ type: 'bin', op, left, right });
+      const FN = (name, arg) => ({ type: 'fn', name, arg });
+      const NEG = arg => ({ type: 'neg', arg });
+
+      function isNum(n, val) {
+        return n && n.type === 'num' && (val === undefined ? true : Math.abs(n.value - val) < 1e-11);
+      }
+      function isConstExpr(n) {
+        if (!n) return true;
+        if (n.type === 'num' || n.type === 'const') return true;
+        if (n.type === 'var') return false;
+        if (n.type === 'neg' || n.type === 'fn') return isConstExpr(n.arg);
+        if (n.type === 'bin') return isConstExpr(n.left) && isConstExpr(n.right);
+        return false;
+      }
+
+      function diffAST(node) {
+        if (isConstExpr(node)) return N(0);
+        if (node.type === 'var') return N(1);
+        if (node.type === 'neg') return NEG(diffAST(node.arg));
+        if (node.type === 'bin') {
+          const u = node.left, v = node.right;
+          const du = diffAST(u), dv = diffAST(v);
+          if (node.op === '+' || node.op === '-') return BIN(node.op, du, dv);
+          if (node.op === '*') return BIN('+', BIN('*', du, v), BIN('*', u, dv));
+          if (node.op === '/') {
+            return BIN('/', BIN('-', BIN('*', du, v), BIN('*', u, dv)), BIN('^', v, N(2)));
+          }
+          if (node.op === '^') {
+            if (isConstExpr(v)) {
+              // u^c -> c * u^(c-1) * u'
+              return BIN('*', BIN('*', v, BIN('^', u, BIN('-', v, N(1)))), du);
+            }
+            if (isConstExpr(u)) {
+              // e^v o c^v
+              if (u.type === 'const' && u.name === 'e') {
+                return BIN('*', node, dv);
+              }
+              return BIN('*', BIN('*', node, FN('ln', u)), dv);
+            }
+            // u^v general
+            return BIN('*', node, BIN('+', BIN('*', dv, FN('ln', u)), BIN('/', BIN('*', v, du), u)));
+          }
+        }
+        if (node.type === 'fn') {
+          const u = node.arg;
+          const du = diffAST(u);
+          let outer = N(1);
+          switch (node.name) {
+            case 'sin': outer = FN('cos', u); break;
+            case 'cos': outer = NEG(FN('sin', u)); break;
+            case 'tan': outer = BIN('/', N(1), BIN('^', FN('cos', u), N(2))); break;
+            case 'exp': outer = FN('exp', u); break;
+            case 'ln': outer = BIN('/', N(1), u); break;
+            case 'log10': outer = BIN('/', N(1), BIN('*', u, FN('ln', N(10)))); break;
+            case 'sqrt': outer = BIN('/', N(1), BIN('*', N(2), FN('sqrt', u))); break;
+            case 'asin': outer = BIN('/', N(1), FN('sqrt', BIN('-', N(1), BIN('^', u, N(2))))); break;
+            case 'acos': outer = BIN('/', N(-1), FN('sqrt', BIN('-', N(1), BIN('^', u, N(2))))); break;
+            case 'atan': outer = BIN('/', N(1), BIN('+', N(1), BIN('^', u, N(2)))); break;
+            case 'abs': outer = BIN('/', u, FN('abs', u)); break;
+          }
+          return BIN('*', outer, du);
+        }
+        return N(0);
+      }
+
+      function simplifyOnce(node) {
+        if (!node) return node;
+        if (node.type === 'neg') {
+          const a = simplifyOnce(node.arg);
+          if (isNum(a, 0)) return N(0);
+          if (a.type === 'num') return N(-a.value);
+          if (a.type === 'neg') return a.arg;
+          return NEG(a);
+        }
+        if (node.type === 'fn') {
+          const a = simplifyOnce(node.arg);
+          if (node.name === 'ln' && a.type === 'const' && a.name === 'e') return N(1);
+          return FN(node.name, a);
+        }
+        if (node.type === 'bin') {
+          const l = simplifyOnce(node.left);
+          const r = simplifyOnce(node.right);
+          const op = node.op;
+
+          if (l.type === 'num' && r.type === 'num') {
+            if (op === '+') return N(l.value + r.value);
+            if (op === '-') return N(l.value - r.value);
+            if (op === '*') return N(l.value * r.value);
+            if (op === '/' && Math.abs(r.value) > 1e-12) return N(l.value / r.value);
+            if (op === '^') return N(Math.pow(l.value, r.value));
+          }
+
+          if (op === '+') {
+            if (isNum(l, 0)) return r;
+            if (isNum(r, 0)) return l;
+            if (r.type === 'neg') return BIN('-', l, r.arg);
+            if (r.type === 'num' && r.value < 0) return BIN('-', l, N(-r.value));
+          }
+          if (op === '-') {
+            if (isNum(r, 0)) return l;
+            if (isNum(l, 0)) return simplifyOnce(NEG(r));
+            if (r.type === 'neg') return BIN('+', l, r.arg);
+            if (r.type === 'num' && r.value < 0) return BIN('+', l, N(-r.value));
+          }
+          if (op === '*') {
+            if (isNum(l, 0) || isNum(r, 0)) return N(0);
+            if (isNum(l, 1)) return r;
+            if (isNum(r, 1)) return l;
+            if (isNum(l, -1)) return simplifyOnce(NEG(r));
+            if (isNum(r, -1)) return simplifyOnce(NEG(l));
+            if (l.type === 'neg' && r.type === 'neg') return BIN('*', l.arg, r.arg);
+            if (r.type === 'neg') return NEG(BIN('*', l, r.arg));
+            if (l.type === 'neg') return NEG(BIN('*', l.arg, r));
+            // Combinar constantes en (c1 * expr) * c2 o c1 * (c2 * expr)
+            if (l.type === 'num' && r.type === 'bin' && r.op === '*' && r.left.type === 'num') {
+              return BIN('*', N(l.value * r.left.value), r.right);
+            }
+            if (r.type === 'num' && l.type === 'bin' && l.op === '*' && l.left.type === 'num') {
+              return BIN('*', N(r.value * l.left.value), l.right);
+            }
+            if (r.type === 'num' && l.type !== 'num') {
+              return BIN('*', r, l);
+            }
+            // c1 * (expr / c2) -> (c1/c2) * expr
+            if (l.type === 'num' && r.type === 'bin' && r.op === '/' && r.right.type === 'num') {
+              return BIN('*', N(l.value / r.right.value), r.left);
+            }
+            if (r.type === 'num' && l.type === 'bin' && l.op === '/' && l.right.type === 'num') {
+              return BIN('*', N(r.value / l.right.value), l.left);
+            }
+          }
+          if (op === '/') {
+            if (isNum(l, 0)) return N(0);
+            if (isNum(r, 1)) return l;
+            if (isNum(r, -1)) return simplifyOnce(NEG(l));
+            if (l.type === 'neg' && r.type === 'num') {
+              return NEG(BIN('/', l.arg, r));
+            }
+            if (l.type === 'bin' && l.op === '/' && l.right.type === 'num' && r.type === 'num') {
+              return BIN('/', l.left, N(l.right.value * r.value));
+            }
+            if (l.type === 'bin' && l.op === '*' && l.left.type === 'num' && r.type === 'num') {
+              return BIN('*', N(l.left.value / r.value), l.right);
+            }
+          }
+          if (op === '^') {
+            if (isNum(r, 0)) return N(1);
+            if (isNum(r, 1)) return l;
+            if (isNum(l, 0)) return N(0);
+            if (isNum(l, 1)) return N(1);
+          }
+          return BIN(op, l, r);
+        }
+        return node;
+      }
+
+      function simplifyAST(node) {
+        let cur = node;
+        for (let i = 0; i < 6; i++) cur = simplifyOnce(cur);
+        return cur;
+      }
+
+      function fmtCoeff(val) {
+        if (Math.abs(val - Math.round(val)) < 1e-8) return String(Math.round(val));
+        return Number(val.toFixed(3)).toString().replace('.', ',');
+      }
+
+      function prec(node) {
+        if (!node) return 99;
+        if (node.type === 'bin') {
+          if (node.op === '+' || node.op === '-') return 1;
+          if (node.op === '*' || node.op === '/') return 2;
+          if (node.op === '^') return 4;
+        }
+        if (node.type === 'neg') return 3;
+        return 5;
+      }
+
+      function formatAST(node, parentPrec = 0, isRightSub = false) {
+        if (!node) return '';
+        if (node.type === 'num') return fmtCoeff(node.value);
+        if (node.type === 'var') return 'x';
+        if (node.type === 'const') return node.name === 'pi' ? 'π' : 'e';
+        if (node.type === 'neg') {
+          const inner = formatAST(node.arg, 3);
+          const s = `-${inner}`;
+          return parentPrec > 3 ? `(${s})` : s;
+        }
+        if (node.type === 'fn') {
+          const fname = node.name === 'sin' ? 'sen' : (node.name === 'tan' ? 'tg' : node.name);
+          if (node.name === 'sqrt') return `√(${formatAST(node.arg, 0)})`;
+          if (node.name === 'abs') return `|${formatAST(node.arg, 0)}|`;
+          return `${fname}(${formatAST(node.arg, 0)})`;
+        }
+        if (node.type === 'bin') {
+          const p = prec(node);
+          const lStr = formatAST(node.left, p, false);
+          const rStr = formatAST(node.right, p + (node.op === '-' || node.op === '/' ? 1 : 0), true);
+          let out = '';
+          if (node.op === '+') out = `${lStr} + ${rStr}`;
+          else if (node.op === '-') out = `${lStr} − ${rStr}`;
+          else if (node.op === '*') out = `${lStr}·${rStr}`;
+          else if (node.op === '/') out = `${lStr} / ${rStr}`;
+          else if (node.op === '^') {
+            if (isNum(node.right, 2) && (node.left.type === 'var' || node.left.type === 'const')) {
+              out = `${lStr}²`;
+            } else if (isNum(node.right, 3) && (node.left.type === 'var' || node.left.type === 'const')) {
+              out = `${lStr}³`;
+            } else {
+              out = `${lStr}^${rStr}`;
+            }
+          }
+          const needParens = p < parentPrec || (isRightSub && p === parentPrec && (node.op === '-' || node.op === '/'));
+          return needParens ? `(${out})` : out;
+        }
+        return '';
+      }
+
+      // Detecta si un subárbol es lineal a*x + b
+      function matchLinear(node) {
+        const n = simplifyAST(node);
+        if (isConstExpr(n)) return { a: 0, b: evalAST(n, 0) };
+        if (n.type === 'var') return { a: 1, b: 0 };
+        if (n.type === 'neg') {
+          const m = matchLinear(n.arg);
+          return m ? { a: -m.a, b: -m.b } : null;
+        }
+        if (n.type === 'bin') {
+          if (n.op === '+' || n.op === '-') {
+            const m1 = matchLinear(n.left);
+            const m2 = matchLinear(n.right);
+            if (!m1 || !m2) return null;
+            return n.op === '+'
+              ? { a: m1.a + m2.a, b: m1.b + m2.b }
+              : { a: m1.a - m2.a, b: m1.b - m2.b };
+          }
+          if (n.op === '*') {
+            if (isConstExpr(n.left)) {
+              const c = evalAST(n.left, 0);
+              const m = matchLinear(n.right);
+              return m ? { a: c * m.a, b: c * m.b } : null;
+            }
+            if (isConstExpr(n.right)) {
+              const c = evalAST(n.right, 0);
+              const m = matchLinear(n.left);
+              return m ? { a: c * m.a, b: c * m.b } : null;
+            }
+          }
+          if (n.op === '/' && isConstExpr(n.right)) {
+            const c = evalAST(n.right, 0);
+            if (Math.abs(c) < 1e-12) return null;
+            const m = matchLinear(n.left);
+            return m ? { a: m.a / c, b: m.b / c } : null;
+          }
+        }
+        return null;
+      }
+
+      // Integrador simbólico local para familias elementales de Bachillerato
+      function integrateAST(rawNode) {
+        const node = simplifyAST(rawNode);
+        if (isConstExpr(node)) {
+          return BIN('*', node, { type: 'var', name: 'x' });
+        }
+        if (node.type === 'var') {
+          return BIN('/', BIN('^', { type: 'var', name: 'x' }, N(2)), N(2));
+        }
+        if (node.type === 'neg') {
+          const sub = integrateAST(node.arg);
+          return sub ? NEG(sub) : null;
+        }
+        if (node.type === 'bin') {
+          const l = node.left, r = node.right;
+          if (node.op === '+' || node.op === '-') {
+            const il = integrateAST(l);
+            const ir = integrateAST(r);
+            return (il && ir) ? BIN(node.op, il, ir) : null;
+          }
+          if (node.op === '*') {
+            if (isConstExpr(l)) {
+              const ir = integrateAST(r);
+              return ir ? BIN('*', l, ir) : null;
+            }
+            if (isConstExpr(r)) {
+              const il = integrateAST(l);
+              return il ? BIN('*', r, il) : null;
+            }
+            return null;
+          }
+          if (node.op === '/') {
+            if (isConstExpr(r)) {
+              const il = integrateAST(l);
+              return il ? BIN('/', il, r) : null;
+            }
+            if (isConstExpr(l)) {
+              const c = evalAST(l, 0);
+              // c / (a*x + b)
+              const lin = matchLinear(r);
+              if (lin && Math.abs(lin.a) > 1e-10) {
+                return BIN('*', N(c / lin.a), FN('ln', FN('abs', r)));
+              }
+              // c / (a + b*x^2) con a > 0, b > 0 -> arctan
+              if (r.type === 'bin' && r.op === '+') {
+                let aVal = null, bVal = null;
+                const checkX2 = term => {
+                  if (term.type === 'bin' && term.op === '^' && term.left.type === 'var' && isNum(term.right, 2)) return 1;
+                  if (term.type === 'bin' && term.op === '*' && isConstExpr(term.left) && term.right.type === 'bin' && term.right.op === '^' && term.right.left.type === 'var' && isNum(term.right.right, 2)) {
+                    return evalAST(term.left, 0);
+                  }
+                  return null;
+                };
+                if (isConstExpr(r.left) && checkX2(r.right) !== null) {
+                  aVal = evalAST(r.left, 0);
+                  bVal = checkX2(r.right);
+                } else if (isConstExpr(r.right) && checkX2(r.left) !== null) {
+                  aVal = evalAST(r.right, 0);
+                  bVal = checkX2(r.left);
+                }
+                if (aVal > 0 && bVal > 0) {
+                  const kCoef = c / Math.sqrt(aVal * bVal);
+                  const argScale = Math.sqrt(bVal / aVal);
+                  const arg = Math.abs(argScale - 1) < 1e-8
+                    ? { type: 'var', name: 'x' }
+                    : BIN('*', N(argScale), { type: 'var', name: 'x' });
+                  return BIN('*', N(kCoef), FN('atan', arg));
+                }
+              }
+            }
+            return null;
+          }
+          if (node.op === '^') {
+            // (a*x + b)^n
+            if (isConstExpr(r)) {
+              const nVal = evalAST(r, 0);
+              const lin = matchLinear(l);
+              if (lin && Math.abs(lin.a) > 1e-10) {
+                if (Math.abs(nVal + 1) < 1e-9) {
+                  return BIN('*', N(1 / lin.a), FN('ln', FN('abs', l)));
+                }
+                return BIN('/', BIN('^', l, N(nVal + 1)), N(lin.a * (nVal + 1)));
+              }
+            }
+            // e^(a*x + b) o c^(a*x + b)
+            if (isConstExpr(l)) {
+              const lin = matchLinear(r);
+              if (lin && Math.abs(lin.a) > 1e-10) {
+                if (l.type === 'const' && l.name === 'e') {
+                  return BIN('/', node, N(lin.a));
+                }
+                return BIN('/', node, BIN('*', N(lin.a), FN('ln', l)));
+              }
+            }
+            return null;
+          }
+        }
+        if (node.type === 'fn') {
+          const lin = matchLinear(node.arg);
+          if (lin && Math.abs(lin.a) > 1e-10) {
+            const a = lin.a;
+            if (node.name === 'sin') return BIN('*', N(-1 / a), FN('cos', node.arg));
+            if (node.name === 'cos') return BIN('*', N(1 / a), FN('sin', node.arg));
+            if (node.name === 'tan') return BIN('*', N(-1 / a), FN('ln', FN('abs', FN('cos', node.arg))));
+            if (node.name === 'exp') return BIN('*', N(1 / a), FN('exp', node.arg));
+            if (node.name === 'sqrt') return BIN('*', N(2 / (3 * a)), BIN('^', node.arg, N(1.5)));
+            if (node.name === 'ln' && Math.abs(lin.b) < 1e-10 && Math.abs(a - 1) < 1e-10) {
+              return BIN('-', BIN('*', { type: 'var', name: 'x' }, FN('ln', { type: 'var', name: 'x' })), { type: 'var', name: 'x' });
+            }
+          }
+        }
+        return null;
+      }
+
+      function generateIntegralHint(ast, exactPrim) {
+        const exprStr = formatAST(ast);
+        if (exactPrim) {
+          return `<strong>Integral inmediata resuelta:</strong> se obtuvo aplicando linealidad y tabla de primitivas elementales. Por la <strong>regla de Barrow</strong>, ∫<sub>0</sub><sup>x₀</sup> f(t)dt = F(x₀) − F(0).`;
+        }
+        // Detectar patrones comunes para dar pistas inteligentes
+        if (/e\^.*x²|exp\(.*x²/.test(exprStr)) {
+          return `<strong>Pista (sin primitiva elemental):</strong> las funciones tipo campana de Gauss (<code>e^(-a·x²)</code>) no tienen primitiva expresable con funciones elementales; se expresan mediante la función error <code>erf(x)</code> y se calculan numéricamente (como hace la gráfica verde).`;
+        }
+        if (ast.type === 'bin' && ast.op === '*') {
+          return `<strong>Pista (producto de funciones):</strong> prueba <strong>integración por partes</strong> (<code>∫ u·dv = u·v − ∫ v·du</code>) eligiendo como <code>u</code> el factor polinómico o logarítmico (regla ALPES). También puedes pulsar el botón de <strong>Gemini</strong> abajo para verla paso a paso.`;
+        }
+        if (ast.type === 'fn' && ast.name === 'ln') {
+          return `<strong>Pista (logaritmo):</strong> para <code>ln(g(x))</code> suele aplicarse <strong>integración por partes</strong> tomando <code>u = ln(g(x))</code> y <code>dv = dx</code>. Pulsa el botón de <strong>Gemini</strong> para obtener el desarrollo paso a paso.`;
+        }
+        if (ast.type === 'bin' && ast.op === '/') {
+          return `<strong>Pista (cociente):</strong> comprueba si el numerador es proporcional a la derivada del denominador (<code>∫ u'/u dx = ln|u|</code>), o prueba <strong>descomposición en fracciones simples</strong> / cambio de variable. Pulsa <strong>Gemini</strong> si quieres ayuda paso a paso.`;
+        }
+        return `<strong>Pista:</strong> prueba un <strong>cambio de variable</strong> (sustitución <code>t = g(x)</code>) o <strong>integración por partes</strong>. La estimación numérica en la gráfica (Simpson compuesto) sigue siendo exacta aunque no haya fórmula elemental sencilla. Puedes pulsar el botón de <strong>Gemini</strong> para ver los pasos.`;
+      }
+
+      /* ======================================================================
+         3. Integración numérica (Regla de Simpson compuesta)
+         ====================================================================== */
+      function simpsonIntegral(ast, a, b, intervals = 120) {
+        if (!ast || !Number.isFinite(a) || !Number.isFinite(b)) return NaN;
+        if (Math.abs(b - a) < 1e-12) return 0;
+        const n = intervals % 2 === 0 ? intervals : intervals + 1;
+        const h = (b - a) / n;
+        let sum = 0;
+        for (let i = 0; i <= n; i++) {
+          const x = a + i * h;
+          const y = evalAST(ast, x);
+          if (!Number.isFinite(y) || Math.abs(y) > 1e6) return NaN;
+          const w = (i === 0 || i === n) ? 1 : (i % 2 === 1 ? 4 : 2);
+          sum += w * y;
+        }
+        return (h / 3) * sum;
+      }
+
+      /* ======================================================================
+         4. Estado global y referencias DOM
+         ====================================================================== */
+      const state = {
+        exprText: 'x^3/4 - 2*x',
+        ast: null,
+        derivAst: null,
+        integAst: null,
+        parseError: null,
+        x0: 1.5,
+
+        showDeriv: true,
+        showInteg: true,
+
+        layers: {
+          tangent: true,
+          area: true,
+          riemann: false,
+          grid: true
+        },
+
+        view: {
+          panX: 0,
+          panY: 0,
+          scale: 68 // px por unidad
+        },
+
+        dragging: null
+      };
+
+      const canvas = document.getElementById('simCanvas');
+      const ctx = canvas.getContext('2d');
+      const stageEl = document.getElementById('stage');
+
+      const fnInput = document.getElementById('fnInput');
+      const parseErrorEl = document.getElementById('parseError');
+      const presetSelect = document.getElementById('presetSelect');
+      const toggleDerivBtn = document.getElementById('toggleDerivBtn');
+      const toggleIntegBtn = document.getElementById('toggleIntegBtn');
+      const x0Slider = document.getElementById('x0Slider');
+      const x0SliderVal = document.getElementById('x0SliderVal');
+      const x0Badge = document.getElementById('x0Badge');
+      const cursorReadout = document.getElementById('cursorReadout');
+
+      const mFx = document.getElementById('mFx');
+      const mDeriv = document.getElementById('mDeriv');
+      const mTangentEq = document.getElementById('mTangentEq');
+      const mInteg = document.getElementById('mInteg');
+      const derivMetricBox = document.getElementById('derivMetricBox');
+      const integMetricBox = document.getElementById('integMetricBox');
+      const symDerivBox = document.getElementById('symDerivBox');
+      const symIntegBox = document.getElementById('symIntegBox');
+      const integHintBox = document.getElementById('integHintBox');
+
+      const askGeminiBtn = document.getElementById('askGeminiBtn');
+      const geminiKeyInput = document.getElementById('geminiKeyInput');
+      const geminiProxyInput = document.getElementById('geminiProxyInput');
+      const geminiConfigDetails = document.getElementById('geminiConfigDetails');
+      const geminiOutput = document.getElementById('geminiOutput');
+
+      let canvasW = 800;
+      let canvasH = 600;
+      let dpr = 1;
+
+      function fmt(val, dec = 2) {
+        if (!Number.isFinite(val)) return 'Indefinido';
+        return Number(val).toFixed(dec).replace('.', ',');
+      }
+
+      /* ======================================================================
+         5. Coordenadas 2D Mundo <-> Pantalla
+         ====================================================================== */
+      function worldToScreen(wx, wy) {
+        return {
+          sx: canvasW * 0.5 + state.view.panX + wx * state.view.scale,
+          sy: canvasH * 0.5 + state.view.panY - wy * state.view.scale
+        };
+      }
+
+      function screenToWorld(sx, sy) {
+        return {
+          x: (sx - canvasW * 0.5 - state.view.panX) / state.view.scale,
+          y: (canvasH * 0.5 + state.view.panY - sy) / state.view.scale
+        };
+      }
+
+      /* ======================================================================
+         6. Actualización de expresión y cálculo simbólico
+         ====================================================================== */
+      function compileFunction(raw) {
+        state.exprText = raw;
+        try {
+          const ast = parseExpression(raw);
+          const derivAst = simplifyAST(diffAST(ast));
+          const rawInteg = integrateAST(ast);
+          const integAst = rawInteg ? simplifyAST(rawInteg) : null;
+
+          state.ast = ast;
+          state.derivAst = derivAst;
+          state.integAst = integAst;
+          state.parseError = null;
+          parseErrorEl.classList.add('hidden');
+
+          symDerivBox.textContent = `f'(x) = ${formatAST(derivAst)}`;
+          if (integAst) {
+            symIntegBox.textContent = `F(x) = ${formatAST(integAst)} + C`;
+          } else {
+            symIntegBox.textContent = 'No inmediata (cálculo numérico en gráfica)';
+          }
+          integHintBox.innerHTML = generateIntegralHint(ast, integAst);
+        } catch (err) {
+          state.parseError = err.message;
+          parseErrorEl.textContent = err.message;
+          parseErrorEl.classList.remove('hidden');
+        }
+        updateNumericUI();
+        render();
+      }
+
+      function updateNumericUI() {
+        x0Badge.textContent = `x₀ = ${fmt(state.x0, 2)}`;
+        x0SliderVal.textContent = fmt(state.x0, 2);
+        x0Slider.value = Math.max(-6, Math.min(6, state.x0));
+
+        derivMetricBox.style.opacity = state.showDeriv ? '1' : '0.42';
+        integMetricBox.style.opacity = state.showInteg ? '1' : '0.42';
+
+        if (!state.ast) return;
+        const y0 = evalAST(state.ast, state.x0);
+        const dy0 = state.derivAst ? evalAST(state.derivAst, state.x0) : NaN;
+        const intVal = simpsonIntegral(state.ast, 0, state.x0, 140);
+
+        mFx.textContent = fmt(y0, 3);
+        mDeriv.textContent = state.showDeriv ? fmt(dy0, 3) : 'Oculta';
+        if (state.showDeriv && Number.isFinite(y0) && Number.isFinite(dy0)) {
+          const b = y0 - dy0 * state.x0;
+          const bSign = b >= 0 ? '+' : '−';
+          mTangentEq.textContent = `y = ${fmt(dy0, 2)}x ${bSign} ${fmt(Math.abs(b), 2)}`;
+        } else {
+          mTangentEq.textContent = 'Pendiente tangente';
+        }
+        mInteg.textContent = state.showInteg ? fmt(intVal, 3) : 'Oculta';
+      }
+
+      /* ======================================================================
+         7. Renderizado 2D
+         ====================================================================== */
+      function drawGridAndAxes() {
+        const minW = screenToWorld(0, canvasH);
+        const maxW = screenToWorld(canvasW, 0);
+        const orig = worldToScreen(0, 0);
+
+        // Paso adaptativo de rejilla
+        let step = 1;
+        if (state.view.scale < 36) step = 2;
+        if (state.view.scale < 18) step = 5;
+        if (state.view.scale > 125) step = 0.5;
+
+        ctx.save();
+        if (state.layers.grid) {
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = 'rgba(36, 50, 77, 0.55)';
+          const xStart = Math.floor(minW.x / step) * step;
+          for (let x = xStart; x <= maxW.x; x += step) {
+            const p = worldToScreen(x, 0);
+            ctx.beginPath();
+            ctx.moveTo(p.sx, 0);
+            ctx.lineTo(p.sx, canvasH);
+            ctx.stroke();
+          }
+          const yStart = Math.floor(minW.y / step) * step;
+          for (let y = yStart; y <= maxW.y; y += step) {
+            const p = worldToScreen(0, y);
+            ctx.beginPath();
+            ctx.moveTo(0, p.sy);
+            ctx.lineTo(canvasW, p.sy);
+            ctx.stroke();
+          }
+        }
+
+        // Ejes X e Y
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.62)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, orig.sy);
+        ctx.lineTo(canvasW, orig.sy);
+        ctx.moveTo(orig.sx, 0);
+        ctx.lineTo(orig.sx, canvasH);
+        ctx.stroke();
+
+        // Números en ejes
+        ctx.font = '600 11px ' + getComputedStyle(document.body).fontFamily;
+        ctx.fillStyle = '#94a3b8';
+
+        const xStart = Math.floor(minW.x / step) * step;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        for (let x = xStart; x <= maxW.x; x += step) {
+          if (Math.abs(x) < 1e-6) continue;
+          const p = worldToScreen(x, 0);
+          if (p.sx > 22 && p.sx < canvasW - 22) {
+            const clampedY = Math.max(12, Math.min(canvasH - 22, orig.sy + 6));
+            ctx.fillText(fmt(x, step < 1 ? 1 : 0), p.sx, clampedY);
+          }
+        }
+
+        const yStart = Math.floor(minW.y / step) * step;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        for (let y = yStart; y <= maxW.y; y += step) {
+          if (Math.abs(y) < 1e-6) continue;
+          const p = worldToScreen(0, y);
+          if (p.sy > 20 && p.sy < canvasH - 20) {
+            const clampedX = Math.max(30, Math.min(canvasW - 10, orig.sx - 7));
+            ctx.fillText(fmt(y, step < 1 ? 1 : 0), clampedX, p.sy);
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawCurve(evalFn, color, width = 2.6, dash = []) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.setLineDash(dash);
+
+        let penDown = false;
+        let prevSy = 0;
+        const stepPx = 2;
+
+        ctx.beginPath();
+        for (let sx = 0; sx <= canvasW; sx += stepPx) {
+          const wx = screenToWorld(sx, 0).x;
+          const wy = evalFn(wx);
+          if (!Number.isFinite(wy) || Math.abs(wy) > 1e4) {
+            penDown = false;
+            continue;
+          }
+          const sy = worldToScreen(wx, wy).sy;
+          // Evitar líneas verticales falsas en asíntotas (ej. tan(x), 1/x)
+          if (penDown && Math.abs(sy - prevSy) > canvasH * 0.75) {
+            penDown = false;
+          }
+          if (!penDown) {
+            ctx.moveTo(sx, sy);
+            penDown = true;
+          } else {
+            ctx.lineTo(sx, sy);
+          }
+          prevSy = sy;
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawIntegralAreaAndCurve() {
+        if (!state.showInteg || !state.ast) return;
+        const x0 = state.x0;
+        const origY = worldToScreen(0, 0).sy;
+
+        // 1. Área sombreada entre 0 y x0 (verde si f(t) >= 0, rojo suave si f(t) < 0)
+        if (state.layers.area && Math.abs(x0) > 1e-4) {
+          const a = Math.min(0, x0);
+          const b = Math.max(0, x0);
+          const samples = 140;
+          const dx = (b - a) / samples;
+          const signDir = x0 >= 0 ? 1 : -1;
+
+          ctx.save();
+          for (let i = 0; i < samples; i++) {
+            const xl = a + i * dx;
+            const xr = xl + dx;
+            const yl = evalAST(state.ast, xl);
+            const yr = evalAST(state.ast, xr);
+            if (!Number.isFinite(yl) || !Number.isFinite(yr)) continue;
+
+            const pl = worldToScreen(xl, yl);
+            const pr = worldToScreen(xr, yr);
+            const signedMid = (yl + yr) * 0.5 * signDir;
+            ctx.fillStyle = signedMid >= 0
+              ? 'rgba(52, 211, 153, 0.24)'
+              : 'rgba(244, 63, 94, 0.22)';
+
+            ctx.beginPath();
+            ctx.moveTo(pl.sx, origY);
+            ctx.lineTo(pl.sx, pl.sy);
+            ctx.lineTo(pr.sx, pr.sy);
+            ctx.lineTo(pr.sx, origY);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // 2. Rectángulos de Riemann opcionales
+        if (state.layers.riemann && Math.abs(x0) > 0.05) {
+          const rects = 16;
+          const dx = x0 / rects;
+          ctx.save();
+          for (let i = 0; i < rects; i++) {
+            const xMid = (i + 0.5) * dx;
+            const yMid = evalAST(state.ast, xMid);
+            if (!Number.isFinite(yMid)) continue;
+            const p1 = worldToScreen(i * dx, yMid);
+            const p2 = worldToScreen((i + 1) * dx, 0);
+            ctx.fillStyle = 'rgba(52, 211, 153, 0.16)';
+            ctx.strokeStyle = 'rgba(52, 211, 153, 0.72)';
+            ctx.lineWidth = 1.1;
+            const rx = Math.min(p1.sx, p2.sx);
+            const ry = Math.min(p1.sy, origY);
+            const rw = Math.abs(p2.sx - p1.sx);
+            const rh = Math.abs(origY - p1.sy);
+            ctx.fillRect(rx, ry, rw, rh);
+            ctx.strokeRect(rx, ry, rw, rh);
+          }
+          ctx.restore();
+        }
+
+        // 3. Curva de la función integral F(x) = ∫_0^x f(t)dt (integración incremental desde x=0)
+        const minW = screenToWorld(0, 0).x;
+        const maxW = screenToWorld(canvasW, 0).x;
+        const stepX = 3 / state.view.scale;
+
+        const buildHalf = (dir) => {
+          const pts = [{ x: 0, y: 0 }];
+          let curX = 0;
+          let curF = 0;
+          const limit = dir > 0 ? maxW : minW;
+          while ((dir > 0 && curX < limit) || (dir < 0 && curX > limit)) {
+            const nextX = curX + dir * stepX;
+            const fA = evalAST(state.ast, curX);
+            const fM = evalAST(state.ast, (curX + nextX) * 0.5);
+            const fB = evalAST(state.ast, nextX);
+            if (!Number.isFinite(fA) || !Number.isFinite(fM) || !Number.isFinite(fB) || Math.abs(fM) > 1e4) {
+              break;
+            }
+            curF += ((nextX - curX) / 6) * (fA + 4 * fM + fB);
+            curX = nextX;
+            pts.push({ x: curX, y: curF });
+          }
+          return pts;
+        };
+
+        const leftPts = buildHalf(-1).reverse();
+        const rightPts = buildHalf(1);
+        const allPts = leftPts.concat(rightPts.slice(1));
+
+        ctx.save();
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        allPts.forEach((pt, idx) => {
+          const p = worldToScreen(pt.x, pt.y);
+          if (idx === 0) ctx.moveTo(p.sx, p.sy);
+          else ctx.lineTo(p.sx, p.sy);
+        });
+        ctx.stroke();
+
+        // Punto (x0, F(x0)) sobre la curva integral
+        const intVal = simpsonIntegral(state.ast, 0, x0, 140);
+        if (Number.isFinite(intVal)) {
+          const pInt = worldToScreen(x0, intVal);
+          ctx.fillStyle = '#34d399';
+          ctx.strokeStyle = '#090e1a';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(pInt.sx, pInt.sy, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawDerivativeAndTangent() {
+        if (!state.showDeriv || !state.ast || !state.derivAst) return;
+
+        // 1. Gráfica completa de y = f'(x) en ámbar
+        drawCurve(x => evalAST(state.derivAst, x), '#f59e0b', 2.2);
+
+        const x0 = state.x0;
+        const y0 = evalAST(state.ast, x0);
+        const m = evalAST(state.derivAst, x0);
+        if (!Number.isFinite(y0) || !Number.isFinite(m)) return;
+
+        ctx.save();
+        // 2. Recta tangente en (x0, f(x0))
+        if (state.layers.tangent) {
+          const minW = screenToWorld(0, 0).x;
+          const maxW = screenToWorld(canvasW, 0).x;
+          const pA = worldToScreen(minW, y0 + m * (minW - x0));
+          const pB = worldToScreen(maxW, y0 + m * (maxW - x0));
+
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+          ctx.lineWidth = 2.0;
+          ctx.setLineDash([7, 5]);
+          ctx.beginPath();
+          ctx.moveTo(pA.sx, pA.sy);
+          ctx.lineTo(pB.sx, pB.sy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Triángulo de pendiente (Δx = 1, Δy = m)
+          const p0 = worldToScreen(x0, y0);
+          const p1 = worldToScreen(x0 + 1, y0);
+          const p2 = worldToScreen(x0 + 1, y0 + m);
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(p0.sx, p0.sy);
+          ctx.lineTo(p1.sx, p1.sy);
+          ctx.lineTo(p2.sx, p2.sy);
+          ctx.stroke();
+
+          ctx.font = '700 10.5px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillStyle = '#fde68a';
+          ctx.textAlign = 'left';
+          ctx.fillText(`m = ${fmt(m, 2)}`, p2.sx + 6, (p1.sy + p2.sy) * 0.5);
+        }
+
+        // 3. Punto (x0, f'(x0)) sobre la gráfica de la derivada
+        const pDer = worldToScreen(x0, m);
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#090e1a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(pDer.sx, pDer.sy, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawPointX0() {
+        if (!state.ast) return;
+        const x0 = state.x0;
+        const y0 = evalAST(state.ast, x0);
+        const pAxis = worldToScreen(x0, 0);
+
+        ctx.save();
+        // Guía vertical en x = x0
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pAxis.sx, 0);
+        ctx.lineTo(pAxis.sx, canvasH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (Number.isFinite(y0)) {
+          const p = worldToScreen(x0, y0);
+          // Halo
+          const g = ctx.createRadialGradient(p.sx, p.sy, 3, p.sx, p.sy, 18);
+          g.addColorStop(0, 'rgba(244, 63, 94, 0.6)');
+          g.addColorStop(1, 'rgba(244, 63, 94, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, 18, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Punto (x0, f(x0))
+          ctx.fillStyle = '#f43f5e';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.font = '700 11.5px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillStyle = '#ffe4e6';
+          ctx.textAlign = 'left';
+          ctx.fillText(`(${fmt(x0, 2)}, ${fmt(y0, 2)})`, p.sx + 11, p.sy - 10);
+        }
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.clearRect(0, 0, canvasW, canvasH);
+        drawGridAndAxes();
+        if (!state.ast) return;
+        drawIntegralAreaAndCurve();
+        drawCurve(x => evalAST(state.ast, x), '#38bdf8', 3.0);
+        drawDerivativeAndTangent();
+        drawPointX0();
+      }
+
+      /* ======================================================================
+         8. Llamada opcional a Gemini para explicar la integral paso a paso
+         ====================================================================== */
+      geminiKeyInput.value = localStorage.getItem('calculo_gemini_key') || '';
+      geminiProxyInput.value = localStorage.getItem('calculo_gemini_proxy') || '';
+
+      geminiKeyInput.addEventListener('input', () => {
+        localStorage.setItem('calculo_gemini_key', geminiKeyInput.value.trim());
+      });
+      geminiProxyInput.addEventListener('input', () => {
+        localStorage.setItem('calculo_gemini_proxy', geminiProxyInput.value.trim());
+      });
+
+      askGeminiBtn.addEventListener('click', async () => {
+        const apiKey = geminiKeyInput.value.trim();
+        const proxyUrl = geminiProxyInput.value.trim();
+
+        if (!apiKey && !proxyUrl) {
+          geminiConfigDetails.open = true;
+          geminiOutput.classList.remove('hidden');
+          geminiOutput.textContent =
+            'Para consultar a Gemini, introduce tu API Key de Google AI Studio (o la URL de tu proxy en Cloudflare/Proxmox) en el desplegable de arriba.';
+          return;
+        }
+
+        const prompt =
+          `Eres un profesor de Matemáticas de Bachillerato. Explica de forma clara y concisa en español cómo calcular la integral indefinida de f(x) = ${state.exprText}.\n` +
+          `1. Indica el método más adecuado (inmediata, sustitución, por partes, fracciones simples o si no tiene primitiva elemental).\n` +
+          `2. Muestra los pasos clave y el resultado F(x) + C.\n` +
+          `3. Comenta brevemente el valor de la integral definida entre 0 y x₀ = ${fmt(state.x0, 2)}.\n` +
+          `Usa texto plano legible (sin LaTeX complejo).`;
+
+        askGeminiBtn.disabled = true;
+        askGeminiBtn.textContent = '⏳ Consultando a Gemini...';
+        geminiOutput.classList.remove('hidden');
+        geminiOutput.textContent = 'Calculando explicación paso a paso...';
+
+        try {
+          let resp;
+          if (proxyUrl) {
+            resp = await fetch(proxyUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ prompt, expr: state.exprText, x0: state.x0 })
+            });
+          } else {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+            resp = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }]
+              })
+            });
+          }
+
+          if (!resp.ok) {
+            const errTxt = await resp.text();
+            throw new Error(`HTTP ${resp.status}: ${errTxt.slice(0, 180)}`);
+          }
+          const data = await resp.json();
+          const answer = data.text
+            || (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
+              ? data.candidates[0].content.parts.map(p => p.text).join('\n')
+              : null);
+          geminiOutput.textContent = answer || 'Gemini no devolvió texto en la respuesta.';
+        } catch (err) {
+          geminiOutput.textContent = `No se pudo conectar con Gemini: ${err.message}`;
+        } finally {
+          askGeminiBtn.disabled = false;
+          askGeminiBtn.textContent = '✨ Pedir integral paso a paso a Gemini';
+        }
+      });
+
+      /* ======================================================================
+         9. Eventos DOM y ratón
+         ====================================================================== */
+      const PRESETS = {
+        cubic: { expr: 'x^3/4 - 2*x', x0: 1.5 },
+        sine: { expr: '2*sen(x)', x0: 1.2 },
+        parabola: { expr: '0.5*x^2 - 1', x0: 2.0 },
+        exp: { expr: 'e^(0.4*x)', x0: 1.8 },
+        rational: { expr: '2/(1 + x^2)', x0: 1.5 },
+        parts: { expr: 'x*cos(x)', x0: 1.6 },
+        gauss: { expr: '3*e^(-x^2/4)', x0: 1.8 },
+        log: { expr: 'ln(x^2 + 1)', x0: 2.0 }
+      };
+
+      function resizeCanvas() {
+        const rect = stageEl.getBoundingClientRect();
+        canvasW = Math.max(320, rect.width);
+        canvasH = Math.max(320, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(canvasW * dpr);
+        canvas.height = Math.round(canvasH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        render();
+      }
+      window.addEventListener('resize', resizeCanvas);
+
+      fnInput.addEventListener('input', () => {
+        presetSelect.value = '';
+        compileFunction(fnInput.value);
+      });
+
+      document.querySelectorAll('.tok-btn[data-insert]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          fnInput.value = btn.dataset.insert;
+          presetSelect.value = '';
+          compileFunction(fnInput.value);
+        });
+      });
+
+      presetSelect.addEventListener('change', () => {
+        const p = PRESETS[presetSelect.value];
+        if (!p) return;
+        fnInput.value = p.expr;
+        state.x0 = p.x0;
+        compileFunction(p.expr);
+      });
+
+      toggleDerivBtn.addEventListener('click', () => {
+        state.showDeriv = !state.showDeriv;
+        toggleDerivBtn.classList.toggle('active', state.showDeriv);
+        updateNumericUI();
+        render();
+      });
+
+      toggleIntegBtn.addEventListener('click', () => {
+        state.showInteg = !state.showInteg;
+        toggleIntegBtn.classList.toggle('active', state.showInteg);
+        updateNumericUI();
+        render();
+      });
+
+      x0Slider.addEventListener('input', () => {
+        state.x0 = Number(x0Slider.value);
+        updateNumericUI();
+        render();
+      });
+
+      document.querySelectorAll('.chip-toggle[data-layer]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.layer;
+          state.layers[k] = !state.layers[k];
+          btn.classList.toggle('active', state.layers[k]);
+          render();
+        });
+      });
+
+      document.getElementById('zoomInBtn').addEventListener('click', () => {
+        state.view.scale = Math.min(200, state.view.scale * 1.18);
+        render();
+      });
+      document.getElementById('zoomOutBtn').addEventListener('click', () => {
+        state.view.scale = Math.max(18, state.view.scale / 1.18);
+        render();
+      });
+      document.getElementById('resetViewBtn').addEventListener('click', () => {
+        state.view.panX = 0;
+        state.view.panY = 0;
+        state.view.scale = 68;
+        render();
+      });
+
+      canvas.addEventListener('pointerdown', e => {
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        canvas.setPointerCapture(e.pointerId);
+
+        const pX0 = worldToScreen(state.x0, 0);
+        if (Math.abs(sx - pX0.sx) < 22) {
+          state.dragging = { type: 'x0' };
+          canvas.classList.add('dragging-point');
+          return;
+        }
+        state.dragging = {
+          type: 'pan',
+          startX: sx,
+          startY: sy,
+          startPanX: state.view.panX,
+          startPanY: state.view.panY
+        };
+      });
+
+      canvas.addEventListener('pointermove', e => {
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        const w = screenToWorld(sx, sy);
+
+        if (state.dragging) {
+          if (state.dragging.type === 'x0') {
+            state.x0 = Math.round(w.x * 20) / 20;
+            updateNumericUI();
+            render();
+            return;
+          }
+          if (state.dragging.type === 'pan') {
+            state.view.panX = state.dragging.startPanX + (sx - state.dragging.startX);
+            state.view.panY = state.dragging.startPanY + (sy - state.dragging.startY);
+            render();
+            return;
+          }
+        }
+
+        const fx = state.ast ? evalAST(state.ast, w.x) : NaN;
+        cursorReadout.innerHTML = `x = <strong>${fmt(w.x, 2)}</strong> · f(x) = <strong>${fmt(fx, 2)}</strong>`;
+      });
+
+      canvas.addEventListener('pointerup', () => {
+        state.dragging = null;
+        canvas.classList.remove('dragging-point');
+      });
+      canvas.addEventListener('pointerleave', () => {
+        state.dragging = null;
+        canvas.classList.remove('dragging-point');
+      });
+
+      canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+        state.view.scale = Math.max(18, Math.min(200, state.view.scale * factor));
+        render();
+      }, { passive: false });
+
+      /* ======================================================================
+         Arranque inicial
+         ====================================================================== */
+      resizeCanvas();
+      compileFunction(fnInput.value);
+    })();
+  </script>
+</body>
+</html>
