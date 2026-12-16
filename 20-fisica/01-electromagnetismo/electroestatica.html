@@ -1,0 +1,3073 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Electrostática — Cargas, Campo, Fuerza y Potencial</title>
+  <style>
+    :root {
+      --bg-app: #090e1a;
+      --bg-panel: #101829;
+      --bg-card: #162036;
+      --bg-card-hover: #1c2944;
+      --bg-input: #0c1322;
+      --border: #24324d;
+      --border-strong: #364b73;
+      --text: #e6eefc;
+      --text-muted: #8ea1c2;
+      --text-dim: #5e7296;
+      --pos: #f43f5e;
+      --pos-soft: rgba(244, 63, 94, 0.16);
+      --neg: #38bdf8;
+      --neg-soft: rgba(56, 189, 248, 0.16);
+      --probe: #f59e0b;
+      --probe-soft: rgba(245, 158, 11, 0.16);
+      --field: #22d3ee;
+      --force: #34d399;
+      --potential: #c084fc;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --danger: #ef4444;
+      --radius: 10px;
+      --radius-sm: 7px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg-app);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.4;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Header / Toolbar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.25), rgba(56, 189, 248, 0.25));
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--field);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .brand p {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .home-link:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--field);
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mode-bar {
+      display: flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .btn-outline {
+      border-color: var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-card-hover);
+    }
+
+    .btn-danger {
+      border-color: rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.1);
+      color: #fca5a5;
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.6);
+      color: #fff;
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(99, 102, 241, 0.35);
+    }
+
+    .mode-btn[data-mode="add-pos"].active {
+      background: var(--pos);
+      box-shadow: 0 2px 8px rgba(244, 63, 94, 0.35);
+    }
+
+    .mode-btn[data-mode="add-neg"].active {
+      background: #0284c7;
+      box-shadow: 0 2px 8px rgba(56, 189, 248, 0.35);
+    }
+
+    .mode-btn[data-mode="add-probe"].active {
+      background: #d97706;
+      box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+    }
+
+    .mode-btn[data-mode="delete"].active {
+      background: var(--danger);
+      box-shadow: 0 2px 8px rgba(239, 68, 68, 0.35);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .dot-pos { background: var(--pos); }
+    .dot-neg { background: var(--neg); }
+    .dot-probe { background: var(--probe); }
+
+    select.preset-select {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-family: inherit;
+      cursor: pointer;
+      outline: none;
+    }
+
+    select.preset-select:hover, select.preset-select:focus {
+      border-color: var(--border-strong);
+    }
+
+    /* Main Workspace */
+    .workspace {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Canvas Stage */
+    .stage {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      background: #070b15;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    #simCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: default;
+    }
+
+    .overlay-top-left {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      pointer-events: none;
+      max-width: calc(100% - 140px);
+    }
+
+    .chip-toggle {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: rgba(16, 24, 41, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .chip-toggle:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .chip-toggle.active {
+      border-color: rgba(99, 102, 241, 0.7);
+      background: rgba(30, 41, 75, 0.9);
+      color: var(--text);
+    }
+
+    .chip-toggle .indicator {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-dim);
+    }
+
+    .chip-toggle.active .indicator {
+      background: var(--field);
+      box-shadow: 0 0 6px var(--field);
+    }
+
+    .chip-toggle[data-layer="forceComponents"].active {
+      border-color: rgba(52, 211, 153, 0.75);
+      background: rgba(16, 56, 48, 0.9);
+      color: #d1fae5;
+    }
+
+    .chip-toggle[data-layer="forceComponents"].active .indicator {
+      background: var(--force);
+      box-shadow: 0 0 6px var(--force);
+    }
+
+    .overlay-top-right {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      gap: 4px;
+      background: rgba(16, 24, 41, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+    }
+
+    .icon-btn {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      transition: all 0.12s;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    .overlay-bottom {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+
+    .status-pill {
+      pointer-events: auto;
+      background: rgba(16, 24, 41, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    .vec {
+      position: relative;
+      display: inline-block;
+      font-style: italic;
+      font-weight: 700;
+      padding-top: 2px;
+    }
+
+    .vec::before {
+      content: '→';
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-style: normal;
+      font-size: 0.7em;
+      line-height: 1;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-line {
+      width: 14px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    /* Right Inspector Panel */
+    .sidebar {
+      width: 390px;
+      max-width: 44vw;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+
+    .section {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    /* Form Controls */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-group label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .input-wrap {
+      display: flex;
+      align-items: center;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .input-wrap:focus-within {
+      border-color: var(--accent);
+    }
+
+    .input-wrap input[type="number"],
+    .input-wrap input[type="text"] {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      padding: 6px 8px;
+      outline: none;
+    }
+
+    .input-unit {
+      padding: 0 8px;
+      font-size: 11px;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      border-left: 1px solid var(--border);
+      user-select: none;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin-top: 2px;
+    }
+
+    /* Selected Item Card */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+
+    .empty-hint {
+      text-align: center;
+      padding: 14px 10px;
+      color: var(--text-dim);
+      font-size: 12.5px;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    /* Physics Result Boxes */
+    .result-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .metric-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+    }
+
+    .metric-box.force { border-left-color: var(--force); }
+    .metric-box.field { border-left-color: var(--field); }
+    .metric-box.potential { border-left-color: var(--potential); }
+
+    .metric-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .metric-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .metric-box.force .metric-label { color: var(--force); }
+    .metric-box.field .metric-label { color: var(--field); }
+    .metric-box.potential .metric-label { color: var(--potential); }
+
+    .metric-main {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .metric-sub {
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 11.2px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .warning-box {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fcd34d;
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 12px;
+      margin-top: 10px;
+    }
+
+    /* Contribution Breakdown */
+    details.breakdown {
+      margin-top: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 9px;
+    }
+
+    details.breakdown summary {
+      cursor: pointer;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      user-select: none;
+    }
+
+    details.breakdown summary:hover {
+      color: var(--text);
+    }
+
+    .contrib-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 10.8px;
+    }
+
+    .contrib-table th, .contrib-table td {
+      text-align: right;
+      padding: 4px 3px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .contrib-table th:first-child, .contrib-table td:first-child {
+      text-align: left;
+    }
+
+    .contrib-table th {
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+
+    /* Entity Lists */
+    .entity-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .entity-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .entity-item:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-strong);
+    }
+
+    .entity-item.selected {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.12);
+    }
+
+    .entity-item.probe-item.selected {
+      border-color: var(--probe);
+      background: rgba(245, 158, 11, 0.1);
+    }
+
+    .entity-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .pill-tag {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      flex-shrink: 0;
+    }
+
+    .pill-pos { background: var(--pos-soft); color: var(--pos); border: 1px solid rgba(244, 63, 94, 0.45); }
+    .pill-neg { background: var(--neg-soft); color: var(--neg); border: 1px solid rgba(56, 189, 248, 0.45); }
+    .pill-zero { background: rgba(148, 163, 184, 0.15); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.4); }
+    .pill-probe { background: var(--probe-soft); color: var(--probe); border: 1px solid rgba(245, 158, 11, 0.5); border-radius: 6px; }
+
+    .entity-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .entity-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .entity-sub {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-actions {
+      display: flex;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      width: 24px;
+      height: 24px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 5px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+    }
+
+    .mini-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    .mini-btn.del:hover {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .action-row .btn {
+      flex: 1;
+      justify-content: center;
+    }
+
+    .formula-footer {
+      padding: 12px 16px;
+      font-size: 11px;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      line-height: 1.6;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      html, body { overflow: auto; }
+      .app { height: auto; min-height: 100vh; }
+      .workspace { flex-direction: column; overflow: visible; }
+      .stage { height: 60vh; min-height: 380px; }
+      .sidebar {
+        width: 100%;
+        max-width: 100%;
+        border-left: none;
+        border-top: 1px solid var(--border);
+        overflow: visible;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top Toolbar -->
+    <header class="topbar">
+      <div class="brand">
+        <a class="home-link" href="../../index.html" title="Volver a la portada principal">← Inicio</a>
+        <a class="home-link" href="magnetismo.html" title="Ir al simulador de Magnetismo 3D">Magnetismo 3D</a>
+        <a class="home-link" href="induccion.html" title="Ir al simulador de Inducción Electromagnética 3D">Inducción 3D</a>
+        <a class="home-link" href="../02-ondas/ondas.html" title="Ir al simulador de Movimiento Ondulatorio 2D">Ondas 2D</a>
+        <div class="brand-icon"><span class="vec">E</span></div>
+        <div>
+          <h1>Simulador de Electrostática</h1>
+          <p>Cargas puntuales · Fuerza (<span class="vec">F</span>), Campo Eléctrico (<span class="vec">E</span>) y Potencial (V)</p>
+        </div>
+      </div>
+
+      <div class="mode-bar" role="toolbar" aria-label="Herramientas">
+        <button class="btn mode-btn active" data-mode="select" title="Mover y seleccionar elementos (Esc)">
+          ↖ Mover
+        </button>
+        <button class="btn mode-btn" data-mode="add-pos" title="Haz clic en el plano para colocar una carga positiva">
+          <span class="dot dot-pos"></span> Carga +
+        </button>
+        <button class="btn mode-btn" data-mode="add-neg" title="Haz clic en el plano para colocar una carga negativa">
+          <span class="dot dot-neg"></span> Carga −
+        </button>
+        <button class="btn mode-btn" data-mode="add-probe" title="Haz clic en el plano para colocar un punto testigo">
+          <span class="dot dot-probe"></span> Punto testigo
+        </button>
+        <button class="btn mode-btn" data-mode="delete" title="Haz clic en un elemento para eliminarlo">
+          ✕ Borrar
+        </button>
+      </div>
+
+      <div class="toolbar-group">
+        <select id="presetSelect" class="preset-select" title="Cargar configuración de ejemplo">
+          <option value="">Ejemplos...</option>
+          <option value="dipole">Dipolo eléctrico (+ / −)</option>
+          <option value="same">Dos cargas positivas (+ / +)</option>
+          <option value="quadrupole">Cuadrupolo eléctrico</option>
+          <option value="triangle">Triángulo equilátero</option>
+          <option value="capacitor">Placas paralelas</option>
+        </select>
+        <button id="clearBtn" class="btn btn-danger" title="Eliminar todas las cargas y puntos testigo">
+          Limpiar
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Interactive 2D Field Canvas -->
+      <section class="stage" id="stage">
+        <canvas id="simCanvas"></canvas>
+
+        <!-- Layer toggles -->
+        <div class="overlay-top-left">
+          <button class="chip-toggle" data-layer="forceComponents" title="Dibujar la fuerza individual Fᵢ de cada carga y su suma vectorial ΣF en los puntos testigo (tecla F)">
+            <span class="indicator"></span> Fuerzas por carga + Suma
+          </button>
+          <button class="chip-toggle active" data-layer="fieldGrid">
+            <span class="indicator"></span> Campo vectorial
+          </button>
+          <button class="chip-toggle active" data-layer="fieldLines">
+            <span class="indicator"></span> Líneas de campo
+          </button>
+          <button class="chip-toggle active" data-layer="equipotentials">
+            <span class="indicator"></span> Potencial / Equipot.
+          </button>
+          <button class="chip-toggle active" data-layer="probeLabels">
+            <span class="indicator"></span> Etiquetas
+          </button>
+          <button class="chip-toggle" data-layer="snapGrid">
+            <span class="indicator"></span> Ajustar rejilla (0.25 m)
+          </button>
+        </div>
+
+        <!-- Zoom Controls -->
+        <div class="overlay-top-right">
+          <button class="icon-btn" id="zoomInBtn" title="Acercar">+</button>
+          <button class="icon-btn" id="zoomOutBtn" title="Alejar">−</button>
+          <button class="icon-btn" id="resetViewBtn" title="Centrar vista">⌖</button>
+        </div>
+
+        <!-- Bottom Legend + Live Cursor Readout -->
+        <div class="overlay-bottom">
+          <div class="status-pill" id="canvasLegend">
+            <span class="legend-item">
+              <span class="legend-line" style="background: var(--field);"></span> Vector <span class="vec">E</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-line" style="background: var(--force);"></span> Vector <span class="vec">F</span>
+            </span>
+            <span class="legend-item">
+              <span class="dot dot-probe"></span> Testigo (q₀)
+            </span>
+          </div>
+
+          <div class="status-pill mono" id="cursorReadout">
+            <span>Cursor: (0.00, 0.00) m</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Inspector Panel -->
+      <aside class="sidebar">
+        <!-- Placement defaults -->
+        <div class="section">
+          <div class="section-header">
+            <span class="section-title">Valores por defecto al colocar</span>
+          </div>
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="defaultChargeMag">Magnitud carga |q|</label>
+              <div class="input-wrap">
+                <input type="number" id="defaultChargeMag" value="2" step="0.5" min="0.1" max="1000" />
+                <span class="input-unit">µC</span>
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="defaultProbeQ0">Carga testigo q₀</label>
+              <div class="input-wrap">
+                <input type="number" id="defaultProbeQ0" value="1" step="0.5" min="-1000" max="1000" />
+                <span class="input-unit">µC</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Selected Element Inspector -->
+        <div class="section" id="inspectorSection">
+          <div class="section-header">
+            <span class="section-title">Inspector de medición</span>
+            <span class="badge" id="selectedBadge">Ninguno</span>
+          </div>
+          <div id="inspectorContent">
+            <div class="empty-hint">
+              Selecciona una carga o un <strong>punto testigo</strong> en el plano para editarlo y ver sus cálculos detallados.
+            </div>
+          </div>
+        </div>
+
+        <!-- Test Points List -->
+        <div class="section">
+          <div class="section-header">
+            <span class="section-title">Puntos testigo</span>
+            <span class="badge" id="probeCount">0</span>
+          </div>
+          <div class="entity-list" id="probeList"></div>
+        </div>
+
+        <!-- Charges List -->
+        <div class="section">
+          <div class="section-header">
+            <span class="section-title">Cargas eléctricas</span>
+            <span class="badge" id="chargeCount">0</span>
+          </div>
+          <div class="entity-list" id="chargeList"></div>
+        </div>
+
+        <!-- Physics Reference Footer -->
+        <div class="formula-footer">
+          <div>kₑ = 8.98755 × 10⁹ N·m²/C²</div>
+          <div><span class="vec">E</span> = Σ (kₑ·qᵢ / rᵢ²) r̂ᵢ &nbsp;|&nbsp; <span class="vec">F</span> = q₀·<span class="vec">E</span> &nbsp;|&nbsp; V = Σ (kₑ·qᵢ / rᵢ)</div>
+          <div style="margin-top: 4px; color: var(--text-muted);">
+            Tip: arrastra cualquier carga o testigo para actualizar en tiempo real. Clic derecho para eliminar. Rueda del ratón para zoom.
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // CONSTANTS & STATE
+      // ============================================================
+      const KE = 8.9875517923e9; // N·m²/C²
+      const MICRO = 1e-6;
+      const SINGULARITY_RADIUS = 0.04; // meters
+
+      const state = {
+        mode: 'select', // 'select' | 'add-pos' | 'add-neg' | 'add-probe' | 'delete'
+        charges: [],    // { id, name, x, y, q } (x,y in m; q in µC)
+        probes: [],     // { id, name, x, y, q0 } (x,y in m; q0 in µC)
+        selected: null, // { type: 'charge'|'probe', id }
+        hovered: null,  // { type: 'charge'|'probe', id }
+        nextChargeNum: 1,
+        nextProbeNum: 1,
+        defaultChargeMag: 2.0,
+        defaultProbeQ0: 1.0,
+        layers: {
+          forceComponents: false,
+          fieldGrid: true,
+          fieldLines: true,
+          equipotentials: true,
+          probeLabels: true,
+          snapGrid: false
+        },
+        view: {
+          panX: 0,      // world center X (m)
+          panY: 0,      // world center Y (m)
+          scale: 95     // px per meter
+        },
+        cursorWorld: { x: 0, y: 0, inside: false },
+        dragging: null, // { type: 'charge'|'probe'|'pan', id?, startWorld?, startScreen?, origPan? }
+        fieldCacheDirty: true,
+        breakdownOpen: false
+      };
+
+      // ============================================================
+      // DOM ELEMENTS
+      // ============================================================
+      const stage = document.getElementById('stage');
+      const canvas = document.getElementById('simCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const offCanvas = document.createElement('canvas');
+      const offCtx = offCanvas.getContext('2d');
+      let cachedFieldLines = [];
+
+      const modeButtons = document.querySelectorAll('.mode-btn');
+      const layerButtons = document.querySelectorAll('.chip-toggle');
+      const presetSelect = document.getElementById('presetSelect');
+      const clearBtn = document.getElementById('clearBtn');
+      const zoomInBtn = document.getElementById('zoomInBtn');
+      const zoomOutBtn = document.getElementById('zoomOutBtn');
+      const resetViewBtn = document.getElementById('resetViewBtn');
+      const defaultChargeMagInput = document.getElementById('defaultChargeMag');
+      const defaultProbeQ0Input = document.getElementById('defaultProbeQ0');
+      const cursorReadout = document.getElementById('cursorReadout');
+      const canvasLegend = document.getElementById('canvasLegend');
+      const selectedBadge = document.getElementById('selectedBadge');
+      const inspectorContent = document.getElementById('inspectorContent');
+      const probeCountEl = document.getElementById('probeCount');
+      const chargeCountEl = document.getElementById('chargeCount');
+      const probeListEl = document.getElementById('probeList');
+      const chargeListEl = document.getElementById('chargeList');
+
+      // ============================================================
+      // COORDINATE TRANSFORMS
+      // ============================================================
+      let canvasWidth = 800;
+      let canvasHeight = 600;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resizeCanvas() {
+        const rect = stage.getBoundingClientRect();
+        canvasWidth = Math.max(100, Math.floor(rect.width));
+        canvasHeight = Math.max(100, Math.floor(rect.height));
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(canvasWidth * dpr);
+        canvas.height = Math.floor(canvasHeight * dpr);
+        canvas.style.width = canvasWidth + 'px';
+        canvas.style.height = canvasHeight + 'px';
+        state.fieldCacheDirty = true;
+        render();
+      }
+
+      function worldToScreen(wx, wy) {
+        return {
+          x: canvasWidth / 2 + (wx - state.view.panX) * state.view.scale,
+          y: canvasHeight / 2 - (wy - state.view.panY) * state.view.scale
+        };
+      }
+
+      function screenToWorld(sx, sy) {
+        return {
+          x: state.view.panX + (sx - canvasWidth / 2) / state.view.scale,
+          y: state.view.panY - (sy - canvasHeight / 2) / state.view.scale
+        };
+      }
+
+      function snapCoord(val) {
+        if (!state.layers.snapGrid) return Math.round(val * 100) / 100;
+        return Math.round(val * 4) / 4; // 0.25 m
+      }
+
+      // ============================================================
+      // PHYSICS ENGINE (SI UNITS)
+      // ============================================================
+      function computePhysicsAt(x, y, q0Micro = 1.0) {
+        let Ex = 0;
+        let Ey = 0;
+        let V = 0;
+        let singular = false;
+        let singularCharge = null;
+        const contributions = [];
+
+        const q0 = q0Micro * MICRO;
+
+        for (const c of state.charges) {
+          const dx = x - c.x;
+          const dy = y - c.y;
+          const r2 = dx * dx + dy * dy;
+          const r = Math.sqrt(r2);
+
+          if (r < SINGULARITY_RADIUS) {
+            singular = true;
+            singularCharge = c;
+            contributions.push({
+              charge: c,
+              r,
+              Ex: NaN,
+              Ey: NaN,
+              Emag: Infinity,
+              V: c.q === 0 ? 0 : (c.q > 0 ? Infinity : -Infinity),
+              Fx: NaN,
+              Fy: NaN,
+              Fmag: Infinity
+            });
+            continue;
+          }
+
+          const q = c.q * MICRO;
+          const Efactor = (KE * q) / (r2 * r); // k*q / r³
+          const cEx = Efactor * dx;
+          const cEy = Efactor * dy;
+          const cV = (KE * q) / r;
+
+          Ex += cEx;
+          Ey += cEy;
+          V += cV;
+
+          const cEmag = Math.hypot(cEx, cEy);
+          const cFx = q0 * cEx;
+          const cFy = q0 * cEy;
+          contributions.push({
+            charge: c,
+            r,
+            Ex: cEx,
+            Ey: cEy,
+            Emag: cEmag,
+            V: cV,
+            Fx: cFx,
+            Fy: cFy,
+            Fmag: Math.hypot(cFx, cFy)
+          });
+        }
+
+        const Emag = singular ? Infinity : Math.hypot(Ex, Ey);
+        const Eangle = (!singular && Emag > 1e-12) ? (Math.atan2(Ey, Ex) * 180) / Math.PI : null;
+        const uEx = (!singular && Emag > 1e-12) ? Ex / Emag : 0;
+        const uEy = (!singular && Emag > 1e-12) ? Ey / Emag : 0;
+
+        const Fx = singular ? NaN : q0 * Ex;
+        const Fy = singular ? NaN : q0 * Ey;
+        const Fmag = singular ? Infinity : Math.hypot(Fx, Fy);
+        const Fangle = (!singular && Fmag > 1e-15) ? (Math.atan2(Fy, Fx) * 180) / Math.PI : null;
+        const U = singular ? NaN : q0 * V;
+
+        return {
+          singular,
+          singularCharge,
+          Ex, Ey, Emag, Eangle, uEx, uEy,
+          Fx, Fy, Fmag, Fangle,
+          V, U,
+          q0Micro,
+          contributions
+        };
+      }
+
+      function computeFieldFast(x, y) {
+        let Ex = 0, Ey = 0, V = 0;
+        for (let i = 0; i < state.charges.length; i++) {
+          const c = state.charges[i];
+          const dx = x - c.x;
+          const dy = y - c.y;
+          const r2 = dx * dx + dy * dy + 1e-4;
+          const r = Math.sqrt(r2);
+          const kq = KE * c.q * MICRO;
+          const f = kq / (r2 * r);
+          Ex += f * dx;
+          Ey += f * dy;
+          V += kq / r;
+        }
+        return { Ex, Ey, V };
+      }
+
+      // ============================================================
+      // NUMBER FORMATTING (SI PREFIXES + SCIENTIFIC)
+      // ============================================================
+      const SI_PREFIXES = [
+        { exp: 12, p: 'T' },
+        { exp: 9, p: 'G' },
+        { exp: 6, p: 'M' },
+        { exp: 3, p: 'k' },
+        { exp: 0, p: '' },
+        { exp: -3, p: 'm' },
+        { exp: -6, p: 'µ' },
+        { exp: -9, p: 'n' },
+        { exp: -12, p: 'p' }
+      ];
+
+      function formatSI(value, unit, showSign = false) {
+        if (!Number.isFinite(value)) return value > 0 ? '+∞ ' + unit : (value < 0 ? '−∞ ' + unit : 'Indef.');
+        const abs = Math.abs(value);
+        if (abs < 1e-15) return '0 ' + unit;
+
+        let chosen = SI_PREFIXES[SI_PREFIXES.length - 1];
+        for (const item of SI_PREFIXES) {
+          if (abs >= Math.pow(10, item.exp)) {
+            chosen = item;
+            break;
+          }
+        }
+        const scaled = value / Math.pow(10, chosen.exp);
+        const absScaled = Math.abs(scaled);
+        const decimals = absScaled >= 100 ? 1 : absScaled >= 10 ? 2 : 3;
+        const sign = scaled > 0 && showSign ? '+' : '';
+        return `${sign}${scaled.toFixed(decimals)} ${chosen.p}${unit}`;
+      }
+
+      function formatSci(value, unit) {
+        if (!Number.isFinite(value)) return '∞';
+        if (Math.abs(value) < 1e-15) return `0 ${unit}`;
+        const exp = Math.floor(Math.log10(Math.abs(value)));
+        const mant = value / Math.pow(10, exp);
+        return `${mant.toFixed(2)} × 10${toSuperscript(exp)} ${unit}`;
+      }
+
+      function toSuperscript(num) {
+        const map = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+        return String(num).split('').map(ch => map[ch] || ch).join('');
+      }
+
+      function toSubscript(str) {
+        const map = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉' };
+        return String(str).split('').map(ch => map[ch] || ch).join('');
+      }
+
+      function formatAngle(deg) {
+        if (deg === null || !Number.isFinite(deg)) return '—';
+        return `${deg.toFixed(1)}°`;
+      }
+
+      function formatCharge(q) {
+        const sign = q > 0 ? '+' : '';
+        return `${sign}${Number(q).toFixed(2).replace(/\.00$/, '.0')} µC`;
+      }
+
+      // ============================================================
+      // ENTITY MANAGEMENT
+      // ============================================================
+      function addCharge(x, y, q) {
+        const c = {
+          id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name: 'q' + state.nextChargeNum++,
+          x: Math.round(x * 100) / 100,
+          y: Math.round(y * 100) / 100,
+          q: Math.round(q * 100) / 100
+        };
+        state.charges.push(c);
+        state.selected = { type: 'charge', id: c.id };
+        state.fieldCacheDirty = true;
+        syncUI();
+        render();
+        return c;
+      }
+
+      function addProbe(x, y, q0 = state.defaultProbeQ0) {
+        const p = {
+          id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name: 'P' + state.nextProbeNum++,
+          x: Math.round(x * 100) / 100,
+          y: Math.round(y * 100) / 100,
+          q0: Math.round(q0 * 100) / 100
+        };
+        state.probes.push(p);
+        state.selected = { type: 'probe', id: p.id };
+        syncUI();
+        render();
+        return p;
+      }
+
+      function removeEntity(type, id) {
+        if (type === 'charge') {
+          state.charges = state.charges.filter(c => c.id !== id);
+          state.fieldCacheDirty = true;
+        } else {
+          state.probes = state.probes.filter(p => p.id !== id);
+        }
+        if (state.selected && state.selected.type === type && state.selected.id === id) {
+          state.selected = null;
+        }
+        if (state.hovered && state.hovered.type === type && state.hovered.id === id) {
+          state.hovered = null;
+        }
+        syncUI();
+        render();
+      }
+
+      function getSelectedEntity() {
+        if (!state.selected) return null;
+        if (state.selected.type === 'charge') {
+          return state.charges.find(c => c.id === state.selected.id) || null;
+        }
+        return state.probes.find(p => p.id === state.selected.id) || null;
+      }
+
+      function hitTest(sx, sy) {
+        // Test probes first (smaller, easier to grab when near charges)
+        for (let i = state.probes.length - 1; i >= 0; i--) {
+          const p = state.probes[i];
+          const sp = worldToScreen(p.x, p.y);
+          if (Math.hypot(sx - sp.x, sy - sp.y) <= 16) {
+            return { type: 'probe', id: p.id, item: p };
+          }
+        }
+        for (let i = state.charges.length - 1; i >= 0; i--) {
+          const c = state.charges[i];
+          const sc = worldToScreen(c.x, c.y);
+          const r = chargeScreenRadius(c.q) + 6;
+          if (Math.hypot(sx - sc.x, sy - sc.y) <= r) {
+            return { type: 'charge', id: c.id, item: c };
+          }
+        }
+        return null;
+      }
+
+      function chargeScreenRadius(q) {
+        const mag = Math.abs(q);
+        return Math.max(13, Math.min(24, 13 + Math.log10(1 + mag) * 7));
+      }
+
+      // ============================================================
+      // PRESETS
+      // ============================================================
+      function loadPreset(name) {
+        state.charges = [];
+        state.probes = [];
+        state.nextChargeNum = 1;
+        state.nextProbeNum = 1;
+        state.selected = null;
+        state.view = { panX: 0, panY: 0, scale: 95 };
+
+        if (name === 'dipole') {
+          addCharge(-2.0, 0, 3.0);
+          addCharge(2.0, 0, -3.0);
+          const p1 = addProbe(-0.75, 1.5, 1.0);
+          addProbe(0, -1.25, 1.0);
+          state.selected = { type: 'probe', id: p1.id };
+        } else if (name === 'same') {
+          addCharge(-2.0, 0, 2.5);
+          addCharge(2.0, 0, 2.5);
+          const p1 = addProbe(0, 1.5, 1.0);
+          addProbe(0, 0, 1.0);
+          state.selected = { type: 'probe', id: p1.id };
+        } else if (name === 'quadrupole') {
+          addCharge(-1.5, 1.5, 2.0);
+          addCharge(1.5, 1.5, -2.0);
+          addCharge(1.5, -1.5, 2.0);
+          addCharge(-1.5, -1.5, -2.0);
+          const p1 = addProbe(0, 0.75, 1.0);
+          state.selected = { type: 'probe', id: p1.id };
+        } else if (name === 'triangle') {
+          addCharge(0, 1.75, 3.0);
+          addCharge(-1.75, -1.25, -2.0);
+          addCharge(1.75, -1.25, -2.0);
+          const p1 = addProbe(0, 0, 1.0);
+          state.selected = { type: 'probe', id: p1.id };
+        } else if (name === 'capacitor') {
+          for (let y = -2; y <= 2; y += 0.8) {
+            addCharge(-2.2, y, 1.5);
+            addCharge(2.2, y, -1.5);
+          }
+          const p1 = addProbe(0, 0, 1.0);
+          addProbe(0, 1.8, 1.0);
+          state.selected = { type: 'probe', id: p1.id };
+        }
+
+        state.fieldCacheDirty = true;
+        syncUI();
+        render();
+      }
+
+      // ============================================================
+      // EQUIPOTENTIAL & FIELD LINES CACHING
+      // ============================================================
+      function rebuildFieldCaches() {
+        state.fieldCacheDirty = false;
+
+        // 1. Equipotential & Potential Heatmap offscreen texture (smooth gradient-normalized anti-aliased contours)
+        if (state.layers.equipotentials && state.charges.length > 0) {
+          const step = 2; // crisp 2px sampling, cached when charges/view change
+          const w = Math.max(1, Math.ceil(canvasWidth / step));
+          const h = Math.max(1, Math.ceil(canvasHeight / step));
+          offCanvas.width = w;
+          offCanvas.height = h;
+          const img = offCtx.createImageData(w, h);
+          const data = img.data;
+
+          const refV = 12000; // Volts scale
+          const contourStep = 0.55; // in asinh space
+
+          // Compute s = asinh(V / refV) grid
+          const Sgrid = new Float32Array(w * h);
+          for (let py = 0; py < h; py++) {
+            const sy = (py + 0.5) * step;
+            const wy = state.view.panY - (sy - canvasHeight / 2) / state.view.scale;
+            for (let px = 0; px < w; px++) {
+              const sx = (px + 0.5) * step;
+              const wx = state.view.panX + (sx - canvasWidth / 2) / state.view.scale;
+
+              let V = 0;
+              for (let i = 0; i < state.charges.length; i++) {
+                const c = state.charges[i];
+                const dx = wx - c.x;
+                const dy = wy - c.y;
+                const r = Math.sqrt(dx * dx + dy * dy + 0.0025);
+                V += (KE * c.q * MICRO) / r;
+              }
+              Sgrid[py * w + px] = Math.asinh(V / refV);
+            }
+          }
+
+          for (let py = 0; py < h; py++) {
+            for (let px = 0; px < w; px++) {
+              const idx = py * w + px;
+              const s = Sgrid[idx];
+              const mag = Math.min(1, Math.abs(s) / 3.4);
+
+              // Base smooth potential tint
+              let r, g, b, a;
+              if (s >= 0) {
+                r = 244; g = 63; b = 94;
+                a = mag * 42;
+              } else {
+                r = 56; g = 189; b = 248;
+                a = mag * 42;
+              }
+
+              // Smooth anti-aliased contour line via finite-difference gradient
+              const sxNext = px + 1 < w ? Sgrid[idx + 1] : s;
+              const sxPrev = px > 0 ? Sgrid[idx - 1] : s;
+              const syNext = py + 1 < h ? Sgrid[idx + w] : s;
+              const syPrev = py > 0 ? Sgrid[idx - w] : s;
+              const grad = Math.hypot((sxNext - sxPrev) * 0.5, (syNext - syPrev) * 0.5);
+
+              if (grad > 1e-6) {
+                const scaled = s / contourStep;
+                const distToLine = Math.abs(scaled - Math.round(scaled)) * contourStep / grad;
+                // Smooth line thickness (~1.1px in offscreen coords)
+                const lineAlpha = Math.max(0, 1 - distToLine / 1.15);
+                if (lineAlpha > 0) {
+                  const smooth = lineAlpha * lineAlpha * (3 - 2 * lineAlpha);
+                  const nearZero = Math.abs(Math.round(scaled)) === 0;
+                  let cr, cg, cb, ca;
+                  if (nearZero) {
+                    cr = 192; cg = 132; cb = 252; ca = 135 * smooth;
+                  } else if (s > 0) {
+                    cr = 251; cg = 113; cb = 133; ca = 95 * smooth;
+                  } else {
+                    cr = 125; cg = 211; cb = 252; ca = 95 * smooth;
+                  }
+                  const mix = smooth;
+                  r = r * (1 - mix) + cr * mix;
+                  g = g * (1 - mix) + cg * mix;
+                  b = b * (1 - mix) + cb * mix;
+                  a = Math.max(a, ca);
+                }
+              }
+
+              const o = idx * 4;
+              data[o] = Math.round(r);
+              data[o + 1] = Math.round(g);
+              data[o + 2] = Math.round(b);
+              data[o + 3] = Math.round(a);
+            }
+          }
+          offCtx.putImageData(img, 0, 0);
+        }
+
+        // 2. Field Lines via RK4
+        cachedFieldLines = [];
+        if (state.layers.fieldLines && state.charges.length > 0) {
+          const maxSteps = 220;
+          const ds = 0.08; // meters per integration step
+          const viewHalfW = (canvasWidth / 2) / state.view.scale + 3;
+          const viewHalfH = (canvasHeight / 2) / state.view.scale + 3;
+          const minX = state.view.panX - viewHalfW;
+          const maxX = state.view.panX + viewHalfW;
+          const minY = state.view.panY - viewHalfH;
+          const maxY = state.view.panY + viewHalfH;
+
+          const hasPos = state.charges.some(c => c.q > 0);
+          const hasNeg = state.charges.some(c => c.q < 0);
+
+          const traceFromCharge = (c, dir) => {
+            const count = Math.max(6, Math.min(18, Math.round(6 + Math.abs(c.q) * 2)));
+            const startR = 0.14;
+            for (let k = 0; k < count; k++) {
+              const angle = (2 * Math.PI * k) / count + 0.13;
+              let x = c.x + Math.cos(angle) * startR;
+              let y = c.y + Math.sin(angle) * startR;
+              const pts = [{ x, y }];
+
+              for (let s = 0; s < maxSteps; s++) {
+                const k1 = unitField(x, y, dir);
+                if (!k1) break;
+                const k2 = unitField(x + 0.5 * ds * k1.x, y + 0.5 * ds * k1.y, dir);
+                if (!k2) break;
+                const k3 = unitField(x + 0.5 * ds * k2.x, y + 0.5 * ds * k2.y, dir);
+                if (!k3) break;
+                const k4 = unitField(x + ds * k3.x, y + ds * k3.y, dir);
+                if (!k4) break;
+
+                x += (ds / 6) * (k1.x + 2 * k2.x + 2 * k3.x + k4.x);
+                y += (ds / 6) * (k1.y + 2 * k2.y + 2 * k3.y + k4.y);
+                pts.push({ x, y });
+
+                if (x < minX || x > maxX || y < minY || y > maxY) break;
+
+                // Stop if we reach another charge
+                let hit = false;
+                for (const other of state.charges) {
+                  if (other.id === c.id && s < 4) continue;
+                  const dist = Math.hypot(x - other.x, y - other.y);
+                  if (dist < 0.13) {
+                    pts.push({ x: other.x, y: other.y });
+                    hit = true;
+                    break;
+                  }
+                }
+                if (hit) break;
+              }
+              if (pts.length > 2) {
+                cachedFieldLines.push({ pts, dir });
+              }
+            }
+          };
+
+          for (const c of state.charges) {
+            if (c.q > 0) traceFromCharge(c, +1);
+            else if (c.q < 0 && (!hasPos || totalCharge() < 0)) {
+              // Trace backward from negative charges when no positives or net charge is negative
+              traceFromCharge(c, -1);
+            }
+          }
+          // If both exist and net charge is ~0, still trace sparse backward lines from negatives if needed
+          if (hasPos && hasNeg && totalCharge() >= 0) {
+            // Check if any negative charge is isolated far away
+            for (const c of state.charges) {
+              if (c.q < 0) {
+                // Already receives lines from positives in most cases; trace subtle backward lines if very few
+                if (state.charges.length <= 4) traceFromCharge(c, -1);
+              }
+            }
+          }
+        }
+      }
+
+      function totalCharge() {
+        return state.charges.reduce((acc, c) => acc + c.q, 0);
+      }
+
+      function unitField(x, y, dir) {
+        const { Ex, Ey } = computeFieldFast(x, y);
+        const m = Math.hypot(Ex, Ey);
+        if (m < 1e-6) return null;
+        return { x: (Ex / m) * dir, y: (Ey / m) * dir };
+      }
+
+      // ============================================================
+      // CANVAS RENDERING
+      // ============================================================
+      function render() {
+        if (state.fieldCacheDirty) {
+          rebuildFieldCaches();
+        }
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        // Background
+        ctx.fillStyle = '#070b15';
+        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+        // 1. Equipotentials / Potential Heatmap
+        if (state.layers.equipotentials && state.charges.length > 0 && offCanvas.width > 0) {
+          ctx.save();
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(offCanvas, 0, 0, canvasWidth, canvasHeight);
+          ctx.restore();
+        }
+
+        // 2. Coordinate Grid & Axes
+        drawGrid();
+
+        // 3. Field Lines
+        if (state.layers.fieldLines && cachedFieldLines.length > 0) {
+          drawFieldLines();
+        }
+
+        // 4. Background Vector Field Grid
+        if (state.layers.fieldGrid && state.charges.length > 0) {
+          drawFieldVectorGrid();
+        }
+
+        // 5. Source Charges
+        for (const c of state.charges) {
+          drawCharge(c);
+        }
+
+        // 6. Test Points (Probes) + Force & Field Vectors
+        for (const p of state.probes) {
+          drawProbe(p);
+        }
+
+        // 7. Placement Ghost Preview
+        if (state.cursorWorld.inside && state.mode.startsWith('add-')) {
+          drawPlacementGhost();
+        }
+
+        ctx.restore();
+      }
+
+      function drawGrid() {
+        const scale = state.view.scale;
+        // Choose readable step in meters
+        let step = 1;
+        if (scale > 180) step = 0.5;
+        else if (scale < 45) step = 2;
+        else if (scale < 22) step = 5;
+
+        const minWX = state.view.panX - (canvasWidth / 2) / scale;
+        const maxWX = state.view.panX + (canvasWidth / 2) / scale;
+        const minWY = state.view.panY - (canvasHeight / 2) / scale;
+        const maxWY = state.view.panY + (canvasHeight / 2) / scale;
+
+        const startX = Math.floor(minWX / step) * step;
+        const startY = Math.floor(minWY / step) * step;
+
+        ctx.lineWidth = 1;
+
+        // Subgrid (when zoomed in enough)
+        if (scale >= 60) {
+          const sub = step / 4;
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.05)';
+          ctx.beginPath();
+          for (let wx = Math.floor(minWX / sub) * sub; wx <= maxWX; wx += sub) {
+            const sx = worldToScreen(wx, 0).x;
+            ctx.moveTo(sx, 0);
+            ctx.lineTo(sx, canvasHeight);
+          }
+          for (let wy = Math.floor(minWY / sub) * sub; wy <= maxWY; wy += sub) {
+            const sy = worldToScreen(0, wy).y;
+            ctx.moveTo(0, sy);
+            ctx.lineTo(canvasWidth, sy);
+          }
+          ctx.stroke();
+        }
+
+        // Major grid lines
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.13)';
+        ctx.beginPath();
+        for (let wx = startX; wx <= maxWX; wx += step) {
+          const sx = worldToScreen(wx, 0).x;
+          ctx.moveTo(sx, 0);
+          ctx.lineTo(sx, canvasHeight);
+        }
+        for (let wy = startY; wy <= maxWY; wy += step) {
+          const sy = worldToScreen(0, wy).y;
+          ctx.moveTo(0, sy);
+          ctx.lineTo(canvasWidth, sy);
+        }
+        ctx.stroke();
+
+        // Main X & Y Axes
+        const origin = worldToScreen(0, 0);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.34)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        if (origin.y >= 0 && origin.y <= canvasHeight) {
+          ctx.moveTo(0, origin.y);
+          ctx.lineTo(canvasWidth, origin.y);
+        }
+        if (origin.x >= 0 && origin.x <= canvasWidth) {
+          ctx.moveTo(origin.x, 0);
+          ctx.lineTo(origin.x, canvasHeight);
+        }
+        ctx.stroke();
+
+        // Axis labels (meters)
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+        ctx.font = '10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        const axisY = Math.max(8, Math.min(canvasHeight - 20, origin.y + 5));
+        for (let wx = startX; wx <= maxWX; wx += step) {
+          const rounded = Math.round(wx * 100) / 100;
+          if (Math.abs(rounded) < 1e-6) continue;
+          const sx = worldToScreen(rounded, 0).x;
+          if (sx > 24 && sx < canvasWidth - 24) {
+            ctx.fillText(rounded + 'm', sx, axisY);
+          }
+        }
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        const axisX = Math.max(8, Math.min(canvasWidth - 36, origin.x + 6));
+        for (let wy = startY; wy <= maxWY; wy += step) {
+          const rounded = Math.round(wy * 100) / 100;
+          if (Math.abs(rounded) < 1e-6) continue;
+          const sy = worldToScreen(0, rounded).y;
+          if (sy > 20 && sy < canvasHeight - 28) {
+            ctx.fillText(rounded + 'm', axisX, sy);
+          }
+        }
+      }
+
+      function drawFieldLines() {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.28)';
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.45)';
+        ctx.lineWidth = 1.25;
+
+        for (const line of cachedFieldLines) {
+          const pts = line.pts;
+          ctx.beginPath();
+          for (let i = 0; i < pts.length; i++) {
+            const sp = worldToScreen(pts[i].x, pts[i].y);
+            if (i === 0) ctx.moveTo(sp.x, sp.y);
+            else ctx.lineTo(sp.x, sp.y);
+          }
+          ctx.stroke();
+
+          // Draw small directional chevrons along the line
+          for (let i = 14; i < pts.length - 6; i += 28) {
+            const pA = worldToScreen(pts[i].x, pts[i].y);
+            const pB = worldToScreen(pts[i + line.dir].x, pts[i + line.dir].y);
+            const ang = Math.atan2(pB.y - pA.y, pB.x - pA.x);
+            const len = 5.5;
+            ctx.beginPath();
+            ctx.moveTo(pA.x + Math.cos(ang) * len, pA.y + Math.sin(ang) * len);
+            ctx.lineTo(pA.x + Math.cos(ang + 2.5) * len, pA.y + Math.sin(ang + 2.5) * len);
+            ctx.lineTo(pA.x + Math.cos(ang - 2.5) * len, pA.y + Math.sin(ang - 2.5) * len);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawFieldVectorGrid() {
+        const spacing = 46; // px
+        ctx.save();
+        for (let sx = spacing / 2; sx < canvasWidth; sx += spacing) {
+          for (let sy = spacing / 2; sy < canvasHeight; sy += spacing) {
+            const w = screenToWorld(sx, sy);
+
+            // Skip right on top of a charge
+            let tooClose = false;
+            for (const c of state.charges) {
+              const sc = worldToScreen(c.x, c.y);
+              if (Math.hypot(sx - sc.x, sy - sc.y) < 26) {
+                tooClose = true;
+                break;
+              }
+            }
+            if (tooClose) continue;
+
+            const { Ex, Ey } = computeFieldFast(w.x, w.y);
+            const mag = Math.hypot(Ex, Ey);
+            if (mag < 1e-3) continue;
+
+            // Log-scaled opacity & length so weak and strong regions are both legible
+            const norm = Math.min(1, Math.log10(1 + mag / 400) / 3.2);
+            const len = 10 + norm * 14;
+            const alpha = 0.14 + norm * 0.44;
+            const ang = Math.atan2(-Ey, Ex); // screen y is inverted
+
+            const x1 = sx - Math.cos(ang) * (len * 0.45);
+            const y1 = sy - Math.sin(ang) * (len * 0.45);
+            const x2 = sx + Math.cos(ang) * (len * 0.55);
+            const y2 = sy + Math.sin(ang) * (len * 0.55);
+
+            ctx.strokeStyle = `rgba(34, 211, 238, ${alpha.toFixed(3)})`;
+            ctx.fillStyle = `rgba(34, 211, 238, ${alpha.toFixed(3)})`;
+            ctx.lineWidth = 1.2;
+
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            // Tiny arrowhead
+            const hl = 4.5;
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - hl * Math.cos(ang - 0.55), y2 - hl * Math.sin(ang - 0.55));
+            ctx.lineTo(x2 - hl * Math.cos(ang + 0.55), y2 - hl * Math.sin(ang + 0.55));
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawCharge(c) {
+        const sp = worldToScreen(c.x, c.y);
+        const r = chargeScreenRadius(c.q);
+        const isPos = c.q > 0;
+        const isNeg = c.q < 0;
+        const isSelected = state.selected && state.selected.type === 'charge' && state.selected.id === c.id;
+        const isHovered = state.hovered && state.hovered.type === 'charge' && state.hovered.id === c.id;
+
+        const baseColor = isPos ? '#f43f5e' : (isNeg ? '#38bdf8' : '#94a3b8');
+        const glowColor = isPos ? 'rgba(244, 63, 94, 0.38)' : (isNeg ? 'rgba(56, 189, 248, 0.38)' : 'rgba(148, 163, 184, 0.25)');
+
+        ctx.save();
+
+        // Outer glow
+        const grad = ctx.createRadialGradient(sp.x, sp.y, r * 0.2, sp.x, sp.y, r * 2.1);
+        grad.addColorStop(0, glowColor);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, r * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Selection ring
+        if (isSelected || isHovered) {
+          ctx.strokeStyle = isSelected ? '#ffffff' : 'rgba(255,255,255,0.5)';
+          ctx.lineWidth = isSelected ? 2 : 1.3;
+          ctx.setLineDash(isSelected ? [4, 3] : []);
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, r + 6, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Sphere fill
+        const sphereGrad = ctx.createRadialGradient(sp.x - r * 0.32, sp.y - r * 0.32, r * 0.1, sp.x, sp.y, r);
+        sphereGrad.addColorStop(0, '#ffffff');
+        sphereGrad.addColorStop(0.28, baseColor);
+        sphereGrad.addColorStop(1, isPos ? '#9f1239' : (isNeg ? '#0369a1' : '#475569'));
+
+        ctx.fillStyle = sphereGrad;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Sign symbol
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `800 ${Math.round(r * 1.1)}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(isPos ? '+' : (isNeg ? '−' : '0'), sp.x, sp.y + 0.5);
+
+        // Label beneath charge
+        if (state.layers.probeLabels || isSelected || isHovered) {
+          const text = `${c.name}: ${formatCharge(c.q)}`;
+          drawLabelPill(sp.x, sp.y + r + 14, text, 'rgba(15, 23, 42, 0.86)', baseColor);
+        }
+
+        ctx.restore();
+      }
+
+      function drawProbe(p) {
+        const sp = worldToScreen(p.x, p.y);
+        const isSelected = state.selected && state.selected.type === 'probe' && state.selected.id === p.id;
+        const isHovered = state.hovered && state.hovered.type === 'probe' && state.hovered.id === p.id;
+        const phys = computePhysicsAt(p.x, p.y, p.q0);
+
+        ctx.save();
+
+        // Draw Electric Field Vector E and Force Vector(s) from the test point
+        if (!phys.singular && state.charges.length > 0) {
+          if (state.layers.forceComponents && Math.abs(p.q0) > 1e-9) {
+            drawForceDecomposition(sp, phys);
+          } else {
+            // Electric field vector (cyan)
+            if (phys.Emag > 1e-12) {
+              const eLen = mapVectorLength(phys.Emag, 500, 46, 130);
+              const eAng = Math.atan2(-phys.Ey, phys.Ex);
+              drawVectorArrow(sp.x, sp.y, eAng, eLen, '#22d3ee', 2.8, 'E', 0);
+            }
+
+            // Force vector (emerald)
+            if (phys.Fmag > 1e-15 && Math.abs(p.q0) > 1e-9) {
+              const fLen = mapVectorLength(phys.Fmag, 5e-4, 34, 98);
+              const fAng = Math.atan2(-phys.Fy, phys.Fx);
+              // If collinear with E (same direction), offset slightly perpendicular so BOTH arrows remain visible
+              const parallel = phys.Emag > 1e-12 && Math.abs(Math.sin(fAng - Math.atan2(-phys.Ey, phys.Ex))) < 0.05 && Math.cos(fAng - Math.atan2(-phys.Ey, phys.Ex)) > 0;
+              const offset = parallel ? 7 : 0;
+              drawVectorArrow(sp.x, sp.y, fAng, fLen, '#34d399', 2.8, 'F', offset);
+            }
+          }
+        }
+
+        // Probe reticle marker
+        const size = 9;
+        if (isSelected || isHovered) {
+          ctx.strokeStyle = isSelected ? '#fbbf24' : 'rgba(251, 191, 36, 0.55)';
+          ctx.lineWidth = isSelected ? 2 : 1.3;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, 16, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Crosshair ticks
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(sp.x - 13, sp.y); ctx.lineTo(sp.x - 6, sp.y);
+        ctx.moveTo(sp.x + 6, sp.y); ctx.lineTo(sp.x + 13, sp.y);
+        ctx.moveTo(sp.x, sp.y - 13); ctx.lineTo(sp.x, sp.y - 6);
+        ctx.moveTo(sp.x, sp.y + 6); ctx.lineTo(sp.x, sp.y + 13);
+        ctx.stroke();
+
+        // Diamond core
+        ctx.fillStyle = '#090e1a';
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(sp.x, sp.y - size);
+        ctx.lineTo(sp.x + size, sp.y);
+        ctx.lineTo(sp.x, sp.y + size);
+        ctx.lineTo(sp.x - size, sp.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Center dot
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Info badge near test point
+        if (state.layers.probeLabels || isSelected || isHovered) {
+          drawProbeBadge(sp.x, sp.y, p, phys, isSelected);
+        }
+
+        ctx.restore();
+      }
+
+      function mapVectorLength(val, ref, minPx, maxPx) {
+        const t = Math.min(1, Math.log10(1 + val / ref) / 3.8);
+        return minPx + t * (maxPx - minPx);
+      }
+
+      function drawForceDecomposition(sp, phys) {
+        const activeContribs = phys.contributions.filter(item => Number.isFinite(item.Fmag) && item.Fmag > 1e-15);
+        if (activeContribs.length === 0) return;
+
+        // Compute a single proportional linear scale (px / N) so F1 + F2 + ... = ΣF is geometrically exact!
+        let maxRef = phys.Fmag;
+        let cumX = 0;
+        let cumY = 0;
+        for (const item of activeContribs) {
+          if (item.Fmag > maxRef) maxRef = item.Fmag;
+          cumX += item.Fx;
+          cumY += item.Fy;
+          const partialMag = Math.hypot(cumX, cumY);
+          if (partialMag > maxRef) maxRef = partialMag;
+        }
+        if (maxRef < 1e-15) return;
+
+        const targetMaxPx = 115;
+        const pxPerN = targetMaxPx / maxRef;
+
+        // Subtle Electric Field reference vector E (soft opacity so force decomposition stays clear)
+        if (phys.Emag > 1e-12) {
+          ctx.save();
+          ctx.globalAlpha = 0.38;
+          const eLen = mapVectorLength(phys.Emag, 500, 40, 105);
+          const eAng = Math.atan2(-phys.Ey, phys.Ex);
+          const fAng = phys.Fmag > 1e-15 ? Math.atan2(-phys.Fy, phys.Fx) : null;
+          const parallel = fAng !== null && Math.abs(Math.sin(fAng - eAng)) < 0.05 && Math.cos(fAng - eAng) > 0;
+          drawVectorArrow(sp.x, sp.y, eAng, eLen, '#22d3ee', 2.0, 'E', parallel ? -8 : 0, 8.5);
+          ctx.restore();
+        }
+
+        // Dashed vector addition geometry (parallelogram for 2 forces, tip-to-tail polygon for 3+)
+        if (activeContribs.length === 2) {
+          const f1 = activeContribs[0];
+          const f2 = activeContribs[1];
+          const p1x = sp.x + f1.Fx * pxPerN;
+          const p1y = sp.y - f1.Fy * pxPerN;
+          const p2x = sp.x + f2.Fx * pxPerN;
+          const p2y = sp.y - f2.Fy * pxPerN;
+          const sumX = sp.x + phys.Fx * pxPerN;
+          const sumY = sp.y - phys.Fy * pxPerN;
+
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1.25;
+
+          // Side parallel to F2 from tip of F1 to ΣF
+          ctx.strokeStyle = f2.charge.q >= 0 ? 'rgba(251, 113, 133, 0.55)' : 'rgba(56, 189, 248, 0.55)';
+          ctx.beginPath();
+          ctx.moveTo(p1x, p1y);
+          ctx.lineTo(sumX, sumY);
+          ctx.stroke();
+
+          // Side parallel to F1 from tip of F2 to ΣF
+          ctx.strokeStyle = f1.charge.q >= 0 ? 'rgba(251, 113, 133, 0.55)' : 'rgba(56, 189, 248, 0.55)';
+          ctx.beginPath();
+          ctx.moveTo(p2x, p2y);
+          ctx.lineTo(sumX, sumY);
+          ctx.stroke();
+          ctx.restore();
+        } else if (activeContribs.length > 2) {
+          // Tip-to-tail dashed polygon landing exactly at ΣF
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1.25;
+          let cx = sp.x + activeContribs[0].Fx * pxPerN;
+          let cy = sp.y - activeContribs[0].Fy * pxPerN;
+          for (let i = 1; i < activeContribs.length; i++) {
+            const item = activeContribs[i];
+            const nx = cx + item.Fx * pxPerN;
+            const ny = cy - item.Fy * pxPerN;
+            ctx.strokeStyle = item.charge.q >= 0 ? 'rgba(251, 113, 133, 0.55)' : 'rgba(56, 189, 248, 0.55)';
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(nx, ny);
+            ctx.stroke();
+
+            // Subtle vertex dot
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.65)';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            cx = nx;
+            cy = ny;
+          }
+          ctx.restore();
+        }
+
+        // Individual force vectors F1, F2, ... originating at test point
+        for (const item of activeContribs) {
+          const len = item.Fmag * pxPerN;
+          if (len < 3) continue;
+          const ang = Math.atan2(-item.Fy, item.Fx);
+          const color = item.charge.q >= 0 ? '#fb7185' : '#38bdf8';
+          const numSuffix = item.charge.name.replace(/^q/i, '');
+          const label = 'F' + toSubscript(numSuffix);
+          drawVectorArrow(sp.x, sp.y, ang, len, color, 2.1, label, 0, 8.5);
+        }
+
+        // Resultant sum vector ΣF (bright emerald, exact linear scale)
+        const sumLen = phys.Fmag * pxPerN;
+        if (sumLen >= 3) {
+          const sumAng = Math.atan2(-phys.Fy, phys.Fx);
+          drawVectorArrow(sp.x, sp.y, sumAng, sumLen, '#34d399', 3.3, 'ΣF', 0, 12);
+        } else {
+          // Net force cancels out (equilibrium!)
+          drawLabelPill(sp.x, sp.y - 24, 'ΣF = 0 N', 'rgba(6, 78, 59, 0.9)', '#34d399');
+        }
+      }
+
+      function drawVectorArrow(x, y, ang, len, color, width, label, perpOffset = 0, headLen = 11) {
+        const ox = -Math.sin(ang) * perpOffset;
+        const oy = Math.cos(ang) * perpOffset;
+        const sx = x + ox;
+        const sy = y + oy;
+        const ex = sx + Math.cos(ang) * len;
+        const ey = sy + Math.sin(ang) * len;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 8;
+
+        // Shaft
+        const trim = Math.min(len * 0.65, headLen * 0.72);
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(ex - Math.cos(ang) * trim, ey - Math.sin(ang) * trim);
+        ctx.stroke();
+
+        // Arrowhead
+        const actualHead = Math.min(headLen, len);
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(ex - actualHead * Math.cos(ang - 0.42), ey - actualHead * Math.sin(ang - 0.42));
+        ctx.lineTo(ex - actualHead * Math.cos(ang + 0.42), ey - actualHead * Math.sin(ang + 0.42));
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+
+        // Vector label near tip (with crisp drawn vector arrow above letter)
+        if (label) {
+          const lx = ex + Math.cos(ang) * 14;
+          const ly = ey + Math.sin(ang) * 14;
+          ctx.font = 'italic 700 12px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#070b15';
+          ctx.fillText(label, lx + 1, ly + 1);
+          ctx.fillStyle = color;
+          ctx.fillText(label, lx, ly);
+
+          // Tiny vector arrow drawn directly above the letter
+          const tw = ctx.measureText(label).width;
+          const halfArrow = Math.max(4.5, Math.min(9, tw * 0.45));
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(lx - halfArrow, ly - 8);
+          ctx.lineTo(lx + halfArrow, ly - 8);
+          ctx.lineTo(lx + halfArrow - 2.3, ly - 10);
+          ctx.moveTo(lx + halfArrow, ly - 8);
+          ctx.lineTo(lx + halfArrow - 2.3, ly - 6);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawProbeBadge(sx, sy, p, phys, highlight) {
+        const lines = phys.singular
+          ? [`${p.name} (q₀=${formatCharge(p.q0)})`, 'Sobre carga (→ ∞)']
+          : [
+              `${p.name}  V = ${formatSI(phys.V, 'V', true)}`,
+              `E = ${formatSI(phys.Emag, 'N/C')}  |  F = ${formatSI(phys.Fmag, 'N')}`
+            ];
+
+        ctx.save();
+        ctx.font = '600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+        const padX = 8;
+        const padY = 5;
+        const lineH = 14;
+        const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + padX * 2;
+        const h = lines.length * lineH + padY * 2;
+
+        // Pick the quadrant around the probe with minimal overlap with drawn vectors & canvas edges
+        const vecDirs = [];
+        if (!phys.singular) {
+          if (phys.Emag > 1e-12) vecDirs.push({ dx: phys.Ex / phys.Emag, dy: -phys.Ey / phys.Emag });
+          if (phys.Fmag > 1e-15) vecDirs.push({ dx: phys.Fx / phys.Fmag, dy: -phys.Fy / phys.Fmag });
+          if (state.layers.forceComponents) {
+            for (const item of phys.contributions) {
+              if (Number.isFinite(item.Fmag) && item.Fmag > 1e-15) {
+                vecDirs.push({ dx: item.Fx / item.Fmag, dy: -item.Fy / item.Fmag });
+              }
+            }
+          }
+        }
+
+        const gap = 16;
+        const candidates = [
+          { x: sx + gap, y: sy + gap },
+          { x: sx - w - gap, y: sy + gap },
+          { x: sx + gap, y: sy - h - gap },
+          { x: sx - w - gap, y: sy - h - gap }
+        ];
+
+        let best = candidates[0];
+        let bestScore = Infinity;
+        for (const cand of candidates) {
+          let score = 0;
+          if (cand.x < 8 || cand.x + w > canvasWidth - 10) score += 100;
+          if (cand.y < 46 || cand.y + h > canvasHeight - 48) score += 100;
+
+          // Penalize candidate boxes that lie along any drawn vector ray
+          const cx = cand.x + w / 2 - sx;
+          const cy = cand.y + h / 2 - sy;
+          const clen = Math.hypot(cx, cy) || 1;
+          const ux = cx / clen;
+          const uy = cy / clen;
+          for (const v of vecDirs) {
+            const dot = ux * v.dx + uy * v.dy;
+            if (dot > 0) score += dot * dot * 10;
+          }
+          if (score < bestScore) {
+            bestScore = score;
+            best = cand;
+          }
+        }
+
+        let bx = Math.max(8, Math.min(canvasWidth - w - 10, best.x));
+        let by = Math.max(46, Math.min(canvasHeight - h - 48, best.y));
+
+        // Rounded box
+        roundRect(ctx, bx, by, w, h, 6);
+        ctx.fillStyle = highlight ? 'rgba(22, 32, 54, 0.95)' : 'rgba(12, 19, 34, 0.86)';
+        ctx.fill();
+        ctx.strokeStyle = highlight ? '#f59e0b' : 'rgba(245, 158, 11, 0.45)';
+        ctx.lineWidth = highlight ? 1.4 : 1;
+        ctx.stroke();
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillText(lines[0], bx + padX, by + padY);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText(lines[1], bx + padX, by + padY + lineH);
+        ctx.restore();
+      }
+
+      function drawLabelPill(cx, cy, text, bg, borderColor) {
+        ctx.save();
+        ctx.font = '600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+        const tw = ctx.measureText(text).width;
+        const w = tw + 12;
+        const h = 18;
+        roundRect(ctx, cx - w / 2, cy - h / 2, w, h, 9);
+        ctx.fillStyle = bg;
+        ctx.fill();
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, cx, cy + 0.5);
+        ctx.restore();
+      }
+
+      function drawPlacementGhost() {
+        const wx = snapCoord(state.cursorWorld.x);
+        const wy = snapCoord(state.cursorWorld.y);
+        const sp = worldToScreen(wx, wy);
+
+        ctx.save();
+        ctx.globalAlpha = 0.65;
+        if (state.mode === 'add-pos' || state.mode === 'add-neg') {
+          const isPos = state.mode === 'add-pos';
+          const r = chargeScreenRadius(state.defaultChargeMag);
+          ctx.fillStyle = isPos ? 'rgba(244, 63, 94, 0.35)' : 'rgba(56, 189, 248, 0.35)';
+          ctx.strokeStyle = isPos ? '#f43f5e' : '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#fff';
+          ctx.font = '800 16px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(isPos ? '+' : '−', sp.x, sp.y);
+        } else if (state.mode === 'add-probe') {
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, 12, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
+      }
+
+      function roundRect(c, x, y, w, h, r) {
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.lineTo(x + w - r, y);
+        c.quadraticCurveTo(x + w, y, x + w, y + r);
+        c.lineTo(x + w, y + h - r);
+        c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        c.lineTo(x + r, y + h);
+        c.quadraticCurveTo(x, y + h, x, y + h - r);
+        c.lineTo(x, y + r);
+        c.quadraticCurveTo(x, y, x + r, y);
+        c.closePath();
+      }
+
+      // ============================================================
+      // SIDEBAR UI SYNCHRONIZATION
+      // ============================================================
+      function syncUI() {
+        renderInspector();
+        renderProbeList();
+        renderChargeList();
+      }
+
+      function renderInspector() {
+        const entity = getSelectedEntity();
+        if (!entity || !state.selected) {
+          selectedBadge.textContent = 'Ninguno';
+          inspectorContent.innerHTML = `
+            <div class="empty-hint">
+              Haz clic en una <strong>carga</strong> o en un <strong>punto testigo</strong> para editarlo y consultar Fuerza, Campo y Potencial.
+            </div>
+          `;
+          return;
+        }
+
+        if (state.selected.type === 'charge') {
+          const c = entity;
+          selectedBadge.textContent = `Carga ${c.name}`;
+          inspectorContent.innerHTML = `
+            <div class="card">
+              <div class="field-group" style="margin-bottom: 10px;">
+                <label>
+                  <span>Valor de carga (${c.name})</span>
+                  <span id="chargeValDisplay" class="mono" style="color: ${c.q > 0 ? 'var(--pos)' : c.q < 0 ? 'var(--neg)' : 'var(--text-muted)'}; font-weight: 700;">
+                    ${formatCharge(c.q)}
+                  </span>
+                </label>
+                <div class="input-wrap">
+                  <input type="number" id="editChargeQ" value="${c.q}" step="0.5" min="-1000" max="1000" />
+                  <span class="input-unit">µC</span>
+                </div>
+                <input type="range" id="editChargeQSlider" min="-20" max="20" step="0.5" value="${Math.max(-20, Math.min(20, c.q))}" />
+              </div>
+
+              <div class="grid-2">
+                <div class="field-group">
+                  <label for="editX">Posición X</label>
+                  <div class="input-wrap">
+                    <input type="number" id="editX" value="${c.x}" step="0.25" />
+                    <span class="input-unit">m</span>
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label for="editY">Posición Y</label>
+                  <div class="input-wrap">
+                    <input type="number" id="editY" value="${c.y}" step="0.25" />
+                    <span class="input-unit">m</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="action-row">
+                <button class="btn btn-outline" id="invertChargeBtn">± Invertir signo</button>
+                <button class="btn btn-danger" id="deleteSelectedBtn">Eliminar</button>
+              </div>
+            </div>
+          `;
+
+          const qInput = document.getElementById('editChargeQ');
+          const qSlider = document.getElementById('editChargeQSlider');
+          const qDisplay = document.getElementById('chargeValDisplay');
+          const xInput = document.getElementById('editX');
+          const yInput = document.getElementById('editY');
+
+          const refreshChargeDisplay = () => {
+            qDisplay.textContent = formatCharge(c.q);
+            qDisplay.style.color = c.q > 0 ? 'var(--pos)' : c.q < 0 ? 'var(--neg)' : 'var(--text-muted)';
+          };
+
+          qInput.addEventListener('input', () => {
+            const val = parseFloat(qInput.value);
+            if (!Number.isFinite(val)) return;
+            c.q = val;
+            qSlider.value = Math.max(-20, Math.min(20, val));
+            refreshChargeDisplay();
+            state.fieldCacheDirty = true;
+            renderProbeList();
+            renderChargeList();
+            render();
+          });
+
+          qSlider.addEventListener('input', () => {
+            const val = parseFloat(qSlider.value);
+            c.q = val;
+            qInput.value = val;
+            refreshChargeDisplay();
+            state.fieldCacheDirty = true;
+            renderProbeList();
+            renderChargeList();
+            render();
+          });
+
+          const onPosChange = () => {
+            const nx = parseFloat(xInput.value);
+            const ny = parseFloat(yInput.value);
+            if (Number.isFinite(nx)) c.x = nx;
+            if (Number.isFinite(ny)) c.y = ny;
+            state.fieldCacheDirty = true;
+            renderProbeList();
+            renderChargeList();
+            render();
+          };
+          xInput.addEventListener('input', onPosChange);
+          yInput.addEventListener('input', onPosChange);
+
+          document.getElementById('invertChargeBtn').addEventListener('click', () => {
+            c.q = -c.q;
+            state.fieldCacheDirty = true;
+            syncUI();
+            render();
+          });
+
+          document.getElementById('deleteSelectedBtn').addEventListener('click', () => {
+            removeEntity('charge', c.id);
+          });
+          return;
+        }
+
+        // Selected entity is a TEST POINT (PROBE)
+        const p = entity;
+        selectedBadge.textContent = `Testigo ${p.name}`;
+
+        const buildProbeMetricsHTML = () => {
+          const phys = computePhysicsAt(p.x, p.y, p.q0);
+          const breakdownRows = phys.contributions.map(item => `
+            <tr>
+              <td style="color: ${item.charge.q > 0 ? 'var(--pos)' : item.charge.q < 0 ? 'var(--neg)' : 'var(--text-muted)'}; font-weight: 700;">
+                ${item.charge.name}
+              </td>
+              <td>${item.r.toFixed(2)} m</td>
+              <td>${formatSI(item.V, 'V', true)}</td>
+              <td>${formatSI(item.Emag, 'N/C')}</td>
+              <td>${formatSI(item.Fmag, 'N')}</td>
+            </tr>
+          `).join('');
+
+          return `
+            ${phys.singular ? `
+              <div class="warning-box">
+                ⚠ El punto testigo coincide con la carga <strong>${phys.singularCharge.name}</strong> (r → 0). Mueve el punto testigo para evitar la singularidad matemática.
+              </div>
+            ` : `
+              <div class="result-stack">
+                <!-- FORCE -->
+                <div class="metric-box force">
+                  <div class="metric-head">
+                    <span class="metric-label">Fuerza Eléctrica |<span class="vec">F</span>|</span>
+                    <span class="metric-main">${formatSI(phys.Fmag, 'N')}</span>
+                  </div>
+                  <div class="metric-sub">
+                    <div class="metric-row">
+                      <span>Notación científica:</span>
+                      <span>${formatSci(phys.Fmag, 'N')}</span>
+                    </div>
+                    <div class="metric-row">
+                      <span>Vector (Fₓ, Fᵧ):</span>
+                      <span>(${formatSI(phys.Fx, 'N', true)}, ${formatSI(phys.Fy, 'N', true)})</span>
+                    </div>
+                    <div class="metric-row">
+                      <span>Dirección (θ):</span>
+                      <span>${formatAngle(phys.Fangle)}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- ELECTRIC FIELD -->
+                <div class="metric-box field">
+                  <div class="metric-head">
+                    <span class="metric-label">Campo Eléctrico |<span class="vec">E</span>|</span>
+                    <span class="metric-main">${formatSI(phys.Emag, 'N/C')}</span>
+                  </div>
+                  <div class="metric-sub">
+                    <div class="metric-row">
+                      <span>Notación científica:</span>
+                      <span>${formatSci(phys.Emag, 'N/C')}</span>
+                    </div>
+                    <div class="metric-row">
+                      <span>Vector (Eₓ, Eᵧ):</span>
+                      <span>(${formatSI(phys.Ex, 'N/C', true)}, ${formatSI(phys.Ey, 'N/C', true)})</span>
+                    </div>
+                    <div class="metric-row">
+                      <span>Dirección (θ) / û:</span>
+                      <span>${formatAngle(phys.Eangle)} · (${phys.uEx.toFixed(2)}, ${phys.uEy.toFixed(2)})</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- ELECTRIC POTENTIAL -->
+                <div class="metric-box potential">
+                  <div class="metric-head">
+                    <span class="metric-label">Potencial Eléctrico V</span>
+                    <span class="metric-main">${formatSI(phys.V, 'V', true)}</span>
+                  </div>
+                  <div class="metric-sub">
+                    <div class="metric-row">
+                      <span>Notación científica:</span>
+                      <span>${formatSci(phys.V, 'V')}</span>
+                    </div>
+                    <div class="metric-row">
+                      <span>Energía potencial (U = q₀·V):</span>
+                      <span>${formatSI(phys.U, 'J', true)}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `}
+
+            ${state.charges.length > 0 ? `
+              <details class="breakdown" id="probeBreakdown" ${state.breakdownOpen ? 'open' : ''}>
+                <summary>Desglose por cada carga (${state.charges.length})</summary>
+                <table class="contrib-table">
+                  <thead>
+                    <tr>
+                      <th>Carga</th>
+                      <th>Dist. r</th>
+                      <th>Vᵢ</th>
+                      <th>|Eᵢ|</th>
+                      <th>|Fᵢ|</th>
+                    </tr>
+                  </thead>
+                  <tbody>${breakdownRows}</tbody>
+                </table>
+              </details>
+            ` : ''}
+          `;
+        };
+
+        inspectorContent.innerHTML = `
+          <div class="card">
+            <div class="field-group" style="margin-bottom: 10px;">
+              <label>
+                <span>Carga de prueba q₀ (${p.name})</span>
+                <span id="probeQ0Display" class="mono" style="color: var(--probe); font-weight: 700;">${formatCharge(p.q0)}</span>
+              </label>
+              <div class="input-wrap">
+                <input type="number" id="editProbeQ0" value="${p.q0}" step="0.5" min="-1000" max="1000" />
+                <span class="input-unit">µC</span>
+              </div>
+              <input type="range" id="editProbeQ0Slider" min="-10" max="10" step="0.5" value="${Math.max(-10, Math.min(10, p.q0))}" />
+            </div>
+
+            <div class="grid-2">
+              <div class="field-group">
+                <label for="editProbeX">Posición X</label>
+                <div class="input-wrap">
+                  <input type="number" id="editProbeX" value="${p.x}" step="0.25" />
+                  <span class="input-unit">m</span>
+                </div>
+              </div>
+              <div class="field-group">
+                <label for="editProbeY">Posición Y</label>
+                <div class="input-wrap">
+                  <input type="number" id="editProbeY" value="${p.y}" step="0.25" />
+                  <span class="input-unit">m</span>
+                </div>
+              </div>
+            </div>
+
+            <div id="probeMetricsContainer"></div>
+
+            <div class="action-row">
+              <button class="btn btn-outline" id="invertProbeQ0Btn">± Invertir q₀</button>
+              <button class="btn btn-danger" id="deleteProbeBtn">Eliminar testigo</button>
+            </div>
+          </div>
+        `;
+
+        const metricsContainer = document.getElementById('probeMetricsContainer');
+        const q0Display = document.getElementById('probeQ0Display');
+        const q0Input = document.getElementById('editProbeQ0');
+        const q0Slider = document.getElementById('editProbeQ0Slider');
+        const pxInput = document.getElementById('editProbeX');
+        const pyInput = document.getElementById('editProbeY');
+
+        const refreshProbeMetrics = () => {
+          q0Display.textContent = formatCharge(p.q0);
+          metricsContainer.innerHTML = buildProbeMetricsHTML();
+          const detailsEl = document.getElementById('probeBreakdown');
+          if (detailsEl) {
+            detailsEl.addEventListener('toggle', () => {
+              state.breakdownOpen = detailsEl.open;
+            });
+          }
+        };
+
+        refreshProbeMetrics();
+
+        q0Input.addEventListener('input', () => {
+          const val = parseFloat(q0Input.value);
+          if (!Number.isFinite(val)) return;
+          p.q0 = val;
+          q0Slider.value = Math.max(-10, Math.min(10, val));
+          refreshProbeMetrics();
+          renderProbeList();
+          render();
+        });
+
+        q0Slider.addEventListener('input', () => {
+          const val = parseFloat(q0Slider.value);
+          p.q0 = val;
+          q0Input.value = val;
+          refreshProbeMetrics();
+          renderProbeList();
+          render();
+        });
+
+        const onProbePosChange = () => {
+          const nx = parseFloat(pxInput.value);
+          const ny = parseFloat(pyInput.value);
+          if (Number.isFinite(nx)) p.x = nx;
+          if (Number.isFinite(ny)) p.y = ny;
+          refreshProbeMetrics();
+          renderProbeList();
+          render();
+        };
+        pxInput.addEventListener('input', onProbePosChange);
+        pyInput.addEventListener('input', onProbePosChange);
+
+        document.getElementById('invertProbeQ0Btn').addEventListener('click', () => {
+          p.q0 = -p.q0;
+          syncUI();
+          render();
+        });
+
+        document.getElementById('deleteProbeBtn').addEventListener('click', () => {
+          removeEntity('probe', p.id);
+        });
+      }
+
+      function renderProbeList() {
+        probeCountEl.textContent = String(state.probes.length);
+        if (state.probes.length === 0) {
+          probeListEl.innerHTML = `<div class="empty-hint">Sin puntos testigo. Selecciona <strong>Punto testigo</strong> arriba y haz clic en el plano.</div>`;
+          return;
+        }
+
+        probeListEl.innerHTML = state.probes.map(p => {
+          const phys = computePhysicsAt(p.x, p.y, p.q0);
+          const sel = state.selected && state.selected.type === 'probe' && state.selected.id === p.id;
+          const summary = phys.singular
+            ? 'Sobre una carga (→ ∞)'
+            : `F: ${formatSI(phys.Fmag, 'N')} · E: ${formatSI(phys.Emag, 'N/C')} · V: ${formatSI(phys.V, 'V', true)}`;
+
+          return `
+            <div class="entity-item probe-item ${sel ? 'selected' : ''}" data-select-probe="${p.id}">
+              <div class="entity-main">
+                <div class="pill-tag pill-probe">${p.name}</div>
+                <div class="entity-info">
+                  <div class="entity-title">
+                    <span>(${p.x.toFixed(2)}, ${p.y.toFixed(2)}) m</span>
+                    <span class="mono" style="font-size: 11px; color: var(--probe);">q₀=${formatCharge(p.q0)}</span>
+                  </div>
+                  <div class="entity-sub">${summary}</div>
+                </div>
+              </div>
+              <div class="mini-actions">
+                <button class="mini-btn del" data-del-probe="${p.id}" title="Eliminar testigo">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        probeListEl.querySelectorAll('[data-select-probe]').forEach(el => {
+          el.addEventListener('click', (e) => {
+            if (e.target.closest('[data-del-probe]')) return;
+            state.selected = { type: 'probe', id: el.dataset.selectProbe };
+            syncUI();
+            render();
+          });
+        });
+
+        probeListEl.querySelectorAll('[data-del-probe]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            removeEntity('probe', btn.dataset.delProbe);
+          });
+        });
+      }
+
+      function renderChargeList() {
+        chargeCountEl.textContent = String(state.charges.length);
+        if (state.charges.length === 0) {
+          chargeListEl.innerHTML = `<div class="empty-hint">Sin cargas. Usa <strong>Carga +</strong> o <strong>Carga −</strong> para añadirlas al plano.</div>`;
+          return;
+        }
+
+        chargeListEl.innerHTML = state.charges.map(c => {
+          const sel = state.selected && state.selected.type === 'charge' && state.selected.id === c.id;
+          const pillCls = c.q > 0 ? 'pill-pos' : (c.q < 0 ? 'pill-neg' : 'pill-zero');
+          return `
+            <div class="entity-item ${sel ? 'selected' : ''}" data-select-charge="${c.id}">
+              <div class="entity-main">
+                <div class="pill-tag ${pillCls}">${c.name}</div>
+                <div class="entity-info">
+                  <div class="entity-title">${formatCharge(c.q)}</div>
+                  <div class="entity-sub">Posición: (${c.x.toFixed(2)}, ${c.y.toFixed(2)}) m</div>
+                </div>
+              </div>
+              <div class="mini-actions">
+                <button class="mini-btn" data-flip-charge="${c.id}" title="Invertir signo">±</button>
+                <button class="mini-btn del" data-del-charge="${c.id}" title="Eliminar carga">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        chargeListEl.querySelectorAll('[data-select-charge]').forEach(el => {
+          el.addEventListener('click', (e) => {
+            if (e.target.closest('button')) return;
+            state.selected = { type: 'charge', id: el.dataset.selectCharge };
+            syncUI();
+            render();
+          });
+        });
+
+        chargeListEl.querySelectorAll('[data-flip-charge]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const c = state.charges.find(item => item.id === btn.dataset.flipCharge);
+            if (c) {
+              c.q = -c.q;
+              state.fieldCacheDirty = true;
+              syncUI();
+              render();
+            }
+          });
+        });
+
+        chargeListEl.querySelectorAll('[data-del-charge]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            removeEntity('charge', btn.dataset.delCharge);
+          });
+        });
+      }
+
+      function updateCursorReadout() {
+        if (!state.cursorWorld.inside) return;
+        const { x, y } = state.cursorWorld;
+        if (state.charges.length === 0) {
+          cursorReadout.innerHTML = `<span>(${x.toFixed(2)}, ${y.toFixed(2)}) m</span>`;
+          return;
+        }
+        const phys = computePhysicsAt(x, y, state.defaultProbeQ0);
+        if (phys.singular) {
+          cursorReadout.innerHTML = `<span>(${x.toFixed(2)}, ${y.toFixed(2)}) m</span> <span style="color: var(--probe);">Sobre carga (→ ∞)</span>`;
+          return;
+        }
+        cursorReadout.innerHTML = `
+          <span>(${x.toFixed(2)}, ${y.toFixed(2)}) m</span>
+          <span style="color: var(--potential);">V: ${formatSI(phys.V, 'V', true)}</span>
+          <span style="color: var(--field);">|E|: ${formatSI(phys.Emag, 'N/C')}</span>
+          <span style="color: var(--force);">|F|: ${formatSI(phys.Fmag, 'N')}</span>
+        `;
+      }
+
+      // ============================================================
+      // POINTER & KEYBOARD INTERACTIONS
+      // ============================================================
+      function setMode(mode) {
+        state.mode = mode;
+        modeButtons.forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+        if (mode === 'select') canvas.style.cursor = 'default';
+        else if (mode === 'delete') canvas.style.cursor = 'not-allowed';
+        else canvas.style.cursor = 'crosshair';
+        render();
+      }
+
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          sx: e.clientX - rect.left,
+          sy: e.clientY - rect.top
+        };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (e.button === 2) return; // Right click handled in contextmenu
+        const { sx, sy } = getCanvasPoint(e);
+        const world = screenToWorld(sx, sy);
+        const hit = hitTest(sx, sy);
+
+        // Middle click or Shift+click pans the canvas
+        if (e.button === 1 || (e.button === 0 && e.shiftKey)) {
+          state.dragging = {
+            type: 'pan',
+            startScreen: { x: sx, y: sy },
+            origPan: { x: state.view.panX, y: state.view.panY }
+          };
+          canvas.setPointerCapture(e.pointerId);
+          canvas.style.cursor = 'grabbing';
+          return;
+        }
+
+        if (state.mode === 'delete') {
+          if (hit) removeEntity(hit.type, hit.id);
+          return;
+        }
+
+        if (state.mode === 'add-pos') {
+          if (hit) {
+            state.selected = { type: hit.type, id: hit.id };
+            state.dragging = { type: hit.type, id: hit.id };
+            canvas.setPointerCapture(e.pointerId);
+            syncUI();
+            render();
+            return;
+          }
+          const mag = Math.abs(state.defaultChargeMag) || 1;
+          addCharge(snapCoord(world.x), snapCoord(world.y), +mag);
+          return;
+        }
+
+        if (state.mode === 'add-neg') {
+          if (hit) {
+            state.selected = { type: hit.type, id: hit.id };
+            state.dragging = { type: hit.type, id: hit.id };
+            canvas.setPointerCapture(e.pointerId);
+            syncUI();
+            render();
+            return;
+          }
+          const mag = Math.abs(state.defaultChargeMag) || 1;
+          addCharge(snapCoord(world.x), snapCoord(world.y), -mag);
+          return;
+        }
+
+        if (state.mode === 'add-probe') {
+          if (hit && hit.type === 'probe') {
+            state.selected = { type: 'probe', id: hit.id };
+            state.dragging = { type: 'probe', id: hit.id };
+            canvas.setPointerCapture(e.pointerId);
+            syncUI();
+            render();
+            return;
+          }
+          addProbe(snapCoord(world.x), snapCoord(world.y), state.defaultProbeQ0);
+          return;
+        }
+
+        // Select / Move mode
+        if (hit) {
+          state.selected = { type: hit.type, id: hit.id };
+          state.dragging = { type: hit.type, id: hit.id };
+          canvas.setPointerCapture(e.pointerId);
+          canvas.style.cursor = 'grabbing';
+          syncUI();
+          render();
+        } else {
+          // Drag empty background to pan
+          state.dragging = {
+            type: 'pan',
+            startScreen: { x: sx, y: sy },
+            origPan: { x: state.view.panX, y: state.view.panY }
+          };
+          canvas.setPointerCapture(e.pointerId);
+          canvas.style.cursor = 'grabbing';
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const { sx, sy } = getCanvasPoint(e);
+        const world = screenToWorld(sx, sy);
+        state.cursorWorld = { x: world.x, y: world.y, inside: true };
+
+        if (state.dragging) {
+          if (state.dragging.type === 'pan') {
+            const dx = (sx - state.dragging.startScreen.x) / state.view.scale;
+            const dy = (sy - state.dragging.startScreen.y) / state.view.scale;
+            state.view.panX = state.dragging.origPan.x - dx;
+            state.view.panY = state.dragging.origPan.y + dy;
+            state.fieldCacheDirty = true;
+            render();
+            return;
+          }
+
+          const nx = snapCoord(world.x);
+          const ny = snapCoord(world.y);
+          if (state.dragging.type === 'charge') {
+            const c = state.charges.find(item => item.id === state.dragging.id);
+            if (c) {
+              c.x = nx;
+              c.y = ny;
+              state.fieldCacheDirty = true;
+              syncUI();
+              render();
+            }
+          } else if (state.dragging.type === 'probe') {
+            const p = state.probes.find(item => item.id === state.dragging.id);
+            if (p) {
+              p.x = nx;
+              p.y = ny;
+              syncUI();
+              render();
+            }
+          }
+          updateCursorReadout();
+          return;
+        }
+
+        // Hover hit-test
+        const hit = hitTest(sx, sy);
+        const prev = state.hovered;
+        state.hovered = hit ? { type: hit.type, id: hit.id } : null;
+
+        if (state.mode === 'select') {
+          canvas.style.cursor = hit ? 'grab' : 'default';
+        } else if (state.mode === 'delete') {
+          canvas.style.cursor = hit ? 'pointer' : 'not-allowed';
+        } else {
+          canvas.style.cursor = hit ? 'grab' : 'crosshair';
+        }
+
+        updateCursorReadout();
+        if (
+          state.mode.startsWith('add-') ||
+          (prev?.id !== state.hovered?.id)
+        ) {
+          render();
+        }
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        if (state.dragging) {
+          try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+          state.dragging = null;
+          setMode(state.mode); // restore cursor
+        }
+      });
+
+      canvas.addEventListener('pointerleave', () => {
+        state.cursorWorld.inside = false;
+        state.hovered = null;
+        render();
+      });
+
+      // Right-click deletes hovered element
+      canvas.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        const { sx, sy } = getCanvasPoint(e);
+        const hit = hitTest(sx, sy);
+        if (hit) removeEntity(hit.type, hit.id);
+      });
+
+      // Wheel zoom centered at cursor
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const { sx, sy } = getCanvasPoint(e);
+        const before = screenToWorld(sx, sy);
+        const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+        state.view.scale = Math.max(20, Math.min(360, state.view.scale * factor));
+        const after = screenToWorld(sx, sy);
+        state.view.panX += before.x - after.x;
+        state.view.panY += before.y - after.y;
+        state.fieldCacheDirty = true;
+        render();
+      }, { passive: false });
+
+      // Toolbar Events
+      modeButtons.forEach(btn => {
+        btn.addEventListener('click', () => setMode(btn.dataset.mode));
+      });
+
+      function updateLegend() {
+        if (state.layers.forceComponents) {
+          canvasLegend.innerHTML = `
+            <span class="legend-item">
+              <span class="legend-line" style="background: #fb7185;"></span> <span class="vec">F</span>ᵢ (de +)
+            </span>
+            <span class="legend-item">
+              <span class="legend-line" style="background: #38bdf8;"></span> <span class="vec">F</span>ᵢ (de −)
+            </span>
+            <span class="legend-item">
+              <span class="legend-line" style="background: var(--force);"></span> Suma Σ<span class="vec">F</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-line" style="background: rgba(34, 211, 238, 0.5);"></span> <span class="vec">E</span>
+            </span>
+          `;
+        } else {
+          canvasLegend.innerHTML = `
+            <span class="legend-item">
+              <span class="legend-line" style="background: var(--field);"></span> Vector <span class="vec">E</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-line" style="background: var(--force);"></span> Vector <span class="vec">F</span>
+            </span>
+            <span class="legend-item">
+              <span class="dot dot-probe"></span> Testigo (q₀)
+            </span>
+          `;
+        }
+      }
+
+      layerButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.layer;
+          state.layers[key] = !state.layers[key];
+          btn.classList.toggle('active', state.layers[key]);
+          if (key === 'equipotentials' || key === 'fieldLines') {
+            state.fieldCacheDirty = true;
+          }
+          if (key === 'forceComponents') {
+            updateLegend();
+          }
+          render();
+        });
+      });
+
+      presetSelect.addEventListener('change', () => {
+        if (presetSelect.value) {
+          loadPreset(presetSelect.value);
+          presetSelect.value = '';
+        }
+      });
+
+      clearBtn.addEventListener('click', () => {
+        state.charges = [];
+        state.probes = [];
+        state.selected = null;
+        state.hovered = null;
+        state.nextChargeNum = 1;
+        state.nextProbeNum = 1;
+        state.fieldCacheDirty = true;
+        syncUI();
+        render();
+      });
+
+      zoomInBtn.addEventListener('click', () => {
+        state.view.scale = Math.min(360, state.view.scale * 1.2);
+        state.fieldCacheDirty = true;
+        render();
+      });
+
+      zoomOutBtn.addEventListener('click', () => {
+        state.view.scale = Math.max(20, state.view.scale / 1.2);
+        state.fieldCacheDirty = true;
+        render();
+      });
+
+      resetViewBtn.addEventListener('click', () => {
+        state.view = { panX: 0, panY: 0, scale: 95 };
+        state.fieldCacheDirty = true;
+        render();
+      });
+
+      defaultChargeMagInput.addEventListener('input', () => {
+        const v = parseFloat(defaultChargeMagInput.value);
+        if (Number.isFinite(v) && v > 0) state.defaultChargeMag = v;
+      });
+
+      defaultProbeQ0Input.addEventListener('input', () => {
+        const v = parseFloat(defaultProbeQ0Input.value);
+        if (Number.isFinite(v)) state.defaultProbeQ0 = v;
+      });
+
+      // Keyboard shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+        if (e.key === 'Escape') setMode('select');
+        else if ((e.key === 'Delete' || e.key === 'Backspace') && state.selected) {
+          removeEntity(state.selected.type, state.selected.id);
+        } else if (e.key === '+') setMode('add-pos');
+        else if (e.key === '-') setMode('add-neg');
+        else if (e.key.toLowerCase() === 'p') setMode('add-probe');
+        else if (e.key.toLowerCase() === 'f') {
+          state.layers.forceComponents = !state.layers.forceComponents;
+          const btn = document.querySelector('.chip-toggle[data-layer="forceComponents"]');
+          if (btn) btn.classList.toggle('active', state.layers.forceComponents);
+          updateLegend();
+          render();
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      // ============================================================
+      // BOOTSTRAP
+      // ============================================================
+      resizeCanvas();
+      loadPreset('dipole');
+    })();
+  </script>
+</body>
+</html>

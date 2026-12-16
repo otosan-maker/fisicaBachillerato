@@ -1,0 +1,3494 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Inducción Electromagnética 3D — Ley de Faraday-Lenz</title>
+  <style>
+    :root {
+      --bg-app: #090e1a;
+      --bg-panel: #101829;
+      --bg-card: #162036;
+      --bg-card-hover: #1c2944;
+      --bg-input: #0c1322;
+      --border: #24324d;
+      --border-strong: #364b73;
+      --text: #e6eefc;
+      --text-muted: #8ea1c2;
+      --text-dim: #5e7296;
+      --coil-pos: #f59e0b;
+      --coil-neg: #38bdf8;
+      --north: #f43f5e;
+      --south: #3b82f6;
+      --field: #22d3ee;
+      --emf: #fbbf24;
+      --current: #34d399;
+      --lenz: #c084fc;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --danger: #ef4444;
+      --radius: 10px;
+      --radius-sm: 7px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg-app);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.4;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Flecha vectorial portable sin U+20D7 */
+    .vec {
+      position: relative;
+      display: inline-block;
+      font-style: italic;
+      font-weight: 700;
+      padding-top: 2px;
+      line-height: 1;
+    }
+    .vec::before {
+      content: '→';
+      position: absolute;
+      top: -0.58em;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.68em;
+      font-style: normal;
+      font-weight: 700;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    /* Barra superior */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 14px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .home-link:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--field);
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.28), rgba(52, 211, 153, 0.25));
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: var(--field);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .brand p {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .mode-bar {
+      display: flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-card);
+      color: var(--text);
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(99, 102, 241, 0.35);
+    }
+
+    .btn-subtle {
+      background: var(--bg-card);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-subtle:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-play {
+      background: rgba(52, 211, 153, 0.16);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #a7f3d0;
+    }
+
+    .btn-play:hover {
+      background: rgba(52, 211, 153, 0.28);
+      color: #ffffff;
+    }
+
+    .btn-play.paused {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .dot-induce { background: var(--current); box-shadow: 0 0 6px var(--current); }
+    .dot-micro { background: #f472b6; box-shadow: 0 0 6px #f472b6; }
+    .dot-fixed { background: var(--coil-pos); box-shadow: 0 0 6px var(--coil-pos); }
+    .dot-north { background: var(--north); box-shadow: 0 0 6px var(--north); }
+    .dot-south { background: var(--south); box-shadow: 0 0 6px var(--south); }
+    .dot-field { background: var(--field); box-shadow: 0 0 6px var(--field); }
+    .dot-lenz { background: var(--lenz); box-shadow: 0 0 6px var(--lenz); }
+
+    .preset-select {
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .preset-select option {
+      background: var(--bg-panel);
+      color: var(--text);
+    }
+
+    /* Workspace principal */
+    .workspace {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+    }
+
+    .stage {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      background:
+        radial-gradient(circle at 48% 46%, rgba(22, 46, 78, 0.45) 0%, #090e1a 72%);
+      overflow: hidden;
+    }
+
+    #simCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Overlays flotantes */
+    .overlay-top-left {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      z-index: 10;
+      max-width: calc(100% - 348px);
+    }
+
+    .chip-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 24, 41, 0.84);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.14s ease;
+    }
+
+    .chip-toggle:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .chip-toggle .indicator {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      transition: background 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .chip-toggle.active {
+      border-color: rgba(34, 211, 238, 0.55);
+      background: rgba(22, 32, 54, 0.92);
+      color: var(--text);
+    }
+
+    .chip-toggle.active .indicator {
+      background: var(--field);
+      box-shadow: 0 0 7px var(--field);
+    }
+
+    .chip-toggle[data-layer="lenzVector"].active {
+      border-color: rgba(192, 132, 252, 0.65);
+    }
+    .chip-toggle[data-layer="lenzVector"].active .indicator {
+      background: var(--lenz);
+      box-shadow: 0 0 7px var(--lenz);
+    }
+
+    .overlay-top-right {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      z-index: 10;
+    }
+
+    .cam-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 9px;
+      background: rgba(16, 24, 41, 0.86);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+
+    .cam-btn {
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .cam-btn:hover {
+      background: var(--bg-card-hover);
+      color: var(--text);
+    }
+
+    .cam-btn.active {
+      background: rgba(56, 189, 248, 0.20);
+      color: #bae6fd;
+    }
+
+    .orbit-hint {
+      position: absolute;
+      top: 52px;
+      right: 12px;
+      z-index: 9;
+      font-size: 10.5px;
+      color: var(--text-dim);
+      pointer-events: none;
+      text-align: right;
+    }
+
+    .lenz-banner {
+      position: absolute;
+      bottom: 60px;
+      left: 12px;
+      z-index: 10;
+      max-width: 500px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(16, 24, 41, 0.88);
+      border: 1px solid rgba(192, 132, 252, 0.35);
+      border-left: 3px solid var(--lenz);
+      backdrop-filter: blur(8px);
+      font-size: 12px;
+      color: var(--text);
+      pointer-events: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .lenz-banner strong {
+      color: #e9d5ff;
+    }
+
+    .overlay-bottom-left {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 10;
+      max-width: calc(100% - 395px);
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(16, 24, 41, 0.84);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .overlay-bottom-right {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      z-index: 10;
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      background: rgba(16, 24, 41, 0.88);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .overlay-bottom-right strong {
+      color: var(--text);
+    }
+
+    /* Barra lateral derecha */
+    .sidebar {
+      width: 404px;
+      flex-shrink: 0;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 13px;
+      gap: 11px;
+    }
+
+    .sidebar::-webkit-scrollbar { width: 6px; }
+    .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .panel-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .badge-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: #a5f3fc;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .badge-pill.amber {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.38);
+      color: #fde68a;
+    }
+
+    .seg-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+    }
+
+    .seg-row-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .seg-opt {
+      padding: 6px 6px;
+      border-radius: 5px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .seg-opt:hover {
+      color: var(--text);
+    }
+
+    .seg-opt.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .slider-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .slider-header strong {
+      font-family: var(--font-mono);
+      color: var(--text);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .inline-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .step-btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-strong);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .metric-box {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .metric-box.accent-field { border-left: 3px solid var(--field); }
+    .metric-box.accent-emf { border-left: 3px solid var(--emf); }
+    .metric-box.accent-current { border-left: 3px solid var(--current); }
+    .metric-box.accent-lenz { border-left: 3px solid var(--lenz); }
+
+    .metric-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+    }
+
+    .metric-main {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .metric-sub {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    /* Galvanómetro + Osciloscopio */
+    .meter-wrap {
+      display: grid;
+      grid-template-columns: 126px 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    #galvanoCanvas {
+      width: 126px;
+      height: 88px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    #scopeCanvas {
+      width: 100%;
+      height: 112px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    .scope-legend {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .rule-note {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      line-height: 1.48;
+    }
+
+    .formula-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .formula-row {
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .formula-eq {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: #e0f2fe;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .action-row .btn {
+      flex: 1;
+      justify-content: center;
+    }
+
+    @media (max-width: 960px) {
+      html, body { overflow: auto; }
+      .app { height: auto; min-height: 100vh; }
+      .workspace { flex-direction: column; }
+      .stage { height: 540px; flex: none; }
+      .sidebar { width: 100%; border-left: none; border-top: 1px solid var(--border); }
+      .orbit-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Barra superior -->
+    <header class="topbar">
+      <div class="brand">
+        <a class="home-link" href="../../index.html" title="Volver a la portada principal">← Inicio</a>
+        <a class="home-link" href="electroestatica.html" title="Ir al simulador de Electrostática">Electrostática</a>
+        <a class="home-link" href="magnetismo.html" title="Ir al simulador de Magnetismo 3D">Magnetismo 3D</a>
+        <a class="home-link" href="../02-ondas/ondas.html" title="Ir al simulador de Movimiento Ondulatorio 2D">Ondas 2D</a>
+        <div class="brand-icon">ε</div>
+        <div>
+          <h1>Inducción Electromagnética 3D (Faraday-Lenz)</h1>
+          <p>Bobina de N vueltas · Flujo (<span style="font-weight:700">Φ<sub>B</sub></span>) · FEM (ε = −N·dΦ<sub>B</sub>/dt) y Campo (<span class="vec">B</span>)</p>
+        </div>
+      </div>
+
+      <div class="mode-bar" role="toolbar" aria-label="Modo de operación de la bobina">
+        <button class="btn mode-btn active" id="topModeInduce" data-opmode="induce" title="Mover el dipolo magnético a través de la bobina para medir la corriente inducida">
+          <span class="dot dot-induce"></span> Medir corriente inducida
+        </button>
+        <button class="btn mode-btn" id="topModeMicro" data-opmode="micro" title="Imán fijo y espira móvil: observa la fuerza de Lorentz sobre los electrones generando la corriente">
+          <span class="dot dot-micro"></span> Espira móvil · Electrones (Lorentz)
+        </button>
+        <button class="btn mode-btn" id="topModeFixed" data-opmode="fixed" title="Fijar una corriente eléctrica en la bobina para observar el campo magnético B que genera">
+          <span class="dot dot-fixed"></span> Fijar corriente (Campo B)
+        </button>
+      </div>
+
+      <div class="toolbar-group">
+        <button id="playPauseBtn" class="btn btn-play" title="Pausar o reanudar la simulación (Espacio)">
+          ⏸ Pausar
+        </button>
+        <select id="presetSelect" class="preset-select" title="Cargar experimento de ejemplo">
+          <option value="">Ejemplos...</option>
+          <option value="faraday1" selected>Espira (N=1) · Velocidad fija</option>
+          <option value="faradayMulti">Bobina (N=8) · Rebote rápido</option>
+          <option value="harmonic">Movimiento armónico (seno · N=6)</option>
+          <option value="manual">Manual · Arrastra el imán (N=5)</option>
+          <option value="micro1">Espira móvil · 1 electrón (Lorentz)</option>
+          <option value="microMany">Espira móvil · 8 electrones (corriente)</option>
+          <option value="fixed1">Corriente fija (N=1) · Espira</option>
+          <option value="solenoid">Corriente fija (N=10) · Solenoide</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Área de trabajo -->
+    <main class="workspace">
+      <!-- Escenario 3D Isométrico -->
+      <section class="stage" id="stage">
+        <canvas id="simCanvas"></canvas>
+
+        <!-- Capas visuales -->
+        <div class="overlay-top-left">
+          <button class="chip-toggle active" data-layer="fieldLines" title="Mostrar líneas de campo magnético en 3D">
+            <span class="indicator"></span> Líneas de campo 3D
+          </button>
+          <button class="chip-toggle active" data-layer="vectorGrid" title="Rejilla de vectores B sobre el plano z = 0">
+            <span class="indicator"></span> Campo vectorial
+          </button>
+          <button class="chip-toggle active" data-layer="heatmap" title="Mapa de intensidad |B| sobre el plano z = 0">
+            <span class="indicator"></span> Mapa |B|
+          </button>
+          <button class="chip-toggle active" data-layer="lenzVector" title="Mostrar vector del campo magnético inducido (Ley de Lenz)">
+            <span class="indicator"></span> Vector Lenz
+          </button>
+          <button class="chip-toggle active" data-layer="labels" title="Etiquetas de polos, bobina y ejes">
+            <span class="indicator"></span> Etiquetas
+          </button>
+        </div>
+
+        <!-- Controles de cámara 3D -->
+        <div class="overlay-top-right">
+          <div class="cam-group" role="group" aria-label="Vista 3D">
+            <button class="cam-btn active" id="viewIsoBtn" title="Vista isométrica 3D">Iso 3D</button>
+            <button class="cam-btn" id="viewFrontBtn" title="Vista frontal (plano XZ)">Frontal</button>
+            <button class="cam-btn" id="viewTopBtn" title="Vista en planta (plano XY)">Planta</button>
+            <button class="cam-btn" id="orbitLeftBtn" title="Girar a la izquierda">⟲</button>
+            <button class="cam-btn" id="orbitRightBtn" title="Girar a la derecha">⟳</button>
+            <button class="cam-btn" id="zoomInBtn" title="Acercar">+</button>
+            <button class="cam-btn" id="zoomOutBtn" title="Alejar">−</button>
+            <button class="cam-btn" id="resetViewBtn" title="Centrar vista">⌖</button>
+          </div>
+        </div>
+        <div class="orbit-hint">Arrastra fondo para mover · Shift+arrastrar o clic derecho para orbitar 3D</div>
+
+        <!-- Banner dinámico de Ley de Lenz / Electroimán -->
+        <div class="lenz-banner" id="lenzBanner">
+          <strong>Ley de Faraday-Lenz:</strong> inicializando simulación...
+        </div>
+
+        <!-- Leyenda -->
+        <div class="overlay-bottom-left" id="canvasLegend">
+          <span class="legend-item"><span class="dot dot-north"></span> Polo N</span>
+          <span class="legend-item"><span class="dot dot-south"></span> Polo S</span>
+          <span class="legend-item"><span class="dot dot-field"></span> Campo B</span>
+          <span class="legend-item"><span class="dot dot-fixed"></span> Corriente I &gt; 0</span>
+          <span class="legend-item"><span class="dot" style="background: var(--coil-neg)"></span> Corriente I &lt; 0</span>
+          <span class="legend-item"><span class="dot dot-lenz"></span> Campo Lenz B<sub>ind</sub></span>
+        </div>
+
+        <!-- Lectura bajo cursor -->
+        <div class="overlay-bottom-right" id="cursorReadout">
+          Plano z = 0 m · Mueve el puntero sobre la rejilla
+        </div>
+      </section>
+
+      <!-- Barra lateral de controles y mediciones -->
+      <aside class="sidebar">
+        <!-- 1. Configuración de la bobina -->
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Bobina conductora</span>
+            <span class="badge-pill" id="coilModeBadge">Modo: Inducción</span>
+          </div>
+
+          <div class="slider-block" id="turnsBlock">
+            <div class="slider-header">
+              <span>Número de vueltas (N)</span>
+              <strong id="turnsVal">1 vuelta</strong>
+            </div>
+            <div class="inline-controls">
+              <button class="step-btn" id="turnsDecBtn" title="Quitar una vuelta">−</button>
+              <input id="turnsSlider" type="range" min="1" max="20" step="1" value="1" />
+              <button class="step-btn" id="turnsIncBtn" title="Añadir una vuelta">+</button>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="slider-block">
+              <div class="slider-header">
+                <span>Radio R</span>
+                <strong id="radiusVal">0,75 m</strong>
+              </div>
+              <input id="radiusSlider" type="range" min="0.45" max="1.15" step="0.05" value="0.75" />
+            </div>
+
+            <div class="slider-block" id="resistanceBlock">
+              <div class="slider-header">
+                <span>Resistencia R<sub>e</sub></span>
+                <strong id="resVal">1,0 Ω</strong>
+              </div>
+              <input id="resSlider" type="range" min="0.5" max="10" step="0.5" value="1.0" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 2A. Controles de Modo Inducción (Dipolo móvil) -->
+        <div class="panel-card" id="induceControlsCard">
+          <div class="panel-title">
+            <span>Dipolo magnético móvil (imán)</span>
+            <span class="badge-pill" id="polarityBadge">S ── N (+x)</span>
+          </div>
+
+          <div class="seg-row seg-row-3" role="group" aria-label="Tipo de movimiento del dipolo">
+            <button class="seg-opt active" data-motion="bounce">Vel. fija + rebote</button>
+            <button class="seg-opt" data-motion="harmonic">Armónico (seno)</button>
+            <button class="seg-opt" data-motion="manual">Manual</button>
+          </div>
+
+          <!-- Parámetros para velocidad fija + rebote -->
+          <div id="bounceParams" class="slider-block" style="gap:8px;">
+            <div class="slider-block">
+              <div class="slider-header">
+                <span>Velocidad constante |v|</span>
+                <strong id="speedVal">1,80 m/s</strong>
+              </div>
+              <input id="speedSlider" type="range" min="0.2" max="5.0" step="0.1" value="1.8" />
+            </div>
+            <div class="slider-block">
+              <div class="slider-header">
+                <span>Recorrido de rebote (±x<sub>máx</sub>)</span>
+                <strong id="bounceAmpVal">±2,60 m</strong>
+              </div>
+              <input id="bounceAmpSlider" type="range" min="1.2" max="3.4" step="0.1" value="2.6" />
+            </div>
+          </div>
+
+          <!-- Parámetros para movimiento armónico (seno) -->
+          <div id="harmonicParams" class="slider-block hidden" style="gap:8px;">
+            <div class="slider-block">
+              <div class="slider-header">
+                <span>Amplitud A (x = A·sen(2πft))</span>
+                <strong id="harmAmpVal">2,40 m</strong>
+              </div>
+              <input id="harmAmpSlider" type="range" min="0.6" max="3.4" step="0.1" value="2.4" />
+            </div>
+            <div class="slider-block">
+              <div class="slider-header">
+                <span>Frecuencia f</span>
+                <strong id="harmFreqVal">0,35 Hz</strong>
+              </div>
+              <input id="harmFreqSlider" type="range" min="0.10" max="1.50" step="0.05" value="0.35" />
+            </div>
+          </div>
+
+          <!-- Parámetros para modo manual -->
+          <div id="manualParams" class="slider-block hidden" style="gap:6px;">
+            <div class="slider-block">
+              <div class="slider-header">
+                <span>Posición x del dipolo (o arrástralo en 3D)</span>
+                <strong id="manualPosVal">0,00 m</strong>
+              </div>
+              <input id="manualPosSlider" type="range" min="-3.4" max="3.4" step="0.02" value="-1.5" />
+            </div>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-header">
+              <span>Momento magnético |μ| del imán</span>
+              <strong id="muVal">250 A·m²</strong>
+            </div>
+            <input id="muSlider" type="range" min="50" max="600" step="25" value="250" />
+          </div>
+
+          <div class="action-row">
+            <button id="invertMagnetBtn" class="btn btn-subtle" title="Invertir los polos Norte y Sur del dipolo">
+              ⇄ Invertir polos (N ↔ S)
+            </button>
+            <button id="resetDipoleBtn" class="btn btn-subtle" title="Reiniciar posición y osciloscopio">
+              ↺ Reiniciar
+            </button>
+          </div>
+        </div>
+
+        <!-- 2C. Controles de Modo Microscópico (Imán fijo + Espira móvil + Electrones) -->
+        <div class="panel-card hidden" id="microControlsCard">
+          <div class="panel-title">
+            <span>Espira móvil y Electrones (q = −e)</span>
+            <span class="badge-pill" id="microPolarityBadge">Imán fijo: S ── N</span>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-header">
+              <span>Electrones visibles en la espira</span>
+              <strong id="electronCountVal">1 electrón</strong>
+            </div>
+            <div class="inline-controls">
+              <button class="step-btn" id="elecDecBtn" title="Quitar un electrón">−</button>
+              <input id="electronCountSlider" type="range" min="1" max="16" step="1" value="1" />
+              <button class="step-btn" id="elecIncBtn" title="Añadir un electrón">+</button>
+            </div>
+          </div>
+
+          <div class="seg-row seg-row-3" role="group" aria-label="Tipo de movimiento de la espira">
+            <button class="seg-opt active" data-micro-motion="bounce">Vel. fija + rebote</button>
+            <button class="seg-opt" data-micro-motion="harmonic">Armónico (seno)</button>
+            <button class="seg-opt" data-micro-motion="manual">Manual</button>
+          </div>
+
+          <div id="microBounceParams" class="slider-block" style="gap:8px;">
+            <div class="slider-block">
+              <div class="slider-header">
+                <span>Velocidad de arrastre |v|</span>
+                <strong id="microSpeedVal">1,80 m/s</strong>
+              </div>
+              <input id="microSpeedSlider" type="range" min="0.2" max="5.0" step="0.1" value="1.8" />
+            </div>
+            <div class="slider-block">
+              <div class="slider-header">
+                <span>Recorrido de la espira (±x<sub>máx</sub>)</span>
+                <strong id="microBounceAmpVal">±2,40 m</strong>
+              </div>
+              <input id="microBounceAmpSlider" type="range" min="1.0" max="3.2" step="0.1" value="2.4" />
+            </div>
+          </div>
+
+          <div id="microHarmonicParams" class="slider-block hidden" style="gap:8px;">
+            <div class="slider-block">
+              <div class="slider-header">
+                <span>Amplitud A de la espira</span>
+                <strong id="microHarmAmpVal">2,20 m</strong>
+              </div>
+              <input id="microHarmAmpSlider" type="range" min="0.6" max="3.2" step="0.1" value="2.2" />
+            </div>
+            <div class="slider-block">
+              <div class="slider-header">
+                <span>Frecuencia f</span>
+                <strong id="microHarmFreqVal">0,35 Hz</strong>
+              </div>
+              <input id="microHarmFreqSlider" type="range" min="0.10" max="1.50" step="0.05" value="0.35" />
+            </div>
+          </div>
+
+          <div id="microManualParams" class="slider-block hidden" style="gap:6px;">
+            <div class="slider-block">
+              <div class="slider-header">
+                <span>Posición x de la espira (o arrástrala en 3D)</span>
+                <strong id="microManualPosVal">-1,40 m</strong>
+              </div>
+              <input id="microManualPosSlider" type="range" min="-3.2" max="3.2" step="0.02" value="-1.4" />
+            </div>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-header">
+              <span>Momento magnético |μ| del imán fijo</span>
+              <strong id="microMuVal">250 A·m²</strong>
+            </div>
+            <input id="microMuSlider" type="range" min="50" max="600" step="25" value="250" />
+          </div>
+
+          <div class="action-row">
+            <button id="microInvertBtn" class="btn btn-subtle" title="Invertir los polos del imán fijo">
+              ⇄ Invertir imán (N ↔ S)
+            </button>
+            <button id="microResetBtn" class="btn btn-subtle" title="Reiniciar posición de la espira y electrones">
+              ↺ Reiniciar
+            </button>
+          </div>
+        </div>
+
+        <!-- 2B. Controles de Modo Corriente Fija -->
+        <div class="panel-card hidden" id="fixedControlsCard">
+          <div class="panel-title">
+            <span>Fuente de corriente continua</span>
+            <span class="badge-pill amber" id="fixedPolarityBadge">Polo N hacia +x</span>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-header">
+              <span>Corriente fijada I</span>
+              <strong id="fixedCurrentVal">+10,0 A</strong>
+            </div>
+            <input id="fixedCurrentSlider" type="range" min="-20" max="20" step="0.5" value="10" />
+          </div>
+
+          <div class="action-row">
+            <button id="invertCurrentBtn" class="btn btn-subtle" title="Invertir el sentido de la corriente">
+              ⇄ Invertir sentido I (±)
+            </button>
+            <button id="zeroCurrentBtn" class="btn btn-subtle" title="Apagar corriente (I = 0 A)">
+              I = 0 A
+            </button>
+          </div>
+
+          <div class="rule-note">
+            <strong>Regla de la mano derecha:</strong> al curvar los dedos siguiendo el sentido de la corriente en las espiras, el pulgar señala la dirección del campo <span class="vec">B</span> (polo Norte magnético de la bobina).
+          </div>
+        </div>
+
+        <!-- 3C. Mediciones microscópicas sobre los electrones (Modo Espira móvil) -->
+        <div class="panel-card hidden" id="microMetersCard">
+          <div class="panel-title">
+            <span>Fuerza de Lorentz sobre cada e<sup>−</sup></span>
+            <span class="badge-pill" id="microPosBadge">x<sub>espira</sub> = 0,00 m</span>
+          </div>
+
+          <div class="metric-box accent-lenz">
+            <span class="metric-label">Fuerza tangencial <span class="vec">F</span><sub>L</sub> = q·(<span class="vec">v</span> × <span class="vec">B</span>)</span>
+            <span class="metric-main" id="mLorentzF">0,00 × 10⁰ N</span>
+            <span class="metric-sub" id="mLorentzDir">Sin fuerza (F_L = 0)</span>
+          </div>
+
+          <div class="two-col">
+            <div class="metric-box accent-field">
+              <span class="metric-label">Campo radial B<sub>ρ</sub> (actúa)</span>
+              <span class="metric-main" id="mLocalBrho">0,00 µT</span>
+              <span class="metric-sub" id="mLocalBx">B_x = 0,00 µT (paralelo)</span>
+            </div>
+            <div class="metric-box accent-current">
+              <span class="metric-label">Deriva e<sup>−</sup> vs Corriente</span>
+              <span class="metric-main" id="mMicroVel">0,00 m/s</span>
+              <span class="metric-sub" id="mElectronDriftDir">e⁻ en reposo</span>
+            </div>
+          </div>
+
+          <div class="rule-note">
+            <strong>Origen microscópico:</strong> al arrastrar la espira con <span class="vec">v</span>, los electrones (q = −e) atraviesan la componente radial B<sub>ρ</sub> y sufren <span class="vec">F</span><sub>L</sub> tangente al hilo, poniéndose en movimiento. Como su carga es negativa, la corriente convencional I<sub>ind</sub> tiene sentido <strong>opuesto</strong> al giro de los e<sup>−</sup>.
+          </div>
+        </div>
+
+        <!-- 3A. Mediciones en vivo + Galvanómetro + Osciloscopio (Modo Inducción) -->
+        <div class="panel-card" id="induceMetersCard">
+          <div class="panel-title">
+            <span>Galvanómetro y Osciloscopio (SI)</span>
+            <span class="badge-pill" id="motionStatusBadge">x = 0,00 m</span>
+          </div>
+
+          <div class="meter-wrap">
+            <canvas id="galvanoCanvas" width="252" height="176"></canvas>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <div class="metric-box accent-current">
+                <span class="metric-label">Corriente inducida I<sub>ind</sub></span>
+                <span class="metric-main" id="mIndCurrent">0,00 mA</span>
+                <span class="metric-sub" id="mIndCurrentDir">Sin corriente</span>
+              </div>
+              <div class="metric-box accent-emf">
+                <span class="metric-label">FEM inducida ε</span>
+                <span class="metric-main" id="mEmf">0,00 mV</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="metric-box accent-field">
+              <span class="metric-label">Flujo total N·Φ<sub>B</sub></span>
+              <span class="metric-main" id="mFlux">0,00 mWb</span>
+              <span class="metric-sub" id="mFluxPerTurn">Φ₁ = 0,00 µWb</span>
+            </div>
+            <div class="metric-box accent-lenz">
+              <span class="metric-label">Velocidad v<sub>x</sub></span>
+              <span class="metric-main" id="mVel">0,00 m/s</span>
+              <span class="metric-sub" id="mLenzB">B<sub>ind</sub> = 0 nT</span>
+            </div>
+          </div>
+
+          <canvas id="scopeCanvas" width="720" height="224"></canvas>
+          <div class="scope-legend">
+            <span><span class="dot" style="background:var(--field); width:7px; height:7px;"></span> Flujo Φ<sub>B</sub>(t)</span>
+            <span><span class="dot" style="background:var(--current); width:7px; height:7px;"></span> Corriente I<sub>ind</sub>(t)</span>
+            <span id="scopeScaleNote">Escala automática</span>
+          </div>
+        </div>
+
+        <!-- 3B. Mediciones en vivo (Modo Corriente Fija) -->
+        <div class="panel-card hidden" id="fixedMetersCard">
+          <div class="panel-title">
+            <span>Campo magnético generado (SI)</span>
+            <span class="badge-pill amber">Biot-Savart 3D</span>
+          </div>
+
+          <div class="metric-box accent-field">
+            <span class="metric-label">Campo <span class="vec">B</span> en el centro (0, 0, 0)</span>
+            <span class="metric-main" id="mFixedBCenter">0,00 µT</span>
+            <span class="metric-sub" id="mFixedBDir">Dirección: eje X</span>
+          </div>
+
+          <div class="two-col">
+            <div class="metric-box accent-emf">
+              <span class="metric-label">Momento dipolar <span style="text-transform:none;">μ</span><sub>bob</sub></span>
+              <span class="metric-main" id="mCoilMu">0,00 A·m²</span>
+              <span class="metric-sub">μ = N · I · πR²</span>
+            </div>
+            <div class="metric-box accent-current">
+              <span class="metric-label">Flujo propio Φ<sub>centro</sub></span>
+              <span class="metric-main" id="mCoilFlux">0,00 µWb</span>
+              <span class="metric-sub" id="mCoilLen">L = 0,00 m</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Explicación física de las Leyes de Inducción -->
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Leyes de Inducción Electromagnética</span>
+          </div>
+          <div class="formula-list">
+            <div class="formula-row">
+              <span class="formula-eq">Φ<sub>B</sub> = ∫∫ B · dS</span>
+              <span>El <strong>flujo magnético</strong> mide cuántas líneas de campo atraviesan el área de cada espira.</span>
+            </div>
+            <div class="formula-row">
+              <span class="formula-eq">ε = −N · (dΦ<sub>B</sub> / dt) &nbsp;&nbsp;→&nbsp;&nbsp; I<sub>ind</sub> = ε / R<sub>e</sub></span>
+              <span><strong>Ley de Faraday:</strong> solo hay corriente si el flujo <em>cambia</em> con el tiempo. Aumentar N o la velocidad multiplica la FEM inducida.</span>
+            </div>
+            <div class="formula-row">
+              <span class="formula-eq">Signo (−) · Ley de Lenz</span>
+              <span>La corriente inducida crea un campo propio <span class="vec">B</span><sub>ind</sub> que se opone al aumento o disminución del flujo del imán.</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ======================================================================
+         Constantes físicas (Sistema Internacional)
+         ====================================================================== */
+      const MU0 = 4 * Math.PI * 1e-7; // T·m/A
+      const MU0_OVER_4PI = 1e-7;
+      const E_CHARGE = 1.602176634e-19; // C (carga elemental)
+      const ISO_YAW = 0.56;           // ~32° para ver bien la bobina en X y el imán atravesándola
+      const ISO_PITCH = 0.48;         // ~27.5°
+
+      /* ======================================================================
+         Estado global
+         ====================================================================== */
+      const state = {
+        opMode: 'induce',         // 'induce' | 'micro' | 'fixed'
+        turns: 1,                 // N vueltas (empieza en 1)
+        radius: 0.75,             // R de la bobina (m)
+        resistance: 1.0,          // Resistencia eléctrica R_e (Ω)
+        fixedCurrent: 10.0,       // Corriente fija I en modo 'fixed' (A)
+
+        // Dipolo magnético móvil (eje X) - modo 'induce'
+        dipole: {
+          x: -2.0,                // posición axial (m)
+          v: 1.8,                 // velocidad instantánea (m/s)
+          dir: 1,                 // dirección de rebote (+1 o -1)
+          muMag: 250,             // momento magnético |μ| (A·m²)
+          polarity: 1,            // +1: S a la izquierda, N a la derecha (+x); -1: invertido
+          motion: 'bounce',       // 'bounce' | 'harmonic' | 'manual'
+          speed: 1.8,             // velocidad fija para 'bounce' (m/s)
+          bounceAmp: 2.6,         // ±x_max para 'bounce' (m)
+          harmAmp: 2.4,           // amplitud A para 'harmonic' (m)
+          harmFreq: 0.35,         // frecuencia f para 'harmonic' (Hz)
+          harmPhase: 0            // fase acumulada (rad)
+        },
+
+        // Modo microscópico: imán quieto en x = 0, espira única móvil en x = coilX + electrones
+        micro: {
+          coilX: -1.6,            // posición axial de la espira móvil (m)
+          coilV: 1.8,             // velocidad de arrastre de la espira (m/s)
+          dir: 1,                 // dirección de rebote (+1 o -1)
+          motion: 'bounce',       // 'bounce' | 'harmonic' | 'manual'
+          speed: 1.8,             // velocidad fija (m/s)
+          bounceAmp: 2.4,         // recorrido de rebote ±x_max (m)
+          harmAmp: 2.2,           // amplitud armónica (m)
+          harmFreq: 0.35,         // frecuencia armónica (Hz)
+          harmPhase: 0,           // fase armónica (rad)
+          electronCount: 1,       // número de electrones visibles (empieza en 1)
+          electronAngle: Math.PI * 0.5, // ángulo φ del electrón líder (rad, arriba de la espira)
+          electronOmega: 0,       // velocidad angular de deriva de los electrones (rad/s)
+          Brho: 0,                // componente radial de B en la espira (T)
+          Bx: 0,                  // componente axial de B en la espira (T)
+          lorentzFphi: 0          // fuerza tangencial F_L = -e * v_x * B_rho (N)
+        },
+
+        // Magnitudes instantáneas calculadas
+        live: {
+          fluxTotal: 0,
+          fluxAvg: 0,
+          emf: 0,
+          current: 0,
+          lenzBx: 0,
+          fixedBCenter: 0
+        },
+
+        // Historial para osciloscopio
+        history: [],              // { t, flux, current, emf }
+        simTime: 0,
+        paused: false,
+        currentPhase: 0,          // fase visual de partículas de corriente
+
+        // Capas visuales
+        layers: {
+          fieldLines: true,
+          vectorGrid: true,
+          heatmap: true,
+          lenzVector: true,
+          labels: true
+        },
+
+        // Cámara 3D isométrica
+        camera: {
+          yaw: ISO_YAW,
+          pitch: ISO_PITCH,
+          scale: 98,
+          panX: 0,
+          panY: 14
+        },
+
+        cursorWorld: null,
+        dragging: null,           // { type: 'pan'|'orbit'|'magnet'|'coil', ... }
+        fixedCacheDirty: true
+      };
+
+      // Cachés para modo corriente fija
+      let cachedFixedFieldLines = [];
+      let cachedFixedHeatmap = null;
+
+      // Referencias DOM
+      const canvas = document.getElementById('simCanvas');
+      const ctx = canvas.getContext('2d');
+      const stageEl = document.getElementById('stage');
+      const galvanoCanvas = document.getElementById('galvanoCanvas');
+      const gCtx = galvanoCanvas.getContext('2d');
+      const scopeCanvas = document.getElementById('scopeCanvas');
+      const sCtx = scopeCanvas.getContext('2d');
+
+      const cursorReadoutEl = document.getElementById('cursorReadout');
+      const lenzBannerEl = document.getElementById('lenzBanner');
+      const presetSelect = document.getElementById('presetSelect');
+      const playPauseBtn = document.getElementById('playPauseBtn');
+
+      // Controles
+      const turnsBlock = document.getElementById('turnsBlock');
+      const turnsSlider = document.getElementById('turnsSlider');
+      const turnsVal = document.getElementById('turnsVal');
+      const radiusSlider = document.getElementById('radiusSlider');
+      const radiusVal = document.getElementById('radiusVal');
+      const resSlider = document.getElementById('resSlider');
+      const resVal = document.getElementById('resVal');
+      const resistanceBlock = document.getElementById('resistanceBlock');
+
+      const induceControlsCard = document.getElementById('induceControlsCard');
+      const microControlsCard = document.getElementById('microControlsCard');
+      const fixedControlsCard = document.getElementById('fixedControlsCard');
+      const induceMetersCard = document.getElementById('induceMetersCard');
+      const microMetersCard = document.getElementById('microMetersCard');
+      const fixedMetersCard = document.getElementById('fixedMetersCard');
+      const coilModeBadge = document.getElementById('coilModeBadge');
+
+      const bounceParams = document.getElementById('bounceParams');
+      const harmonicParams = document.getElementById('harmonicParams');
+      const manualParams = document.getElementById('manualParams');
+
+      const speedSlider = document.getElementById('speedSlider');
+      const speedVal = document.getElementById('speedVal');
+      const bounceAmpSlider = document.getElementById('bounceAmpSlider');
+      const bounceAmpVal = document.getElementById('bounceAmpVal');
+      const harmAmpSlider = document.getElementById('harmAmpSlider');
+      const harmAmpVal = document.getElementById('harmAmpVal');
+      const harmFreqSlider = document.getElementById('harmFreqSlider');
+      const harmFreqVal = document.getElementById('harmFreqVal');
+      const manualPosSlider = document.getElementById('manualPosSlider');
+      const manualPosVal = document.getElementById('manualPosVal');
+      const muSlider = document.getElementById('muSlider');
+      const muVal = document.getElementById('muVal');
+      const polarityBadge = document.getElementById('polarityBadge');
+
+      // Controles modo microscópico
+      const electronCountSlider = document.getElementById('electronCountSlider');
+      const electronCountVal = document.getElementById('electronCountVal');
+      const microPolarityBadge = document.getElementById('microPolarityBadge');
+      const microBounceParams = document.getElementById('microBounceParams');
+      const microHarmonicParams = document.getElementById('microHarmonicParams');
+      const microManualParams = document.getElementById('microManualParams');
+      const microSpeedSlider = document.getElementById('microSpeedSlider');
+      const microSpeedVal = document.getElementById('microSpeedVal');
+      const microBounceAmpSlider = document.getElementById('microBounceAmpSlider');
+      const microBounceAmpVal = document.getElementById('microBounceAmpVal');
+      const microHarmAmpSlider = document.getElementById('microHarmAmpSlider');
+      const microHarmAmpVal = document.getElementById('microHarmAmpVal');
+      const microHarmFreqSlider = document.getElementById('microHarmFreqSlider');
+      const microHarmFreqVal = document.getElementById('microHarmFreqVal');
+      const microManualPosSlider = document.getElementById('microManualPosSlider');
+      const microManualPosVal = document.getElementById('microManualPosVal');
+      const microMuSlider = document.getElementById('microMuSlider');
+      const microMuVal = document.getElementById('microMuVal');
+
+      // Métricas modo microscópico
+      const microPosBadge = document.getElementById('microPosBadge');
+      const mLorentzF = document.getElementById('mLorentzF');
+      const mLorentzDir = document.getElementById('mLorentzDir');
+      const mLocalBrho = document.getElementById('mLocalBrho');
+      const mLocalBx = document.getElementById('mLocalBx');
+      const mMicroVel = document.getElementById('mMicroVel');
+      const mElectronDriftDir = document.getElementById('mElectronDriftDir');
+
+      const fixedCurrentSlider = document.getElementById('fixedCurrentSlider');
+      const fixedCurrentVal = document.getElementById('fixedCurrentVal');
+      const fixedPolarityBadge = document.getElementById('fixedPolarityBadge');
+
+      // Lecturas métricas
+      const motionStatusBadge = document.getElementById('motionStatusBadge');
+      const mIndCurrent = document.getElementById('mIndCurrent');
+      const mIndCurrentDir = document.getElementById('mIndCurrentDir');
+      const mEmf = document.getElementById('mEmf');
+      const mFlux = document.getElementById('mFlux');
+      const mFluxPerTurn = document.getElementById('mFluxPerTurn');
+      const mVel = document.getElementById('mVel');
+      const mLenzB = document.getElementById('mLenzB');
+
+      const mFixedBCenter = document.getElementById('mFixedBCenter');
+      const mFixedBDir = document.getElementById('mFixedBDir');
+      const mCoilMu = document.getElementById('mCoilMu');
+      const mCoilFlux = document.getElementById('mCoilFlux');
+      const mCoilLen = document.getElementById('mCoilLen');
+
+      let canvasW = 800;
+      let canvasH = 600;
+      let dpr = 1;
+
+      /* ======================================================================
+         Utilidades de formato SI y geometría
+         ====================================================================== */
+      function formatSI(val, unit, decimals = 2) {
+        if (!Number.isFinite(val)) return `— ${unit}`;
+        const abs = Math.abs(val);
+        if (abs < 1e-18) return `0,00 ${unit}`;
+        const prefixes = [
+          { exp: 0, sym: '' },
+          { exp: -3, sym: 'm' },
+          { exp: -6, sym: 'µ' },
+          { exp: -9, sym: 'n' },
+          { exp: -12, sym: 'p' }
+        ];
+        for (const p of prefixes) {
+          const factor = Math.pow(10, p.exp);
+          if (abs >= factor || p.exp === -12) {
+            return `${(val / factor).toFixed(decimals).replace('.', ',')} ${p.sym}${unit}`;
+          }
+        }
+        return `${val.toExponential(2).replace('.', ',')} ${unit}`;
+      }
+
+      function fmtNum(val, dec = 2) {
+        return Number(val).toFixed(dec).replace('.', ',');
+      }
+
+      function formatSci(val, unit) {
+        if (!Number.isFinite(val)) return `— ${unit}`;
+        if (Math.abs(val) < 1e-35) return `0,00 ${unit}`;
+        return `${val.toExponential(2).replace('.', ',')} ${unit}`;
+      }
+
+      /* ======================================================================
+         Geometría de las N espiras de la bobina (eje X)
+         ====================================================================== */
+      function getCoilLength() {
+        if (state.opMode === 'micro' || state.turns <= 1) return 0;
+        const spacing = Math.min(0.16, 1.5 / (state.turns - 1));
+        return (state.turns - 1) * spacing;
+      }
+
+      function getCoilTurnXs() {
+        if (state.opMode === 'micro') return [state.micro.coilX];
+        const N = state.turns;
+        if (N <= 1) return [0];
+        const L = getCoilLength();
+        const xs = [];
+        for (let k = 0; k < N; k++) {
+          xs.push(-L * 0.5 + (k / (N - 1)) * L);
+        }
+        return xs;
+      }
+
+      /* ======================================================================
+         Proyección 3D Isométrica / Ortográfica Exacta
+         ====================================================================== */
+      function project3D(x, y, z) {
+        const ca = Math.cos(state.camera.yaw);
+        const sa = Math.sin(state.camera.yaw);
+        const cb = Math.cos(state.camera.pitch);
+        const sb = Math.sin(state.camera.pitch);
+
+        const u = x * ca - y * sa;
+        const t = x * sa + y * ca;
+        const v = -t * sb + z * cb;
+        const depth = t * cb + z * sb; // mayor depth = más cerca del observador
+
+        return {
+          sx: canvasW * 0.5 + state.camera.panX + u * state.camera.scale,
+          sy: canvasH * 0.5 + state.camera.panY - v * state.camera.scale,
+          depth
+        };
+      }
+
+      function screenToPlaneZ(sx, sy, targetZ = 0) {
+        const ca = Math.cos(state.camera.yaw);
+        const sa = Math.sin(state.camera.yaw);
+        const cb = Math.cos(state.camera.pitch);
+        const sb = Math.sin(state.camera.pitch);
+
+        const u = (sx - canvasW * 0.5 - state.camera.panX) / state.camera.scale;
+        const v = -(sy - canvasH * 0.5 - state.camera.panY) / state.camera.scale;
+
+        if (Math.abs(sb) < 0.08) {
+          // En vista frontal (pitch ≈ 0), u ≈ x*ca - y*sa
+          return { x: u / (Math.abs(ca) > 0.2 ? ca : 1), y: 0, z: v };
+        }
+        const t = (targetZ * cb - v) / sb;
+        return {
+          x: u * ca + t * sa,
+          y: -u * sa + t * ca,
+          z: targetZ
+        };
+      }
+
+      // Proyección de pantalla al eje X (para arrastrar el imán o la espira directamente)
+      function screenToXAxis(sx, sy) {
+        const p0 = project3D(0, 0, 0);
+        const p1 = project3D(1, 0, 0);
+        const dx = p1.sx - p0.sx;
+        const dy = p1.sy - p0.sy;
+        const len2 = dx * dx + dy * dy;
+        if (len2 < 1e-4) return state.opMode === 'micro' ? state.micro.coilX : state.dipole.x;
+        const t = ((sx - p0.sx) * dx + (sy - p0.sy) * dy) / len2;
+        return Math.max(-3.4, Math.min(3.4, t));
+      }
+
+      /* ======================================================================
+         Motor Físico 1: Dipolo magnético y Ley de Faraday-Lenz (exacto en SI)
+         ====================================================================== */
+      // Campo B de un dipolo magnético μ = (μ_x, 0, 0) situado en (x_m, 0, 0)
+      function computeDipoleBAt(px, py, pz, softened = true) {
+        const magnetX = state.opMode === 'micro' ? 0 : state.dipole.x;
+        const rx = px - magnetX;
+        const ry = py;
+        const rz = pz;
+        const r2 = rx * rx + ry * ry + rz * rz;
+        const effR2 = softened ? r2 + 0.09 : Math.max(r2, 0.02);
+        const r = Math.sqrt(effR2);
+        const r5 = effR2 * effR2 * r;
+        const muX = state.dipole.muMag * state.dipole.polarity;
+        const coeff = MU0_OVER_4PI * muX / r5;
+
+        const Bx = coeff * (3 * rx * rx - effR2);
+        const By = coeff * (3 * rx * ry);
+        const Bz = coeff * (3 * rx * rz);
+        return { Bx, By, Bz, Bmag: Math.hypot(Bx, By, Bz) };
+      }
+
+      // Flujo magnético exacto y FEM inducida de Faraday-Lenz a través de las N espiras
+      function computeInductionPhysics() {
+        const R = state.radius;
+        const R2 = R * R;
+        const muX = state.dipole.muMag * state.dipole.polarity;
+        const xd = state.dipole.x;
+        const vx = state.dipole.v;
+        const turnXs = getCoilTurnXs();
+
+        let fluxTotal = 0;
+        let dFluxDt = 0;
+
+        for (let k = 0; k < turnXs.length; k++) {
+          const dx = turnXs[k] - xd;
+          const denom = R2 + dx * dx;
+          const denom15 = denom * Math.sqrt(denom);
+          const denom25 = denom15 * denom;
+
+          // Φ_k = (μ0 * μ_x / 2) * R² / (R² + dx²)^(3/2)
+          fluxTotal += (0.5 * MU0 * muX * R2) / denom15;
+          // dΦ_k/dt = (3 * μ0 * μ_x * R² * dx / (2 * (R² + dx²)^(5/2))) * v_x
+          dFluxDt += (1.5 * MU0 * muX * R2 * dx / denom25) * vx;
+        }
+
+        const emf = -dFluxDt;
+        const current = emf / state.resistance;
+
+        // Campo magnético inducido en el centro de la bobina (Ley de Lenz)
+        let lenzBx = 0;
+        for (let k = 0; k < turnXs.length; k++) {
+          const xk = turnXs[k];
+          const denom = R2 + xk * xk;
+          lenzBx += (0.5 * MU0 * current * R2) / (denom * Math.sqrt(denom));
+        }
+
+        state.live.fluxTotal = fluxTotal;
+        state.live.fluxAvg = fluxTotal / state.turns;
+        state.live.emf = emf;
+        state.live.current = current;
+        state.live.lenzBx = lenzBx;
+      }
+
+      // Física exacta del modo microscópico: imán quieto en x = 0, espira única en x = coilX con velocidad coilV
+      function computeMicroPhysics() {
+        const R = state.radius;
+        const R2 = R * R;
+        const xc = state.micro.coilX;
+        const vc = state.micro.coilV;
+        const muX = state.dipole.muMag * state.dipole.polarity;
+
+        const r2 = R2 + xc * xc;
+        const r = Math.sqrt(r2);
+        const r3 = r2 * r;
+        const r5 = r2 * r3;
+
+        // Componentes exactas del campo del dipolo (en x=0) sobre cualquier punto del anillo (xc, R cosφ, R sinφ)
+        const coeff = MU0_OVER_4PI * muX / r5;
+        const Bx = coeff * (3 * xc * xc - r2);
+        const Brho = coeff * (3 * xc * R);
+
+        // Fuerza magnética de Lorentz sobre cada electrón (q = -e):
+        // v_espira × B = (vc, 0, 0) × (Bx, Brho cosφ, Brho sinφ) = vc * Brho * φ̂
+        // => F_L = q * (v_espira × B) = -e * vc * Brho * φ̂
+        const lorentzFphi = -E_CHARGE * vc * Brho;
+
+        // Identidad exacta con Faraday: ε = ∮ (v × B)·dl = 2πR * (vc * Brho) = -dΦ_B/dt
+        const flux = (0.5 * MU0 * muX * R2) / r3;
+        const emf = 2 * Math.PI * R * vc * Brho;
+        const current = emf / state.resistance;
+        const lenzBx = (0.5 * MU0 * current) / R;
+
+        state.micro.Bx = Bx;
+        state.micro.Brho = Brho;
+        state.micro.lorentzFphi = lorentzFphi;
+
+        state.live.fluxTotal = flux;
+        state.live.fluxAvg = flux;
+        state.live.emf = emf;
+        state.live.current = current;
+        state.live.lenzBx = lenzBx;
+      }
+
+      /* ======================================================================
+         Motor Físico 2: Campo B de la bobina con corriente fija (Biot-Savart 3D)
+         ====================================================================== */
+      // Precalculamos segmentos unitarios en un anillo circular en el plano YZ
+      const RING_SEGMENTS = 24;
+      const ringCos = [];
+      const ringSin = [];
+      const ringDPhi = (2 * Math.PI) / RING_SEGMENTS;
+      for (let i = 0; i < RING_SEGMENTS; i++) {
+        const phi = (i + 0.5) * ringDPhi;
+        ringCos.push(Math.cos(phi));
+        ringSin.push(Math.sin(phi));
+      }
+
+      function computeCoilBAt(px, py, pz, I = state.fixedCurrent, softened = true) {
+        if (Math.abs(I) < 1e-9) return { Bx: 0, By: 0, Bz: 0, Bmag: 0 };
+
+        const R = state.radius;
+        const turnXs = getCoilTurnXs();
+        const dlScale = R * ringDPhi;
+        const pref = MU0_OVER_4PI * I * dlScale;
+        const eps2 = softened ? 0.025 : 0.004;
+
+        let Bx = 0, By = 0, Bz = 0;
+
+        for (let k = 0; k < turnXs.length; k++) {
+          const rx = px - turnXs[k];
+          for (let i = 0; i < RING_SEGMENTS; i++) {
+            const c = ringCos[i];
+            const s = ringSin[i];
+            // Punto de la espira: (x_k, R*c, R*s)
+            // Tangente positiva (regla mano derecha -> B en +x): dl = (0, -s, c)
+            const ry = py - R * c;
+            const rz = pz - R * s;
+            const r2 = rx * rx + ry * ry + rz * rz + eps2;
+            const invR3 = 1 / (r2 * Math.sqrt(r2));
+
+            // dl × r = (0, -s, c) × (rx, ry, rz)
+            // = (-s*rz - c*ry, c*rx, s*rx)
+            Bx += (-s * rz - c * ry) * invR3;
+            By += (c * rx) * invR3;
+            Bz += (s * rx) * invR3;
+          }
+        }
+
+        // Nota: con dl = (0, -s, c), en el centro (0,0,0):
+        // ry = -R*c, rz = -R*s => -s*(-R*s) - c*(-R*c) = +R*(s²+c²) = +R > 0 => Bx > 0!
+        Bx *= pref;
+        By *= pref;
+        Bz *= pref;
+        return { Bx, By, Bz, Bmag: Math.hypot(Bx, By, Bz) };
+      }
+
+      function computeFixedCenterB() {
+        const R = state.radius;
+        const R2 = R * R;
+        const turnXs = getCoilTurnXs();
+        let Bx = 0;
+        for (let k = 0; k < turnXs.length; k++) {
+          const xk = turnXs[k];
+          const d = R2 + xk * xk;
+          Bx += (0.5 * MU0 * state.fixedCurrent * R2) / (d * Math.sqrt(d));
+        }
+        state.live.fixedBCenter = Bx;
+      }
+
+      function computeActiveBAt(px, py, pz) {
+        if (state.opMode === 'fixed') {
+          return computeCoilBAt(px, py, pz, state.fixedCurrent, true);
+        }
+        // En modo inducción mostramos el campo del dipolo magnético
+        return computeDipoleBAt(px, py, pz, true);
+      }
+
+      /* ======================================================================
+         Caché de líneas de campo 3D (RK4) y mapa |B| para modo corriente fija
+         ====================================================================== */
+      function rebuildFixedCaches() {
+        state.fixedCacheDirty = false;
+        cachedFixedFieldLines = [];
+
+        if (Math.abs(state.fixedCurrent) < 1e-4) {
+          cachedFixedHeatmap = null;
+          return;
+        }
+
+        const R = state.radius;
+        const sign = state.fixedCurrent >= 0 ? 1 : -1;
+        // Semillas dentro de la bobina en diferentes radios y ángulos azimutales
+        const radialFracs = [0.0, 0.34, 0.66];
+        const azCount = 6;
+        const stepSize = 0.085;
+        const maxSteps = 95;
+
+        const traceLine = (seed, dir) => {
+          const pts = [[seed[0], seed[1], seed[2]]];
+          let p = [seed[0], seed[1], seed[2]];
+          for (let s = 0; s < maxSteps; s++) {
+            const f1 = computeCoilBAt(p[0], p[1], p[2], state.fixedCurrent, true);
+            if (f1.Bmag < 1e-10) break;
+            const k1 = [dir * f1.Bx / f1.Bmag, dir * f1.By / f1.Bmag, dir * f1.Bz / f1.Bmag];
+
+            const p2 = [p[0] + 0.5 * stepSize * k1[0], p[1] + 0.5 * stepSize * k1[1], p[2] + 0.5 * stepSize * k1[2]];
+            const f2 = computeCoilBAt(p2[0], p2[1], p2[2], state.fixedCurrent, true);
+            if (f2.Bmag < 1e-10) break;
+            const k2 = [dir * f2.Bx / f2.Bmag, dir * f2.By / f2.Bmag, dir * f2.Bz / f2.Bmag];
+
+            const p3 = [p[0] + 0.5 * stepSize * k2[0], p[1] + 0.5 * stepSize * k2[1], p[2] + 0.5 * stepSize * k2[2]];
+            const f3 = computeCoilBAt(p3[0], p3[1], p3[2], state.fixedCurrent, true);
+            if (f3.Bmag < 1e-10) break;
+            const k3 = [dir * f3.Bx / f3.Bmag, dir * f3.By / f3.Bmag, dir * f3.Bz / f3.Bmag];
+
+            const p4 = [p[0] + stepSize * k3[0], p[1] + stepSize * k3[1], p[2] + stepSize * k3[2]];
+            const f4 = computeCoilBAt(p4[0], p4[1], p4[2], state.fixedCurrent, true);
+            if (f4.Bmag < 1e-10) break;
+            const k4 = [dir * f4.Bx / f4.Bmag, dir * f4.By / f4.Bmag, dir * f4.Bz / f4.Bmag];
+
+            p = [
+              p[0] + (stepSize / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]),
+              p[1] + (stepSize / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]),
+              p[2] + (stepSize / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2])
+            ];
+            pts.push(p);
+            if (Math.hypot(p[0], p[1], p[2]) > 4.2) break;
+            if (s > 12 && Math.hypot(p[0] - seed[0], p[1] - seed[1], p[2] - seed[2]) < 0.14) break;
+          }
+          return pts;
+        };
+
+        for (const frac of radialFracs) {
+          if (frac === 0) {
+            const fwd = traceLine([0, 0, 0], sign);
+            const bwd = traceLine([0, 0, 0], -sign).reverse();
+            cachedFixedFieldLines.push(bwd.concat(fwd.slice(1)));
+          } else {
+            for (let a = 0; a < azCount; a++) {
+              const ang = (a / azCount) * Math.PI * 2;
+              const seed = [0, frac * R * Math.cos(ang), frac * R * Math.sin(ang)];
+              const fwd = traceLine(seed, sign);
+              const bwd = traceLine(seed, -sign).reverse();
+              cachedFixedFieldLines.push(bwd.concat(fwd.slice(1)));
+            }
+          }
+        }
+
+        // Mapa de calor en rejilla sobre z = 0
+        const gridN = 28;
+        const range = 3.8;
+        const cells = [];
+        for (let ix = 0; ix < gridN; ix++) {
+          for (let iy = 0; iy < gridN; iy++) {
+            const x = -range + ((ix + 0.5) / gridN) * 2 * range;
+            const y = -range + ((iy + 0.5) / gridN) * 2 * range;
+            const b = computeCoilBAt(x, y, 0, state.fixedCurrent, true);
+            cells.push({ x, y, Bmag: b.Bmag });
+          }
+        }
+        cachedFixedHeatmap = { gridN, range, cells };
+      }
+
+      /* ======================================================================
+         Dibujo auxiliar: flecha vectorial portable en Canvas (sin U+20D7)
+         ====================================================================== */
+      function drawVectorSymbol(text, x, y, color, fontSize = 12) {
+        ctx.save();
+        ctx.font = `italic 700 ${fontSize}px ${getComputedStyle(document.body).fontFamily}`;
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, x, y);
+
+        const w = ctx.measureText(text).width;
+        const ay = y - fontSize * 0.62;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(x - w * 0.45, ay);
+        ctx.lineTo(x + w * 0.48, ay);
+        ctx.lineTo(x + w * 0.22, ay - 2.4);
+        ctx.moveTo(x + w * 0.48, ay);
+        ctx.lineTo(x + w * 0.22, ay + 2.4);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawArrow2D(x1, y1, x2, y2, color, width = 2, headLen = 9) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 2) return;
+        const ux = dx / len;
+        const uy = dy / len;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2 - ux * headLen * 0.65, y2 - uy * headLen * 0.65);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - ux * headLen - uy * headLen * 0.45, y2 - uy * headLen + ux * headLen * 0.45);
+        ctx.lineTo(x2 - ux * headLen + uy * headLen * 0.45, y2 - uy * headLen - ux * headLen * 0.45);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      /* ======================================================================
+         Renderizado del Escenario 3D Isométrico
+         ====================================================================== */
+      function drawFloorGridAndAxes() {
+        const half = 4;
+        ctx.save();
+
+        // Rejilla en z = 0
+        for (let i = -half; i <= half; i++) {
+          const isAxis = i === 0;
+          ctx.strokeStyle = isAxis ? 'rgba(94, 114, 150, 0.42)' : 'rgba(36, 50, 77, 0.55)';
+          ctx.lineWidth = isAxis ? 1.4 : 1;
+
+          let a = project3D(i, -half, 0);
+          let b = project3D(i, half, 0);
+          ctx.beginPath();
+          ctx.moveTo(a.sx, a.sy);
+          ctx.lineTo(b.sx, b.sy);
+          ctx.stroke();
+
+          a = project3D(-half, i, 0);
+          b = project3D(half, i, 0);
+          ctx.beginPath();
+          ctx.moveTo(a.sx, a.sy);
+          ctx.lineTo(b.sx, b.sy);
+          ctx.stroke();
+        }
+
+        // Ejes 3D cortos en la esquina (-3.8, -3.5, 0)
+        const orig = project3D(-3.8, -3.4, 0);
+        const axX = project3D(-3.0, -3.4, 0);
+        const axY = project3D(-3.8, -2.6, 0);
+        const axZ = project3D(-3.8, -3.4, 0.8);
+
+        drawArrow2D(orig.sx, orig.sy, axX.sx, axX.sy, '#f87171', 1.8, 7);
+        drawArrow2D(orig.sx, orig.sy, axY.sx, axY.sy, '#34d399', 1.8, 7);
+        drawArrow2D(orig.sx, orig.sy, axZ.sx, axZ.sy, '#38bdf8', 1.8, 7);
+
+        if (state.layers.labels) {
+          ctx.font = '700 11px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillStyle = '#fca5a5';
+          ctx.fillText('X', axX.sx + 6, axX.sy + 3);
+          ctx.fillStyle = '#6ee7b7';
+          ctx.fillText('Y', axY.sx + 5, axY.sy + 3);
+          ctx.fillStyle = '#7dd3fc';
+          ctx.fillText('Z', axZ.sx + 5, axZ.sy - 4);
+        }
+
+        ctx.restore();
+      }
+
+      function drawHeatmap() {
+        if (!state.layers.heatmap) return;
+        ctx.save();
+
+        if (state.opMode === 'fixed') {
+          if (!cachedFixedHeatmap) {
+            ctx.restore();
+            return;
+          }
+          const { gridN, range, cells } = cachedFixedHeatmap;
+          const step = (2 * range) / gridN;
+          const refB = Math.max(Math.abs(state.live.fixedBCenter) * 0.55, 1e-6);
+
+          for (const c of cells) {
+            const norm = Math.min(1, Math.log1p(c.Bmag / (refB * 0.15)) / Math.log1p(12));
+            if (norm < 0.04) continue;
+            const p1 = project3D(c.x - step * 0.5, c.y - step * 0.5, 0);
+            const p2 = project3D(c.x + step * 0.5, c.y - step * 0.5, 0);
+            const p3 = project3D(c.x + step * 0.5, c.y + step * 0.5, 0);
+            const p4 = project3D(c.x - step * 0.5, c.y + step * 0.5, 0);
+
+            ctx.fillStyle = `rgba(34, 211, 238, ${(norm * 0.24).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(p1.sx, p1.sy);
+            ctx.lineTo(p2.sx, p2.sy);
+            ctx.lineTo(p3.sx, p3.sy);
+            ctx.lineTo(p4.sx, p4.sy);
+            ctx.closePath();
+            ctx.fill();
+          }
+        } else {
+          // Heatmap ligero alrededor del dipolo (en x=0 en modo micro)
+          const xd = state.opMode === 'micro' ? 0 : state.dipole.x;
+          const pCenter = project3D(xd, 0, 0);
+          const radPx = state.camera.scale * 1.9;
+          const grad = ctx.createRadialGradient(pCenter.sx, pCenter.sy, 6, pCenter.sx, pCenter.sy, radPx);
+          grad.addColorStop(0, 'rgba(34, 211, 238, 0.25)');
+          grad.addColorStop(0.5, 'rgba(56, 189, 248, 0.09)');
+          grad.addColorStop(1, 'rgba(34, 211, 238, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(pCenter.sx, pCenter.sy, radPx, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function drawVectorGrid() {
+        if (!state.layers.vectorGrid) return;
+        ctx.save();
+
+        const step = 0.8;
+        const limit = 3.2;
+        const magnetX = state.opMode === 'micro' ? 0 : state.dipole.x;
+        const refB = state.opMode === 'fixed'
+          ? Math.max(Math.abs(state.live.fixedBCenter) * 0.35, 1e-7)
+          : MU0_OVER_4PI * state.dipole.muMag * 0.4;
+
+        for (let x = -limit; x <= limit + 0.01; x += step) {
+          for (let y = -limit; y <= limit + 0.01; y += step) {
+            // Evitar saturar justo encima del imán
+            if (state.opMode !== 'fixed' && Math.abs(y) < 0.35 && Math.abs(x - magnetX) < 0.75) continue;
+            const b = computeActiveBAt(x, y, 0);
+            if (b.Bmag < 1e-12) continue;
+
+            const intensity = Math.min(1, Math.log1p(b.Bmag / (refB * 0.08)) / Math.log1p(14));
+            if (intensity < 0.06) continue;
+
+            const arrowWorldLen = 0.22 + 0.26 * intensity;
+            const ux = b.Bx / b.Bmag;
+            const uy = b.By / b.Bmag;
+            const uz = b.Bz / b.Bmag;
+
+            const p1 = project3D(x - ux * arrowWorldLen * 0.4, y - uy * arrowWorldLen * 0.4, -uz * arrowWorldLen * 0.4);
+            const p2 = project3D(x + ux * arrowWorldLen * 0.6, y + uy * arrowWorldLen * 0.6, uz * arrowWorldLen * 0.6);
+
+            const alpha = (0.18 + 0.52 * intensity).toFixed(2);
+            drawArrow2D(p1.sx, p1.sy, p2.sx, p2.sy, `rgba(34, 211, 238, ${alpha})`, 1.25, 5.5);
+          }
+        }
+        ctx.restore();
+      }
+
+      // Líneas de campo 3D analíticas del dipolo magnético (r = r_max * sin²(θ))
+      function drawDipoleFieldLines3D() {
+        if (!state.layers.fieldLines) return;
+        const xd = state.opMode === 'micro' ? 0 : state.dipole.x;
+        const pol = state.dipole.polarity;
+        const rMaxList = [1.05, 1.75, 2.55];
+        const phiList = [0, Math.PI / 3, (2 * Math.PI) / 3, Math.PI, (4 * Math.PI) / 3, (5 * Math.PI) / 3];
+
+        ctx.save();
+        for (let ri = 0; ri < rMaxList.length; ri++) {
+          const rMax = rMaxList[ri];
+          const alpha = 0.48 - ri * 0.11;
+
+          for (const phi of phiList) {
+            const cPhi = Math.cos(phi);
+            const sPhi = Math.sin(phi);
+            const segs = 36;
+
+            ctx.strokeStyle = `rgba(34, 211, 238, ${alpha.toFixed(2)})`;
+            ctx.lineWidth = ri === 0 ? 1.5 : 1.15;
+            ctx.beginPath();
+
+            let midP = null;
+            let midNext = null;
+
+            for (let i = 0; i <= segs; i++) {
+              const theta = 0.14 + (i / segs) * (Math.PI - 0.28);
+              const sinT = Math.sin(theta);
+              const cosT = Math.cos(theta);
+              const r = rMax * sinT * sinT;
+              const x = xd + pol * r * cosT;
+              const rho = r * sinT;
+              const y = rho * cPhi;
+              const z = rho * sPhi;
+              const p = project3D(x, y, z);
+
+              if (i === 0) ctx.moveTo(p.sx, p.sy);
+              else ctx.lineTo(p.sx, p.sy);
+
+              if (i === Math.floor(segs / 2)) midP = p;
+              if (i === Math.floor(segs / 2) + 1) midNext = p;
+            }
+            ctx.stroke();
+
+            // Pequeña punta de flecha direccional en el ecuador de la línea (sale de N hacia S)
+            if (midP && midNext) {
+              const dx = midNext.sx - midP.sx;
+              const dy = midNext.sy - midP.sy;
+              const l = Math.hypot(dx, dy);
+              if (l > 1) {
+                const ux = dx / l;
+                const uy = dy / l;
+                ctx.fillStyle = `rgba(34, 211, 238, ${(alpha + 0.25).toFixed(2)})`;
+                ctx.beginPath();
+                ctx.moveTo(midP.sx + ux * 5, midP.sy + uy * 5);
+                ctx.lineTo(midP.sx - ux * 3 - uy * 3, midP.sy - uy * 3 + ux * 3);
+                ctx.lineTo(midP.sx - ux * 3 + uy * 3, midP.sy - uy * 3 - ux * 3);
+                ctx.closePath();
+                ctx.fill();
+              }
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      // Líneas de campo 3D de la bobina (modo corriente fija)
+      function drawFixedCoilFieldLines3D() {
+        if (!state.layers.fieldLines || cachedFixedFieldLines.length === 0) return;
+        ctx.save();
+        for (const pts of cachedFixedFieldLines) {
+          if (pts.length < 3) continue;
+          ctx.strokeStyle = 'rgba(34, 211, 238, 0.56)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          for (let i = 0; i < pts.length; i++) {
+            const p = project3D(pts[i][0], pts[i][1], pts[i][2]);
+            if (i === 0) ctx.moveTo(p.sx, p.sy);
+            else ctx.lineTo(p.sx, p.sy);
+          }
+          ctx.stroke();
+
+          // Flecha direccional cerca de 1/4 y 3/4 de la línea
+          for (const frac of [0.35, 0.65]) {
+            const idx = Math.floor(pts.length * frac);
+            if (idx > 0 && idx < pts.length - 1) {
+              const pA = project3D(pts[idx - 1][0], pts[idx - 1][1], pts[idx - 1][2]);
+              const pB = project3D(pts[idx + 1][0], pts[idx + 1][1], pts[idx + 1][2]);
+              const dx = pB.sx - pA.sx;
+              const dy = pB.sy - pA.sy;
+              const l = Math.hypot(dx, dy);
+              if (l > 1.5) {
+                const ux = dx / l;
+                const uy = dy / l;
+                ctx.fillStyle = 'rgba(103, 232, 249, 0.9)';
+                ctx.beginPath();
+                ctx.moveTo(pB.sx, pB.sy);
+                ctx.lineTo(pB.sx - ux * 7 - uy * 3.5, pB.sy - uy * 7 + ux * 3.5);
+                ctx.lineTo(pB.sx - ux * 7 + uy * 3.5, pB.sy - uy * 7 - ux * 3.5);
+                ctx.closePath();
+                ctx.fill();
+              }
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      // Raíl central del dipolo o de la espira móvil
+      function drawDipoleRail() {
+        if (state.opMode === 'fixed') return;
+        ctx.save();
+        const isMicro = state.opMode === 'micro';
+        const motionObj = isMicro ? state.micro : state.dipole;
+        const amp = motionObj.motion === 'bounce'
+          ? motionObj.bounceAmp
+          : (motionObj.motion === 'harmonic' ? motionObj.harmAmp : 3.2);
+
+        const pLeft = project3D(-3.5, 0, 0);
+        const pRight = project3D(3.5, 0, 0);
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(pLeft.sx, pLeft.sy);
+        ctx.lineTo(pRight.sx, pRight.sy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Topes de recorrido (-A y +A)
+        for (const endX of [-amp, amp]) {
+          const pTop = project3D(endX, 0, 0.24);
+          const pBot = project3D(endX, 0, -0.24);
+          ctx.strokeStyle = motionObj.motion === 'bounce' ? 'rgba(251, 191, 36, 0.72)' : 'rgba(99, 102, 241, 0.62)';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(pBot.sx, pBot.sy);
+          ctx.lineTo(pTop.sx, pTop.sy);
+          ctx.stroke();
+
+          if (state.layers.labels) {
+            ctx.font = '600 10px ' + getComputedStyle(document.body).fontFamily;
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${endX > 0 ? '+' : ''}${fmtNum(endX, 1)} m`, pBot.sx, pBot.sy + 14);
+          }
+        }
+        ctx.restore();
+      }
+
+      // Dibujo 3D del imán / dipolo magnético (barra N-S centrada en (x_m, 0, 0))
+      function drawBarMagnet3D() {
+        if (state.opMode === 'fixed') return;
+        const isMicro = state.opMode === 'micro';
+        const xd = isMicro ? 0 : state.dipole.x;
+        const pol = state.dipole.polarity;
+        const halfLen = 0.48;
+        const halfW = 0.14;
+        const halfH = 0.14;
+
+        // Dibujamos dos prismas 3D (mitad izquierda y mitad derecha) ordenados por profundidad
+        const makeBox = (x0, x1, colorTop, colorSide, colorEnd, label) => {
+          const verts = [
+            [x0, -halfW, -halfH], [x1, -halfW, -halfH], [x1, halfW, -halfH], [x0, halfW, -halfH],
+            [x0, -halfW,  halfH], [x1, -halfW,  halfH], [x1, halfW,  halfH], [x0, halfW,  halfH]
+          ].map(v => project3D(v[0], v[1], v[2]));
+
+          const faces = [
+            { idx: [4, 5, 6, 7], color: colorTop },  // +z (arriba)
+            { idx: [0, 1, 2, 3], color: colorSide }, // -z (abajo)
+            { idx: [0, 1, 5, 4], color: colorSide }, // -y
+            { idx: [3, 2, 6, 7], color: colorSide }, // +y
+            { idx: [0, 3, 7, 4], color: colorEnd },  // -x
+            { idx: [1, 2, 6, 5], color: colorEnd }   // +x
+          ];
+
+          for (const f of faces) {
+            f.depth = f.idx.reduce((acc, i) => acc + verts[i].depth, 0) / 4;
+          }
+          faces.sort((a, b) => a.depth - b.depth);
+
+          const center = project3D((x0 + x1) * 0.5, 0, 0);
+          return { verts, faces, center, label, depth: center.depth };
+        };
+
+        const leftIsNorth = pol < 0;
+        const leftBox = leftIsNorth
+          ? makeBox(xd - halfLen, xd, '#fb7185', '#e11d48', '#be123c', 'N')
+          : makeBox(xd - halfLen, xd, '#60a5fa', '#2563eb', '#1d4ed8', 'S');
+        const rightBox = leftIsNorth
+          ? makeBox(xd, xd + halfLen, '#60a5fa', '#2563eb', '#1d4ed8', 'S')
+          : makeBox(xd, xd + halfLen, '#fb7185', '#e11d48', '#be123c', 'N');
+
+        const boxes = [leftBox, rightBox].sort((a, b) => a.depth - b.depth);
+
+        ctx.save();
+        for (const box of boxes) {
+          for (const f of box.faces) {
+            ctx.fillStyle = f.color;
+            ctx.strokeStyle = 'rgba(9, 14, 26, 0.55)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            f.idx.forEach((vi, j) => {
+              const p = box.verts[vi];
+              if (j === 0) ctx.moveTo(p.sx, p.sy);
+              else ctx.lineTo(p.sx, p.sy);
+            });
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+          if (state.layers.labels) {
+            ctx.font = '800 12px ' + getComputedStyle(document.body).fontFamily;
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(box.label, box.center.sx, box.center.sy);
+          }
+        }
+
+        if (isMicro) {
+          if (state.layers.labels) {
+            const pLbl = project3D(0, 0, -0.34);
+            ctx.font = '700 10.5px ' + getComputedStyle(document.body).fontFamily;
+            ctx.fillStyle = '#94a3b8';
+            ctx.textAlign = 'center';
+            ctx.fillText('Imán fijo (v = 0)', pLbl.sx, pLbl.sy + 8);
+          }
+        } else if (Math.abs(state.dipole.v) > 0.08) {
+          // Vector velocidad v encima del imán si se está moviendo
+          const vLenWorld = Math.sign(state.dipole.v) * Math.min(0.95, 0.25 + Math.abs(state.dipole.v) * 0.16);
+          const pA = project3D(xd, 0, 0.34);
+          const pB = project3D(xd + vLenWorld, 0, 0.34);
+          drawArrow2D(pA.sx, pA.sy, pB.sx, pB.sy, '#facc15', 2.4, 8);
+          if (state.layers.labels) {
+            drawVectorSymbol('v', pB.sx + (vLenWorld > 0 ? 10 : -10), pB.sy - 8, '#fde047', 11);
+          }
+        }
+        ctx.restore();
+      }
+
+      // Dibujo 3D de la bobina de N vueltas dividido en mitad trasera (pass='back') y delantera (pass='front')
+      function drawCoil3D(pass) {
+        const isMicro = state.opMode === 'micro';
+        const N = isMicro ? 1 : state.turns;
+        const coilCenterX = isMicro ? state.micro.coilX : 0;
+        const R = state.radius;
+        const L = getCoilLength();
+        const segsPerTurn = 48;
+        const totalSegs = N * segsPerTurn;
+        const activeI = state.opMode === 'fixed' ? state.fixedCurrent : state.live.current;
+        const absI = Math.abs(activeI);
+
+        // Profundidad de referencia del eje central en la posición de la bobina
+        const axisDepth = project3D(coilCenterX, 0, 0).depth;
+
+        // Color de la bobina según corriente activa
+        let wireColor = '#d97706';
+        let glowColor = 'rgba(245, 158, 11, 0.0)';
+        if (absI > (state.opMode === 'fixed' ? 0.05 : 1e-5)) {
+          wireColor = activeI > 0 ? '#f59e0b' : '#38bdf8';
+          glowColor = activeI > 0 ? 'rgba(245, 158, 11, 0.45)' : 'rgba(56, 189, 248, 0.45)';
+        } else {
+          wireColor = '#b47843'; // cobre apagado
+        }
+
+        ctx.save();
+        ctx.lineCap = 'round';
+
+        // Construir los puntos de la hélice (si N=1, un círculo cerrado; si N>1, hélice suave)
+        const helixPts = [];
+        for (let i = 0; i <= totalSegs; i++) {
+          const frac = i / totalSegs;
+          const phi = frac * N * Math.PI * 2;
+          const x = coilCenterX + (N === 1 ? 0 : -L * 0.5 + frac * L);
+          const y = R * Math.cos(phi);
+          const z = R * Math.sin(phi);
+          const p = project3D(x, y, z);
+          helixPts.push({ sx: p.sx, sy: p.sy, depth: p.depth, x, y, z });
+        }
+
+        // Dibujar segmentos que pertenezcan a pass ('back' o 'front')
+        for (let i = 0; i < totalSegs; i++) {
+          const a = helixPts[i];
+          const b = helixPts[i + 1];
+          const segDepth = (a.depth + b.depth) * 0.5;
+          const isFront = segDepth >= axisDepth;
+          if ((pass === 'front' && !isFront) || (pass === 'back' && isFront)) continue;
+
+          // Brillo sutil cuando hay corriente
+          if (glowColor !== 'rgba(245, 158, 11, 0.0)') {
+            ctx.strokeStyle = glowColor;
+            ctx.lineWidth = isMicro ? 11 : 9;
+            ctx.beginPath();
+            ctx.moveTo(a.sx, a.sy);
+            ctx.lineTo(b.sx, b.sy);
+            ctx.stroke();
+          }
+
+          // Cuerpo del conductor (en modo micro es ligeramente translúcido para ver los e⁻ dentro)
+          ctx.strokeStyle = isMicro
+            ? (isFront ? 'rgba(217, 119, 6, 0.58)' : 'rgba(124, 83, 50, 0.45)')
+            : (isFront ? wireColor : '#7c5332');
+          ctx.lineWidth = isMicro ? (isFront ? 6.4 : 5.2) : (isFront ? 4.4 : 3.4);
+          ctx.beginPath();
+          ctx.moveTo(a.sx, a.sy);
+          ctx.lineTo(b.sx, b.sy);
+          ctx.stroke();
+
+          // Reflejo metálico superior
+          ctx.strokeStyle = isFront ? 'rgba(255, 247, 237, 0.42)' : 'rgba(255, 247, 237, 0.14)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(a.sx, a.sy);
+          ctx.lineTo(b.sx, b.sy);
+          ctx.stroke();
+        }
+
+        // Partículas animadas de corriente fluyendo por las espiras (solo en induce/fixed; en micro se ven los electrones reales)
+        const showParticles = !isMicro && (state.opMode === 'fixed' ? absI > 0.05 : absI > 2e-6);
+        if (showParticles) {
+          const particlesPerTurn = Math.max(2, Math.min(5, Math.round(14 / Math.sqrt(N))));
+          const totalParticles = N * particlesPerTurn;
+          const pColor = activeI > 0 ? '#fef08a' : '#bae6fd';
+
+          for (let pIdx = 0; pIdx < totalParticles; pIdx++) {
+            let u = (pIdx / totalParticles + state.currentPhase) % 1;
+            if (u < 0) u += 1;
+            const segF = u * totalSegs;
+            const i0 = Math.floor(segF) % totalSegs;
+            const t = segF - Math.floor(segF);
+            const a = helixPts[i0];
+            const b = helixPts[i0 + 1];
+            const depth = a.depth + (b.depth - a.depth) * t;
+            const isFront = depth >= axisDepth;
+            if ((pass === 'front' && !isFront) || (pass === 'back' && isFront)) continue;
+
+            const sx = a.sx + (b.sx - a.sx) * t;
+            const sy = a.sy + (b.sy - a.sy) * t;
+            ctx.fillStyle = pColor;
+            ctx.beginPath();
+            ctx.arc(sx, sy, isFront ? 3.2 : 2.3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Cables de conexión inferiores hacia el galvanómetro o fuente (solo en pass='front')
+        if (pass === 'front') {
+          const xStart = coilCenterX + (N === 1 ? -0.05 : -L * 0.5);
+          const xEnd = coilCenterX + (N === 1 ? 0.05 : L * 0.5);
+          const pStart = project3D(xStart, 0, -R);
+          const pEnd = project3D(xEnd, 0, -R);
+          const pBotL = project3D(xStart, 0, -R - 0.52);
+          const pBotR = project3D(xEnd, 0, -R - 0.52);
+          const pMid = project3D(coilCenterX, 0, -R - 0.52);
+
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(pStart.sx, pStart.sy);
+          ctx.lineTo(pBotL.sx, pBotL.sy);
+          ctx.lineTo(pBotR.sx, pBotR.sy);
+          ctx.lineTo(pEnd.sx, pEnd.sy);
+          ctx.stroke();
+
+          // Indicador circular en la base (G = Galvanómetro o DC = Fuente I)
+          ctx.fillStyle = '#0f172a';
+          ctx.strokeStyle = state.opMode === 'fixed' ? '#f59e0b' : '#34d399';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(pMid.sx, pMid.sy, 15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.font = '800 12px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillStyle = state.opMode === 'fixed' ? '#fde68a' : '#6ee7b7';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(state.opMode === 'fixed' ? 'I' : 'G', pMid.sx, pMid.sy);
+
+          // Etiqueta superior de la bobina
+          if (state.layers.labels) {
+            const pTop = project3D(coilCenterX, 0, R + 0.25);
+            ctx.font = '700 11.5px ' + getComputedStyle(document.body).fontFamily;
+            ctx.fillStyle = '#e2e8f0';
+            ctx.textAlign = 'center';
+            const turnTxt = isMicro
+              ? 'Espira móvil (arrástrala)'
+              : (N === 1 ? 'Bobina (N = 1 espira)' : `Bobina (N = ${N} vueltas)`);
+            ctx.fillText(turnTxt, pTop.sx, pTop.sy - 6);
+
+            // Polos N/S efectivos de la bobina en modo corriente fija
+            if (state.opMode === 'fixed' && Math.abs(state.fixedCurrent) > 0.05) {
+              const sgn = state.fixedCurrent > 0 ? 1 : -1;
+              const pRightPole = project3D(L * 0.5 + 0.55, 0, 0);
+              const pLeftPole = project3D(-L * 0.5 - 0.55, 0, 0);
+              ctx.font = '800 13px ' + getComputedStyle(document.body).fontFamily;
+              ctx.fillStyle = sgn > 0 ? '#fb7185' : '#60a5fa';
+              ctx.fillText(sgn > 0 ? 'Polo N' : 'Polo S', pRightPole.sx, pRightPole.sy - 14);
+              ctx.fillStyle = sgn > 0 ? '#60a5fa' : '#fb7185';
+              ctx.fillText(sgn > 0 ? 'Polo S' : 'Polo N', pLeftPole.sx, pLeftPole.sy - 14);
+            }
+          }
+        }
+
+        ctx.restore();
+      }
+
+      // Electrones 3D dentro de la espira móvil con vectores v, B y F_L = q(v × B)
+      function drawElectrons3D() {
+        if (state.opMode !== 'micro') return;
+        const m = state.micro;
+        const R = state.radius;
+        const xc = m.coilX;
+        const vc = m.coilV;
+        const count = m.electronCount;
+
+        // Construimos los electrones y ordenamos por profundidad (de atrás hacia delante)
+        const list = [];
+        for (let j = 0; j < count; j++) {
+          const phi = m.electronAngle + (j / count) * Math.PI * 2;
+          const c = Math.cos(phi);
+          const s = Math.sin(phi);
+          const ex = xc;
+          const ey = R * c;
+          const ez = R * s;
+          const p = project3D(ex, ey, ez);
+          list.push({ j, phi, c, s, ex, ey, ez, p });
+        }
+        list.sort((a, b) => a.p.depth - b.p.depth);
+
+        ctx.save();
+        for (const el of list) {
+          const { j, c, s, ex, ey, ez, p } = el;
+          const showFullVectors = (count <= 4) || (j === 0);
+
+          // 1. Vector velocidad de arrastre v (amarillo)
+          if (showFullVectors && Math.abs(vc) > 0.05) {
+            const vLen = Math.sign(vc) * Math.min(0.85, 0.24 + Math.abs(vc) * 0.13);
+            const pV = project3D(ex + vLen, ey, ez);
+            drawArrow2D(p.sx, p.sy, pV.sx, pV.sy, '#facc15', 2.4, 8);
+            if (state.layers.labels && j === 0) {
+              drawVectorSymbol('v', pV.sx + (vLen > 0 ? 9 : -9), pV.sy - 8, '#fde047', 11);
+            }
+          }
+
+          // 2. Vector campo magnético local B en el electrón (cian)
+          const Bmag = Math.hypot(m.Bx, m.Brho);
+          if (showFullVectors && Bmag > 1e-10) {
+            const bLen = Math.min(0.75, 0.22 + 0.14 * Math.log1p(Bmag * 2e4));
+            const ux = m.Bx / Bmag;
+            const uy = (m.Brho * c) / Bmag;
+            const uz = (m.Brho * s) / Bmag;
+            const pB = project3D(ex + ux * bLen, ey + uy * bLen, ez + uz * bLen);
+            drawArrow2D(p.sx, p.sy, pB.sx, pB.sy, '#22d3ee', 2.1, 7.5);
+            if (state.layers.labels && j === 0) {
+              drawVectorSymbol('B', pB.sx + 9, pB.sy - 6, '#67e8f9', 11);
+            }
+          }
+
+          // 3. Vector fuerza magnética de Lorentz F_L = q(v × B) tangente a la espira (magenta brillante)
+          const absF = Math.abs(m.lorentzFphi);
+          if (absF > 1e-26) {
+            const fSign = Math.sign(m.lorentzFphi);
+            // Tangente unitaria en dirección +φ: (0, -sinφ, cosφ)
+            const tx = 0;
+            const ty = -s * fSign;
+            const tz = c * fSign;
+            const fLen = Math.min(0.95, 0.25 + 0.22 * Math.log1p(absF / 1e-23));
+            const pF = project3D(ex + tx * fLen, ey + ty * fLen, ez + tz * fLen);
+            drawArrow2D(p.sx, p.sy, pF.sx, pF.sy, '#f472b6', j === 0 ? 3.0 : 2.2, j === 0 ? 9 : 7);
+            if (state.layers.labels && j === 0) {
+              drawVectorSymbol('F', pF.sx + 10, pF.sy - 8, '#f9a8d4', 12);
+              ctx.font = '700 9.5px ' + getComputedStyle(document.body).fontFamily;
+              ctx.fillStyle = '#fbcfe8';
+              ctx.fillText('L', pF.sx + 17, pF.sy - 3);
+            }
+          }
+
+          // 4. Esfera del electrón (e⁻)
+          const rad = j === 0 ? 8.5 : 6.5;
+          const grad = ctx.createRadialGradient(p.sx - 2, p.sy - 2, 1, p.sx, p.sy, rad + 4);
+          grad.addColorStop(0, '#ffffff');
+          grad.addColorStop(0.45, '#38bdf8');
+          grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, rad + 4, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#0284c7';
+          ctx.strokeStyle = '#e0f2fe';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, rad, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.font = `800 ${j === 0 ? 10 : 8.5}px ` + getComputedStyle(document.body).fontFamily;
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('e⁻', p.sx, p.sy + 0.5);
+        }
+
+        // Indicador del sentido de la corriente convencional I_ind (opuesto al movimiento de e⁻)
+        if (Math.abs(state.live.current) > 2e-6 && state.layers.labels) {
+          const iSign = Math.sign(state.live.current);
+          const phi0 = -Math.PI * 0.15;
+          const phi1 = phi0 + iSign * 0.42;
+          const pI0 = project3D(xc, (R + 0.16) * Math.cos(phi0), (R + 0.16) * Math.sin(phi0));
+          const pI1 = project3D(xc, (R + 0.16) * Math.cos(phi1), (R + 0.16) * Math.sin(phi1));
+          const colI = iSign > 0 ? '#fbbf24' : '#38bdf8';
+          drawArrow2D(pI0.sx, pI0.sy, pI1.sx, pI1.sy, colI, 2.4, 8);
+          ctx.font = '800 11px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillStyle = colI;
+          ctx.textAlign = 'left';
+          ctx.fillText('I_ind', pI1.sx + 6, pI1.sy + 3);
+        }
+
+        ctx.restore();
+      }
+
+      // Vector del campo magnético inducido (Ley de Lenz) en el centro de la bobina
+      function drawLenzVector3D() {
+        if (state.opMode === 'fixed' || !state.layers.lenzVector) return;
+        const I = state.live.current;
+        if (Math.abs(I) < 1e-6) return;
+
+        const coilX = state.opMode === 'micro' ? state.micro.coilX : 0;
+        // Escalado logarítmico legible para la flecha 3D
+        const scaleLen = Math.min(1.35, 0.25 + 0.35 * Math.log1p(Math.abs(I) * 2500));
+        const dir = Math.sign(I);
+        const p0 = project3D(coilX, 0, 0.42);
+        const p1 = project3D(coilX + dir * scaleLen, 0, 0.42);
+
+        drawArrow2D(p0.sx, p0.sy, p1.sx, p1.sy, '#c084fc', 3.0, 10);
+        if (state.layers.labels) {
+          drawVectorSymbol('B', p1.sx + (dir > 0 ? 14 : -18), p1.sy - 8, '#e9d5ff', 12);
+          ctx.save();
+          ctx.font = '700 9.5px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillStyle = '#d8b4fe';
+          ctx.fillText('ind (Lenz)', p1.sx + (dir > 0 ? 22 : -10), p1.sy - 4);
+          ctx.restore();
+        }
+      }
+
+      function renderScene() {
+        ctx.clearRect(0, 0, canvasW, canvasH);
+
+        drawHeatmap();
+        drawFloorGridAndAxes();
+        drawVectorGrid();
+
+        if (state.opMode === 'fixed') {
+          if (state.fixedCacheDirty) rebuildFixedCaches();
+          drawCoil3D('back');
+          drawFixedCoilFieldLines3D();
+          drawCoil3D('front');
+        } else if (state.opMode === 'micro') {
+          drawDipoleRail();
+          drawDipoleFieldLines3D();
+          drawCoil3D('back');
+          drawBarMagnet3D();
+          drawCoil3D('front');
+          drawElectrons3D();
+          drawLenzVector3D();
+        } else {
+          drawDipoleRail();
+          drawDipoleFieldLines3D();
+          drawCoil3D('back');
+          drawBarMagnet3D();
+          drawCoil3D('front');
+          drawLenzVector3D();
+        }
+      }
+
+      /* ======================================================================
+         Renderizado del Galvanómetro analógico y Osciloscopio en vivo
+         ====================================================================== */
+      function renderGalvanometer() {
+        const w = galvanoCanvas.width;
+        const h = galvanoCanvas.height;
+        gCtx.clearRect(0, 0, w, h);
+
+        const cx = w * 0.5;
+        const cy = h * 0.84;
+        const r = 68;
+
+        // Arco de escala
+        gCtx.save();
+        gCtx.strokeStyle = '#24324d';
+        gCtx.lineWidth = 8;
+        gCtx.lineCap = 'round';
+        gCtx.beginPath();
+        gCtx.arc(cx, cy, r, Math.PI * 1.12, Math.PI * 1.88);
+        gCtx.stroke();
+
+        // Marcas de escala
+        for (let i = -4; i <= 4; i++) {
+          const ang = -Math.PI * 0.5 + (i / 4) * (Math.PI * 0.38);
+          const r1 = r - 10;
+          const r2 = i === 0 ? r + 6 : r + 2;
+          gCtx.strokeStyle = i === 0 ? '#94a3b8' : '#475569';
+          gCtx.lineWidth = i === 0 ? 2.4 : 1.5;
+          gCtx.beginPath();
+          gCtx.moveTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+          gCtx.lineTo(cx + Math.cos(ang) * r2, cy + Math.sin(ang) * r2);
+          gCtx.stroke();
+        }
+
+        // Etiquetas −, 0, +
+        gCtx.font = '700 18px ' + getComputedStyle(document.body).fontFamily;
+        gCtx.textAlign = 'center';
+        gCtx.fillStyle = '#38bdf8';
+        gCtx.fillText('−', cx - 54, cy - 30);
+        gCtx.fillStyle = '#94a3b8';
+        gCtx.fillText('0', cx, cy - r - 10);
+        gCtx.fillStyle = '#f59e0b';
+        gCtx.fillText('+', cx + 54, cy - 30);
+
+        // Deflexión suavizada (escala adaptativa a N)
+        const fullScaleI = Math.max(0.0005, 0.0008 * state.turns);
+        const norm = Math.tanh((state.live.current / fullScaleI) * 1.6);
+        const needleAng = -Math.PI * 0.5 + norm * (Math.PI * 0.37);
+
+        // Arco iluminado desde 0 hasta la aguja
+        if (Math.abs(norm) > 0.02) {
+          gCtx.strokeStyle = norm > 0 ? '#f59e0b' : '#38bdf8';
+          gCtx.lineWidth = 8;
+          gCtx.beginPath();
+          gCtx.arc(cx, cy, r, -Math.PI * 0.5, needleAng, norm < 0);
+          gCtx.stroke();
+        }
+
+        // Aguja
+        gCtx.strokeStyle = '#34d399';
+        gCtx.lineWidth = 3.2;
+        gCtx.beginPath();
+        gCtx.moveTo(cx, cy);
+        gCtx.lineTo(cx + Math.cos(needleAng) * (r - 6), cy + Math.sin(needleAng) * (r - 6));
+        gCtx.stroke();
+
+        // Pivote
+        gCtx.fillStyle = '#e2e8f0';
+        gCtx.beginPath();
+        gCtx.arc(cx, cy, 6.5, 0, Math.PI * 2);
+        gCtx.fill();
+
+        gCtx.font = '700 14px ' + getComputedStyle(document.body).fontFamily;
+        gCtx.fillStyle = '#64748b';
+        gCtx.fillText('GALVANÓMETRO', cx, h - 8);
+        gCtx.restore();
+      }
+
+      function renderOscilloscope() {
+        const w = scopeCanvas.width;
+        const h = scopeCanvas.height;
+        sCtx.clearRect(0, 0, w, h);
+
+        // Línea cero y rejilla
+        sCtx.strokeStyle = 'rgba(54, 75, 115, 0.5)';
+        sCtx.lineWidth = 1.5;
+        sCtx.beginPath();
+        sCtx.moveTo(0, h * 0.5);
+        sCtx.lineTo(w, h * 0.5);
+        sCtx.stroke();
+
+        for (let i = 1; i < 6; i++) {
+          const x = (i / 6) * w;
+          sCtx.strokeStyle = 'rgba(36, 50, 77, 0.55)';
+          sCtx.beginPath();
+          sCtx.moveTo(x, 0);
+          sCtx.lineTo(x, h);
+          sCtx.stroke();
+        }
+
+        const hist = state.history;
+        if (hist.length < 2) return;
+
+        // Autoescala suave para flujo y corriente
+        let maxFlux = 1e-6;
+        let maxCurr = 1e-6;
+        for (const pt of hist) {
+          if (Math.abs(pt.flux) > maxFlux) maxFlux = Math.abs(pt.flux);
+          if (Math.abs(pt.current) > maxCurr) maxCurr = Math.abs(pt.current);
+        }
+        maxFlux *= 1.18;
+        maxCurr *= 1.18;
+
+        const padY = 18;
+        const ampY = h * 0.5 - padY;
+
+        // Curva de flujo Φ_B(t) en cyan
+        sCtx.strokeStyle = '#22d3ee';
+        sCtx.lineWidth = 2.4;
+        sCtx.beginPath();
+        for (let i = 0; i < hist.length; i++) {
+          const x = (i / (hist.length - 1)) * w;
+          const y = h * 0.5 - (hist[i].flux / maxFlux) * ampY;
+          if (i === 0) sCtx.moveTo(x, y);
+          else sCtx.lineTo(x, y);
+        }
+        sCtx.stroke();
+
+        // Curva de corriente inducida I_ind(t) en verde esmeralda
+        sCtx.strokeStyle = '#34d399';
+        sCtx.lineWidth = 3.0;
+        sCtx.beginPath();
+        for (let i = 0; i < hist.length; i++) {
+          const x = (i / (hist.length - 1)) * w;
+          const y = h * 0.5 - (hist[i].current / maxCurr) * ampY;
+          if (i === 0) sCtx.moveTo(x, y);
+          else sCtx.lineTo(x, y);
+        }
+        sCtx.stroke();
+      }
+
+      /* ======================================================================
+         Actualización de texto UI y banner pedagógico
+         ====================================================================== */
+      function updateMetricsUI() {
+        if (state.opMode === 'induce' || state.opMode === 'micro') {
+          const isMicro = state.opMode === 'micro';
+          const { fluxTotal, fluxAvg, emf, current, lenzBx } = state.live;
+          motionStatusBadge.textContent = isMicro
+            ? `x_espira = ${fmtNum(state.micro.coilX, 2)} m`
+            : `x = ${fmtNum(state.dipole.x, 2)} m`;
+          mIndCurrent.textContent = formatSI(current, 'A', 2);
+          mEmf.textContent = formatSI(emf, 'V', 2);
+          mFlux.textContent = formatSI(fluxTotal, 'Wb', 2);
+          mFluxPerTurn.textContent = isMicro
+            ? `Espira única (N = 1)`
+            : `Φ₁ = ${formatSI(fluxAvg, 'Wb', 2)}`;
+          mVel.textContent = `${fmtNum(isMicro ? state.micro.coilV : state.dipole.v, 2)} m/s`;
+          mLenzB.textContent = `B_ind = ${formatSI(lenzBx, 'T', 2)}`;
+
+          if (Math.abs(current) < 1e-6) {
+            mIndCurrentDir.textContent = 'Flujo estacionario (I ≈ 0)';
+            mIndCurrentDir.style.color = 'var(--text-muted)';
+          } else if (current > 0) {
+            mIndCurrentDir.textContent = 'Sentido + (B_ind hacia +x)';
+            mIndCurrentDir.style.color = '#fbbf24';
+          } else {
+            mIndCurrentDir.textContent = 'Sentido − (B_ind hacia −x)';
+            mIndCurrentDir.style.color = '#38bdf8';
+          }
+
+          if (isMicro) {
+            const m = state.micro;
+            microPosBadge.textContent = `x_espira = ${fmtNum(m.coilX, 2)} m`;
+            mLorentzF.textContent = formatSci(Math.abs(m.lorentzFphi), 'N');
+            if (Math.abs(m.lorentzFphi) < 1e-26) {
+              mLorentzDir.textContent = 'Sin fuerza tangencial (v = 0 o B_ρ = 0)';
+              mLorentzDir.style.color = 'var(--text-muted)';
+            } else if (m.lorentzFphi > 0) {
+              mLorentzDir.textContent = 'Empuja e⁻ en +φ  →  I_ind en −φ';
+              mLorentzDir.style.color = '#f9a8d4';
+            } else {
+              mLorentzDir.textContent = 'Empuja e⁻ en −φ  →  I_ind en +φ';
+              mLorentzDir.style.color = '#f9a8d4';
+            }
+            mLocalBrho.textContent = formatSI(m.Brho, 'T', 2);
+            mLocalBx.textContent = `B_x = ${formatSI(m.Bx, 'T', 2)} (sin fuerza)`;
+            mMicroVel.textContent = `v = ${fmtNum(m.coilV, 2)} m/s`;
+            if (Math.abs(m.electronOmega) < 0.04) {
+              mElectronDriftDir.textContent = 'e⁻ prácticamente en reposo';
+            } else {
+              mElectronDriftDir.textContent = m.electronOmega > 0
+                ? 'e⁻ giran en +φ (I_ind en −φ)'
+                : 'e⁻ giran en −φ (I_ind en +φ)';
+            }
+
+            if (Math.abs(m.coilV) < 0.03) {
+              lenzBannerEl.innerHTML = `<strong>Espira quieta (v = 0):</strong> los electrones no sufren fuerza de Lorentz (<span class="vec">F</span><sub>L</sub> = 0) → <strong>no hay corriente</strong>.`;
+            } else if (Math.abs(m.coilX) < 0.08) {
+              lenzBannerEl.innerHTML = `<strong>Espira sobre el centro del imán (x ≈ 0):</strong> el campo es puramente axial (B<sub>ρ</sub> = 0, paralelo a <span class="vec">v</span>) → <strong><span class="vec">F</span><sub>L</sub> = 0</strong> e I<sub>ind</sub> invierte sentido.`;
+            } else {
+              const eDir = m.lorentzFphi > 0 ? '+φ' : '−φ';
+              const iDir = m.lorentzFphi > 0 ? '−φ' : '+φ';
+              lenzBannerEl.innerHTML = `<strong>Fuerza de Lorentz activa:</strong> la espira se mueve con v = ${fmtNum(m.coilV, 2)} m/s → cada e<sup>−</sup> sufre <span class="vec">F</span><sub>L</sub> = q(<span class="vec">v</span>×<span class="vec">B</span>) hacia <strong>${eDir}</strong>, gira y genera corriente I<sub>ind</sub> en <strong>${iDir}</strong>.`;
+            }
+          } else {
+            // Explicación dinámica de la Ley de Lenz (modo induce)
+            const xd = state.dipole.x;
+            const vx = state.dipole.v;
+            if (Math.abs(vx) < 0.03) {
+              lenzBannerEl.innerHTML = `<strong>Sin movimiento (v = 0):</strong> el flujo magnético no varía (dΦ<sub>B</sub>/dt = 0), por lo que <strong>no se induce corriente</strong>.`;
+            } else if (Math.abs(xd) < 0.08) {
+              lenzBannerEl.innerHTML = `<strong>Centro de la bobina (x ≈ 0):</strong> el flujo Φ<sub>B</sub> alcanza su máximo y su derivada cruza por cero → <strong>I<sub>ind</sub> cambia de signo</strong>.`;
+            } else {
+              const approaching = (xd < 0 && vx > 0) || (xd > 0 && vx < 0);
+              const dirB = current > 0 ? '+x' : '−x';
+              if (approaching) {
+                lenzBannerEl.innerHTML = `<strong>Imán acercándose:</strong> |Φ<sub>B</sub>| aumenta → por <strong>Ley de Lenz</strong> la bobina genera B<sub>ind</sub> hacia <strong>${dirB}</strong> oponiéndose al acercamiento.`;
+              } else {
+                lenzBannerEl.innerHTML = `<strong>Imán alejándose:</strong> |Φ<sub>B</sub>| disminuye → por <strong>Ley de Lenz</strong> la bobina genera B<sub>ind</sub> hacia <strong>${dirB}</strong> intentando retener el flujo.`;
+              }
+            }
+          }
+        } else {
+          computeFixedCenterB();
+          const Bx = state.live.fixedBCenter;
+          const area = Math.PI * state.radius * state.radius;
+          const coilMu = state.turns * state.fixedCurrent * area;
+          const fluxCenter = Bx * area;
+          const L = getCoilLength();
+
+          mFixedBCenter.textContent = formatSI(Bx, 'T', 2);
+          mFixedBDir.textContent = Math.abs(Bx) < 1e-12
+            ? 'Sin campo (I = 0 A)'
+            : `Dirección: eje ${Bx > 0 ? '+x (Polo N derecha)' : '−x (Polo N izquierda)'}`;
+          mCoilMu.textContent = `${fmtNum(coilMu, 2)} A·m²`;
+          mCoilFlux.textContent = formatSI(fluxCenter, 'Wb', 2);
+          mCoilLen.textContent = state.turns === 1 ? 'Espira plana (L = 0 m)' : `Longitud L = ${fmtNum(L, 2)} m`;
+
+          if (Math.abs(state.fixedCurrent) < 0.05) {
+            lenzBannerEl.innerHTML = `<strong>Corriente nula (I = 0 A):</strong> sube el deslizador de corriente para generar un campo magnético <span class="vec">B</span> en la bobina.`;
+          } else {
+            const polTxt = state.fixedCurrent > 0 ? '+x (N a la derecha)' : '−x (N a la izquierda)';
+            lenzBannerEl.innerHTML = `<strong>Electroimán activo (N = ${state.turns}, I = ${fmtNum(state.fixedCurrent, 1)} A):</strong> la bobina genera <span class="vec">B</span><sub>centro</sub> = <strong>${formatSI(Math.abs(Bx), 'T', 2)}</strong> hacia <strong>${polTxt}</strong>.`;
+          }
+        }
+      }
+
+      /* ======================================================================
+         Sincronización de controles UI
+         ====================================================================== */
+      function syncControlsUI() {
+        const isInduce = state.opMode === 'induce';
+        const isMicro = state.opMode === 'micro';
+        const isFixed = state.opMode === 'fixed';
+
+        document.querySelectorAll('[data-opmode]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.opmode === state.opMode);
+        });
+
+        coilModeBadge.textContent = isInduce
+          ? 'Modo: Inducción'
+          : (isMicro ? 'Modo: Espira N = 1 (Lorentz)' : 'Modo: Electroimán');
+        coilModeBadge.classList.toggle('amber', isFixed);
+
+        turnsBlock.classList.toggle('hidden', isMicro);
+        induceControlsCard.classList.toggle('hidden', !isInduce);
+        microControlsCard.classList.toggle('hidden', !isMicro);
+        fixedControlsCard.classList.toggle('hidden', !isFixed);
+
+        microMetersCard.classList.toggle('hidden', !isMicro);
+        induceMetersCard.classList.toggle('hidden', isFixed);
+        resistanceBlock.classList.toggle('hidden', isFixed);
+        fixedMetersCard.classList.toggle('hidden', !isFixed);
+
+        turnsSlider.value = state.turns;
+        turnsVal.textContent = state.turns === 1 ? '1 vuelta' : `${state.turns} vueltas`;
+        radiusSlider.value = state.radius;
+        radiusVal.textContent = `${fmtNum(state.radius, 2)} m`;
+        resSlider.value = state.resistance;
+        resVal.textContent = `${fmtNum(state.resistance, 1)} Ω`;
+
+        // Movimiento del dipolo (modo induce)
+        document.querySelectorAll('[data-motion]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.motion === state.dipole.motion);
+        });
+        bounceParams.classList.toggle('hidden', state.dipole.motion !== 'bounce');
+        harmonicParams.classList.toggle('hidden', state.dipole.motion !== 'harmonic');
+        manualParams.classList.toggle('hidden', state.dipole.motion !== 'manual');
+
+        speedSlider.value = state.dipole.speed;
+        speedVal.textContent = `${fmtNum(state.dipole.speed, 2)} m/s`;
+        bounceAmpSlider.value = state.dipole.bounceAmp;
+        bounceAmpVal.textContent = `±${fmtNum(state.dipole.bounceAmp, 2)} m`;
+        harmAmpSlider.value = state.dipole.harmAmp;
+        harmAmpVal.textContent = `${fmtNum(state.dipole.harmAmp, 2)} m`;
+        harmFreqSlider.value = state.dipole.harmFreq;
+        harmFreqVal.textContent = `${fmtNum(state.dipole.harmFreq, 2)} Hz`;
+        manualPosSlider.value = state.dipole.x;
+        manualPosVal.textContent = `${fmtNum(state.dipole.x, 2)} m`;
+        muSlider.value = state.dipole.muMag;
+        muVal.textContent = `${state.dipole.muMag} A·m²`;
+        polarityBadge.textContent = state.dipole.polarity > 0 ? 'S ── N (+x)' : 'N ── S (−x)';
+
+        // Controles modo microscópico
+        electronCountSlider.value = state.micro.electronCount;
+        electronCountVal.textContent = state.micro.electronCount === 1
+          ? '1 electrón'
+          : `${state.micro.electronCount} electrones`;
+        microPolarityBadge.textContent = state.dipole.polarity > 0 ? 'Imán fijo: S ── N' : 'Imán fijo: N ── S';
+
+        document.querySelectorAll('[data-micro-motion]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.microMotion === state.micro.motion);
+        });
+        microBounceParams.classList.toggle('hidden', state.micro.motion !== 'bounce');
+        microHarmonicParams.classList.toggle('hidden', state.micro.motion !== 'harmonic');
+        microManualParams.classList.toggle('hidden', state.micro.motion !== 'manual');
+
+        microSpeedSlider.value = state.micro.speed;
+        microSpeedVal.textContent = `${fmtNum(state.micro.speed, 2)} m/s`;
+        microBounceAmpSlider.value = state.micro.bounceAmp;
+        microBounceAmpVal.textContent = `±${fmtNum(state.micro.bounceAmp, 2)} m`;
+        microHarmAmpSlider.value = state.micro.harmAmp;
+        microHarmAmpVal.textContent = `${fmtNum(state.micro.harmAmp, 2)} m`;
+        microHarmFreqSlider.value = state.micro.harmFreq;
+        microHarmFreqVal.textContent = `${fmtNum(state.micro.harmFreq, 2)} Hz`;
+        microManualPosSlider.value = state.micro.coilX;
+        microManualPosVal.textContent = `${fmtNum(state.micro.coilX, 2)} m`;
+        microMuSlider.value = state.dipole.muMag;
+        microMuVal.textContent = `${state.dipole.muMag} A·m²`;
+
+        fixedCurrentSlider.value = state.fixedCurrent;
+        fixedCurrentVal.textContent = `${state.fixedCurrent > 0 ? '+' : ''}${fmtNum(state.fixedCurrent, 1)} A`;
+        fixedPolarityBadge.textContent = Math.abs(state.fixedCurrent) < 0.05
+          ? 'Sin corriente'
+          : (state.fixedCurrent > 0 ? 'Polo N hacia +x' : 'Polo N hacia −x');
+
+        playPauseBtn.textContent = state.paused ? '▶ Reanudar' : '⏸ Pausar';
+        playPauseBtn.classList.toggle('paused', state.paused);
+      }
+
+      /* ======================================================================
+         Presets de experimentos
+         ====================================================================== */
+      function applyPreset(name) {
+        state.history = [];
+        state.simTime = 0;
+        state.paused = false;
+
+        if (name === 'faraday1') {
+          state.opMode = 'induce';
+          state.turns = 1;
+          state.radius = 0.75;
+          state.resistance = 1.0;
+          state.dipole.motion = 'bounce';
+          state.dipole.speed = 1.8;
+          state.dipole.bounceAmp = 2.6;
+          state.dipole.x = -2.0;
+          state.dipole.dir = 1;
+          state.dipole.muMag = 250;
+          state.dipole.polarity = 1;
+        } else if (name === 'faradayMulti') {
+          state.opMode = 'induce';
+          state.turns = 8;
+          state.radius = 0.75;
+          state.resistance = 1.0;
+          state.dipole.motion = 'bounce';
+          state.dipole.speed = 3.2;
+          state.dipole.bounceAmp = 2.8;
+          state.dipole.x = -2.4;
+          state.dipole.dir = 1;
+          state.dipole.muMag = 300;
+          state.dipole.polarity = 1;
+        } else if (name === 'harmonic') {
+          state.opMode = 'induce';
+          state.turns = 6;
+          state.radius = 0.75;
+          state.resistance = 1.0;
+          state.dipole.motion = 'harmonic';
+          state.dipole.harmAmp = 2.4;
+          state.dipole.harmFreq = 0.40;
+          state.dipole.harmPhase = 0;
+          state.dipole.x = 0;
+          state.dipole.muMag = 250;
+          state.dipole.polarity = 1;
+        } else if (name === 'manual') {
+          state.opMode = 'induce';
+          state.turns = 5;
+          state.radius = 0.80;
+          state.resistance = 1.0;
+          state.dipole.motion = 'manual';
+          state.dipole.x = -1.6;
+          state.dipole.v = 0;
+          state.dipole.muMag = 300;
+          state.dipole.polarity = 1;
+        } else if (name === 'micro1') {
+          state.opMode = 'micro';
+          state.radius = 0.75;
+          state.resistance = 1.0;
+          state.dipole.muMag = 250;
+          state.dipole.polarity = 1;
+          state.micro.electronCount = 1;
+          state.micro.motion = 'bounce';
+          state.micro.speed = 1.6;
+          state.micro.bounceAmp = 2.4;
+          state.micro.coilX = -1.6;
+          state.micro.dir = 1;
+          state.micro.electronAngle = Math.PI * 0.5;
+          state.micro.electronOmega = 0;
+        } else if (name === 'microMany') {
+          state.opMode = 'micro';
+          state.radius = 0.75;
+          state.resistance = 1.0;
+          state.dipole.muMag = 300;
+          state.dipole.polarity = 1;
+          state.micro.electronCount = 8;
+          state.micro.motion = 'bounce';
+          state.micro.speed = 2.2;
+          state.micro.bounceAmp = 2.4;
+          state.micro.coilX = -1.8;
+          state.micro.dir = 1;
+          state.micro.electronAngle = Math.PI * 0.5;
+          state.micro.electronOmega = 0;
+        } else if (name === 'fixed1') {
+          state.opMode = 'fixed';
+          state.turns = 1;
+          state.radius = 0.85;
+          state.fixedCurrent = 12.0;
+        } else if (name === 'solenoid') {
+          state.opMode = 'fixed';
+          state.turns = 10;
+          state.radius = 0.75;
+          state.fixedCurrent = 15.0;
+        }
+
+        state.fixedCacheDirty = true;
+        if (state.opMode === 'micro') computeMicroPhysics();
+        else computeInductionPhysics();
+        computeFixedCenterB();
+        syncControlsUI();
+        updateMetricsUI();
+      }
+
+      /* ======================================================================
+         Bucle de simulación física y animación
+         ====================================================================== */
+      let lastTs = performance.now();
+      let manualTargetX = -1.5;
+      let microManualTargetX = -1.4;
+
+      function stepSimulation(dt) {
+        if (state.paused) return;
+        state.simTime += dt;
+
+        if (state.opMode === 'induce') {
+          const d = state.dipole;
+          if (d.motion === 'bounce') {
+            d.v = d.dir * d.speed;
+            d.x += d.v * dt;
+            if (d.x >= d.bounceAmp) {
+              d.x = 2 * d.bounceAmp - d.x;
+              d.dir = -1;
+              d.v = -d.speed;
+            } else if (d.x <= -d.bounceAmp) {
+              d.x = -2 * d.bounceAmp - d.x;
+              d.dir = 1;
+              d.v = d.speed;
+            }
+          } else if (d.motion === 'harmonic') {
+            const omega = 2 * Math.PI * d.harmFreq;
+            d.harmPhase += omega * dt;
+            d.x = d.harmAmp * Math.sin(d.harmPhase);
+            d.v = d.harmAmp * omega * Math.cos(d.harmPhase);
+          } else {
+            // Manual: estimación suave de velocidad hacia manualTargetX
+            const prevX = d.x;
+            d.x += (manualTargetX - d.x) * Math.min(1, dt * 18);
+            const instV = (d.x - prevX) / Math.max(dt, 1e-3);
+            d.v = d.v * 0.65 + instV * 0.35;
+            if (Math.abs(d.v) < 0.005) d.v = 0;
+          }
+
+          computeInductionPhysics();
+
+          // Fase visual de las partículas de corriente (dirección y rapidez proporcional a I_ind)
+          const visualSpeed = Math.tanh(state.live.current / Math.max(0.0004, 0.0006 * state.turns)) * 0.9;
+          state.currentPhase = (state.currentPhase + visualSpeed * dt) % 1;
+
+          // Guardar muestra para osciloscopio (~220 puntos)
+          state.history.push({
+            t: state.simTime,
+            flux: state.live.fluxTotal,
+            current: state.live.current,
+            emf: state.live.emf
+          });
+          if (state.history.length > 220) state.history.shift();
+        } else if (state.opMode === 'micro') {
+          const m = state.micro;
+          if (m.motion === 'bounce') {
+            m.coilV = m.dir * m.speed;
+            m.coilX += m.coilV * dt;
+            if (m.coilX >= m.bounceAmp) {
+              m.coilX = 2 * m.bounceAmp - m.coilX;
+              m.dir = -1;
+              m.coilV = -m.speed;
+            } else if (m.coilX <= -m.bounceAmp) {
+              m.coilX = -2 * m.bounceAmp - m.coilX;
+              m.dir = 1;
+              m.coilV = m.speed;
+            }
+          } else if (m.motion === 'harmonic') {
+            const omega = 2 * Math.PI * m.harmFreq;
+            m.harmPhase += omega * dt;
+            m.coilX = m.harmAmp * Math.sin(m.harmPhase);
+            m.coilV = m.harmAmp * omega * Math.cos(m.harmPhase);
+          } else {
+            const prevX = m.coilX;
+            m.coilX += (microManualTargetX - m.coilX) * Math.min(1, dt * 18);
+            const instV = (m.coilX - prevX) / Math.max(dt, 1e-3);
+            m.coilV = m.coilV * 0.65 + instV * 0.35;
+            if (Math.abs(m.coilV) < 0.005) m.coilV = 0;
+          }
+
+          computeMicroPhysics();
+
+          // Dinámica de deriva de los electrones empujados por la fuerza tangencial F_L y frenados por R_e
+          // Nota: F_L tiene signo opuesto a I_ind (porque q = -e < 0)
+          const targetOmega = -Math.tanh(state.live.current / 0.0005) * 4.8;
+          m.electronOmega += (targetOmega - m.electronOmega) * Math.min(1, dt * 9);
+          m.electronAngle = (m.electronAngle + m.electronOmega * dt) % (Math.PI * 2);
+
+          state.history.push({
+            t: state.simTime,
+            flux: state.live.fluxTotal,
+            current: state.live.current,
+            emf: state.live.emf
+          });
+          if (state.history.length > 220) state.history.shift();
+        } else {
+          // Modo corriente fija: partículas giran según I fija
+          const visualSpeed = (state.fixedCurrent / 20) * 0.85;
+          state.currentPhase = (state.currentPhase + visualSpeed * dt) % 1;
+        }
+      }
+
+      function tick(ts) {
+        const dt = Math.min(0.04, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+
+        stepSimulation(dt);
+        renderScene();
+        updateMetricsUI();
+        if (state.opMode === 'induce' || state.opMode === 'micro') {
+          renderGalvanometer();
+          renderOscilloscope();
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      /* ======================================================================
+         Eventos DOM y controles interactivos
+         ====================================================================== */
+      function resizeCanvas() {
+        const rect = stageEl.getBoundingClientRect();
+        canvasW = Math.max(320, rect.width);
+        canvasH = Math.max(320, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(canvasW * dpr);
+        canvas.height = Math.round(canvasH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeCanvas);
+
+      // Modos de operación (Inducción vs Microscópico Lorentz vs Corriente fija)
+      document.querySelectorAll('[data-opmode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.opMode = btn.dataset.opmode;
+          presetSelect.value = '';
+          state.history = [];
+          state.fixedCacheDirty = true;
+          if (state.opMode === 'micro') {
+            microManualTargetX = state.micro.coilX;
+            computeMicroPhysics();
+          } else {
+            computeInductionPhysics();
+          }
+          computeFixedCenterB();
+          syncControlsUI();
+          updateMetricsUI();
+        });
+      });
+
+      // Play / Pausa
+      playPauseBtn.addEventListener('click', () => {
+        state.paused = !state.paused;
+        syncControlsUI();
+      });
+
+      // Selector de ejemplos
+      presetSelect.addEventListener('change', () => {
+        if (presetSelect.value) applyPreset(presetSelect.value);
+      });
+
+      // Vueltas N
+      function setTurns(n) {
+        state.turns = Math.max(1, Math.min(20, Math.round(n)));
+        presetSelect.value = '';
+        state.fixedCacheDirty = true;
+        computeInductionPhysics();
+        computeFixedCenterB();
+        syncControlsUI();
+      }
+      turnsSlider.addEventListener('input', () => setTurns(Number(turnsSlider.value)));
+      document.getElementById('turnsDecBtn').addEventListener('click', () => setTurns(state.turns - 1));
+      document.getElementById('turnsIncBtn').addEventListener('click', () => setTurns(state.turns + 1));
+
+      // Radio y resistencia
+      radiusSlider.addEventListener('input', () => {
+        state.radius = Number(radiusSlider.value);
+        state.fixedCacheDirty = true;
+        syncControlsUI();
+      });
+      resSlider.addEventListener('input', () => {
+        state.resistance = Number(resSlider.value);
+        syncControlsUI();
+      });
+
+      // Tipo de movimiento del dipolo (modo induce)
+      document.querySelectorAll('[data-motion]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.dipole.motion = btn.dataset.motion;
+          if (state.dipole.motion === 'manual') {
+            manualTargetX = state.dipole.x;
+            state.dipole.v = 0;
+          } else if (state.dipole.motion === 'harmonic') {
+            const clamped = Math.max(-1, Math.min(1, state.dipole.x / Math.max(0.1, state.dipole.harmAmp)));
+            state.dipole.harmPhase = Math.asin(clamped);
+          }
+          syncControlsUI();
+        });
+      });
+
+      speedSlider.addEventListener('input', () => {
+        state.dipole.speed = Number(speedSlider.value);
+        syncControlsUI();
+      });
+      bounceAmpSlider.addEventListener('input', () => {
+        state.dipole.bounceAmp = Number(bounceAmpSlider.value);
+        syncControlsUI();
+      });
+      harmAmpSlider.addEventListener('input', () => {
+        state.dipole.harmAmp = Number(harmAmpSlider.value);
+        syncControlsUI();
+      });
+      harmFreqSlider.addEventListener('input', () => {
+        state.dipole.harmFreq = Number(harmFreqSlider.value);
+        syncControlsUI();
+      });
+      manualPosSlider.addEventListener('input', () => {
+        manualTargetX = Number(manualPosSlider.value);
+        manualPosVal.textContent = `${fmtNum(manualTargetX, 2)} m`;
+      });
+      muSlider.addEventListener('input', () => {
+        state.dipole.muMag = Number(muSlider.value);
+        syncControlsUI();
+      });
+
+      document.getElementById('invertMagnetBtn').addEventListener('click', () => {
+        state.dipole.polarity *= -1;
+        syncControlsUI();
+      });
+      document.getElementById('resetDipoleBtn').addEventListener('click', () => {
+        state.dipole.x = state.dipole.motion === 'harmonic' ? 0 : -state.dipole.bounceAmp * 0.8;
+        state.dipole.dir = 1;
+        state.dipole.harmPhase = 0;
+        manualTargetX = state.dipole.x;
+        state.history = [];
+        syncControlsUI();
+      });
+
+      // Controles del modo microscópico (Espira móvil + Electrones)
+      function setElectronCount(c) {
+        state.micro.electronCount = Math.max(1, Math.min(16, Math.round(c)));
+        presetSelect.value = '';
+        syncControlsUI();
+      }
+      electronCountSlider.addEventListener('input', () => setElectronCount(Number(electronCountSlider.value)));
+      document.getElementById('elecDecBtn').addEventListener('click', () => setElectronCount(state.micro.electronCount - 1));
+      document.getElementById('elecIncBtn').addEventListener('click', () => setElectronCount(state.micro.electronCount + 1));
+
+      document.querySelectorAll('[data-micro-motion]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.micro.motion = btn.dataset.microMotion;
+          if (state.micro.motion === 'manual') {
+            microManualTargetX = state.micro.coilX;
+            state.micro.coilV = 0;
+          } else if (state.micro.motion === 'harmonic') {
+            const clamped = Math.max(-1, Math.min(1, state.micro.coilX / Math.max(0.1, state.micro.harmAmp)));
+            state.micro.harmPhase = Math.asin(clamped);
+          }
+          syncControlsUI();
+        });
+      });
+
+      microSpeedSlider.addEventListener('input', () => {
+        state.micro.speed = Number(microSpeedSlider.value);
+        syncControlsUI();
+      });
+      microBounceAmpSlider.addEventListener('input', () => {
+        state.micro.bounceAmp = Number(microBounceAmpSlider.value);
+        syncControlsUI();
+      });
+      microHarmAmpSlider.addEventListener('input', () => {
+        state.micro.harmAmp = Number(microHarmAmpSlider.value);
+        syncControlsUI();
+      });
+      microHarmFreqSlider.addEventListener('input', () => {
+        state.micro.harmFreq = Number(microHarmFreqSlider.value);
+        syncControlsUI();
+      });
+      microManualPosSlider.addEventListener('input', () => {
+        microManualTargetX = Number(microManualPosSlider.value);
+        microManualPosVal.textContent = `${fmtNum(microManualTargetX, 2)} m`;
+      });
+      microMuSlider.addEventListener('input', () => {
+        state.dipole.muMag = Number(microMuSlider.value);
+        syncControlsUI();
+      });
+      document.getElementById('microInvertBtn').addEventListener('click', () => {
+        state.dipole.polarity *= -1;
+        syncControlsUI();
+      });
+      document.getElementById('microResetBtn').addEventListener('click', () => {
+        state.micro.coilX = state.micro.motion === 'harmonic' ? 0 : -state.micro.bounceAmp * 0.7;
+        state.micro.dir = 1;
+        state.micro.harmPhase = 0;
+        state.micro.electronAngle = Math.PI * 0.5;
+        state.micro.electronOmega = 0;
+        microManualTargetX = state.micro.coilX;
+        state.history = [];
+        syncControlsUI();
+      });
+
+      // Corriente fija
+      fixedCurrentSlider.addEventListener('input', () => {
+        state.fixedCurrent = Number(fixedCurrentSlider.value);
+        state.fixedCacheDirty = true;
+        syncControlsUI();
+      });
+      document.getElementById('invertCurrentBtn').addEventListener('click', () => {
+        state.fixedCurrent = -state.fixedCurrent;
+        state.fixedCacheDirty = true;
+        syncControlsUI();
+      });
+      document.getElementById('zeroCurrentBtn').addEventListener('click', () => {
+        state.fixedCurrent = 0;
+        state.fixedCacheDirty = true;
+        syncControlsUI();
+      });
+
+      // Capas visuales
+      document.querySelectorAll('.chip-toggle[data-layer]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.layer;
+          state.layers[key] = !state.layers[key];
+          btn.classList.toggle('active', state.layers[key]);
+        });
+      });
+
+      // Cámara 3D
+      const viewIsoBtn = document.getElementById('viewIsoBtn');
+      const viewFrontBtn = document.getElementById('viewFrontBtn');
+      const viewTopBtn = document.getElementById('viewTopBtn');
+
+      function setCamButtons(activeBtn) {
+        [viewIsoBtn, viewFrontBtn, viewTopBtn].forEach(b => b.classList.toggle('active', b === activeBtn));
+      }
+
+      viewIsoBtn.addEventListener('click', () => {
+        state.camera.yaw = ISO_YAW;
+        state.camera.pitch = ISO_PITCH;
+        setCamButtons(viewIsoBtn);
+      });
+      viewFrontBtn.addEventListener('click', () => {
+        state.camera.yaw = 0;
+        state.camera.pitch = 0.04;
+        setCamButtons(viewFrontBtn);
+      });
+      viewTopBtn.addEventListener('click', () => {
+        state.camera.yaw = 0;
+        state.camera.pitch = Math.PI * 0.49;
+        setCamButtons(viewTopBtn);
+      });
+      document.getElementById('orbitLeftBtn').addEventListener('click', () => {
+        state.camera.yaw -= 0.25;
+        setCamButtons(null);
+      });
+      document.getElementById('orbitRightBtn').addEventListener('click', () => {
+        state.camera.yaw += 0.25;
+        setCamButtons(null);
+      });
+      document.getElementById('zoomInBtn').addEventListener('click', () => {
+        state.camera.scale = Math.min(220, state.camera.scale * 1.16);
+      });
+      document.getElementById('zoomOutBtn').addEventListener('click', () => {
+        state.camera.scale = Math.max(46, state.camera.scale / 1.16);
+      });
+      document.getElementById('resetViewBtn').addEventListener('click', () => {
+        state.camera.yaw = ISO_YAW;
+        state.camera.pitch = ISO_PITCH;
+        state.camera.scale = 98;
+        state.camera.panX = 0;
+        state.camera.panY = 14;
+        setCamButtons(viewIsoBtn);
+      });
+
+      // Interacción con ratón / puntero en el canvas 3D
+      canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+      canvas.addEventListener('pointerdown', e => {
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        canvas.setPointerCapture(e.pointerId);
+
+        // En modo inducción: arrastrar el imán directamente
+        if (e.button === 0 && !e.shiftKey && state.opMode === 'induce') {
+          const pMag = project3D(state.dipole.x, 0, 0);
+          if (Math.hypot(sx - pMag.sx, sy - pMag.sy) < 42) {
+            state.dipole.motion = 'manual';
+            manualTargetX = state.dipole.x;
+            syncControlsUI();
+            state.dragging = { type: 'magnet', pointerId: e.pointerId };
+            return;
+          }
+        }
+
+        // En modo microscópico: arrastrar la espira móvil directamente (clic cerca del anillo o de su centro)
+        if (e.button === 0 && !e.shiftKey && state.opMode === 'micro') {
+          const pCoil = project3D(state.micro.coilX, 0, 0);
+          const hitRad = state.radius * state.camera.scale + 26;
+          if (Math.hypot(sx - pCoil.sx, sy - pCoil.sy) < hitRad) {
+            state.micro.motion = 'manual';
+            microManualTargetX = state.micro.coilX;
+            syncControlsUI();
+            state.dragging = { type: 'coil', pointerId: e.pointerId };
+            return;
+          }
+        }
+
+        if (e.button === 2 || e.shiftKey) {
+          state.dragging = {
+            type: 'orbit',
+            startX: sx,
+            startY: sy,
+            startYaw: state.camera.yaw,
+            startPitch: state.camera.pitch
+          };
+        } else {
+          state.dragging = {
+            type: 'pan',
+            startX: sx,
+            startY: sy,
+            startPanX: state.camera.panX,
+            startPanY: state.camera.panY
+          };
+        }
+      });
+
+      canvas.addEventListener('pointermove', e => {
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+
+        if (state.dragging) {
+          if (state.dragging.type === 'magnet') {
+            manualTargetX = screenToXAxis(sx, sy);
+            manualPosSlider.value = manualTargetX;
+            manualPosVal.textContent = `${fmtNum(manualTargetX, 2)} m`;
+            return;
+          }
+          if (state.dragging.type === 'coil') {
+            microManualTargetX = Math.max(-3.2, Math.min(3.2, screenToXAxis(sx, sy)));
+            microManualPosSlider.value = microManualTargetX;
+            microManualPosVal.textContent = `${fmtNum(microManualTargetX, 2)} m`;
+            return;
+          }
+          if (state.dragging.type === 'orbit') {
+            state.camera.yaw = state.dragging.startYaw + (sx - state.dragging.startX) * 0.008;
+            state.camera.pitch = Math.max(0.04, Math.min(Math.PI * 0.49, state.dragging.startPitch + (sy - state.dragging.startY) * 0.008));
+            setCamButtons(null);
+            return;
+          }
+          if (state.dragging.type === 'pan') {
+            state.camera.panX = state.dragging.startPanX + (sx - state.dragging.startX);
+            state.camera.panY = state.dragging.startPanY + (sy - state.dragging.startY);
+            return;
+          }
+        }
+
+        // Lectura en vivo bajo cursor
+        const wPos = screenToPlaneZ(sx, sy, 0);
+        state.cursorWorld = wPos;
+        const b = computeActiveBAt(wPos.x, wPos.y, 0);
+        cursorReadoutEl.innerHTML = `x = <strong>${fmtNum(wPos.x, 2)} m</strong>, y = <strong>${fmtNum(wPos.y, 2)} m</strong> · |B| = <strong>${formatSI(b.Bmag, 'T', 2)}</strong>`;
+      });
+
+      canvas.addEventListener('pointerup', () => {
+        state.dragging = null;
+      });
+      canvas.addEventListener('pointerleave', () => {
+        state.dragging = null;
+      });
+
+      canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
+        state.camera.scale = Math.max(46, Math.min(220, state.camera.scale * factor));
+      }, { passive: false });
+
+      // Atajos de teclado
+      window.addEventListener('keydown', e => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          state.paused = !state.paused;
+          syncControlsUI();
+        } else if (e.key === '+' || e.key === '=') {
+          setTurns(state.turns + 1);
+        } else if (e.key === '-') {
+          setTurns(state.turns - 1);
+        }
+      });
+
+      /* ======================================================================
+         Arranque inicial
+         ====================================================================== */
+      resizeCanvas();
+      applyPreset('faraday1');
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

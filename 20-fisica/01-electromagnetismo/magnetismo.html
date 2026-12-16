@@ -1,0 +1,3427 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Magnetismo 3D Isométrico — Corrientes, Campo B y Dipolo</title>
+  <style>
+    :root {
+      --bg-app: #090e1a;
+      --bg-panel: #101829;
+      --bg-card: #162036;
+      --bg-card-hover: #1c2944;
+      --bg-input: #0c1322;
+      --border: #24324d;
+      --border-strong: #364b73;
+      --text: #e6eefc;
+      --text-muted: #8ea1c2;
+      --text-dim: #5e7296;
+      --wire-up: #f59e0b;
+      --wire-up-soft: rgba(245, 158, 11, 0.16);
+      --wire-down: #38bdf8;
+      --wire-down-soft: rgba(56, 189, 248, 0.16);
+      --dipole: #f43f5e;
+      --dipole-soft: rgba(244, 63, 94, 0.16);
+      --field: #22d3ee;
+      --resultant: #34d399;
+      --torque: #c084fc;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --danger: #ef4444;
+      --radius: 10px;
+      --radius-sm: 7px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg-app);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.4;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Flecha vectorial portable sin U+20D7 */
+    .vec {
+      position: relative;
+      display: inline-block;
+      font-style: italic;
+      font-weight: 700;
+      padding-top: 2px;
+      line-height: 1;
+    }
+    .vec::before {
+      content: '→';
+      position: absolute;
+      top: -0.58em;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.68em;
+      font-style: normal;
+      font-weight: 700;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    /* Barra superior */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 14px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .home-link:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--field);
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(56, 189, 248, 0.25));
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--wire-up);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .brand p {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .mode-bar {
+      display: flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-card);
+      color: var(--text);
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(99, 102, 241, 0.35);
+    }
+
+    .btn-subtle {
+      background: var(--bg-card);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-subtle:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.24);
+      color: #ffffff;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .dot-up { background: var(--wire-up); box-shadow: 0 0 6px var(--wire-up); }
+    .dot-down { background: var(--wire-down); box-shadow: 0 0 6px var(--wire-down); }
+    .dot-dipole { background: var(--dipole); box-shadow: 0 0 6px var(--dipole); }
+    .dot-charge-pos { background: #ec4899; box-shadow: 0 0 6px #ec4899; }
+    .dot-charge-neg { background: #60a5fa; box-shadow: 0 0 6px #60a5fa; }
+    .dot-vel { background: #facc15; box-shadow: 0 0 6px #facc15; }
+
+    .preset-select {
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .preset-select option {
+      background: var(--bg-panel);
+      color: var(--text);
+    }
+
+    /* Workspace principal */
+    .workspace {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+    }
+
+    .stage {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      background:
+        radial-gradient(circle at 48% 46%, rgba(28, 45, 78, 0.42) 0%, #090e1a 72%);
+      overflow: hidden;
+    }
+
+    #simCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Overlays flotantes del escenario */
+    .overlay-top-left {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      z-index: 10;
+      max-width: calc(100% - 260px);
+    }
+
+    .chip-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 24, 41, 0.84);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.14s ease;
+    }
+
+    .chip-toggle:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .chip-toggle .indicator {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      transition: background 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .chip-toggle.active {
+      border-color: rgba(34, 211, 238, 0.55);
+      background: rgba(22, 32, 54, 0.92);
+      color: var(--text);
+    }
+
+    .chip-toggle.active .indicator {
+      background: var(--field);
+      box-shadow: 0 0 7px var(--field);
+    }
+
+    .chip-toggle[data-layer="fieldComponents"].active {
+      border-color: rgba(52, 211, 153, 0.65);
+    }
+    .chip-toggle[data-layer="fieldComponents"].active .indicator {
+      background: var(--resultant);
+      box-shadow: 0 0 7px var(--resultant);
+    }
+
+    .overlay-top-right {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      z-index: 10;
+    }
+
+    .cam-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 9px;
+      background: rgba(16, 24, 41, 0.86);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+
+    .cam-btn {
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .cam-btn:hover {
+      background: var(--bg-card-hover);
+      color: var(--text);
+    }
+
+    .cam-btn.active {
+      background: rgba(56, 189, 248, 0.20);
+      color: #bae6fd;
+    }
+
+    .overlay-bottom-left {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 10;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      background: rgba(16, 24, 41, 0.84);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .overlay-bottom-right {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      z-index: 10;
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      background: rgba(16, 24, 41, 0.88);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .overlay-bottom-right strong {
+      color: var(--text);
+    }
+
+    .orbit-hint {
+      position: absolute;
+      top: 52px;
+      right: 12px;
+      z-index: 9;
+      font-size: 10.5px;
+      color: var(--text-dim);
+      pointer-events: none;
+      text-align: right;
+    }
+
+    /* Barra lateral derecha */
+    .sidebar {
+      width: 396px;
+      flex-shrink: 0;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 14px;
+      gap: 12px;
+    }
+
+    .sidebar::-webkit-scrollbar { width: 6px; }
+    .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .defaults-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .defaults-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-group label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .num-input, .select-input {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      outline: none;
+    }
+
+    .select-input {
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .num-input:focus, .select-input:focus {
+      border-color: var(--accent);
+    }
+
+    .slider-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .slider-header strong {
+      font-family: var(--font-mono);
+      color: var(--text);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .coords-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .inspector-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .inspector-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .metric-box {
+      padding: 9px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .metric-box.accent-field { border-left: 3px solid var(--field); }
+    .metric-box.accent-torque { border-left: 3px solid var(--torque); }
+    .metric-box.accent-force { border-left: 3px solid var(--resultant); }
+
+    .metric-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+    }
+
+    .metric-main {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .metric-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .seg-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+    }
+
+    .seg-opt {
+      padding: 5px 8px;
+      border-radius: 5px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .seg-opt.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .list-row:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border);
+    }
+
+    .list-row.selected {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.14);
+    }
+
+    .list-row-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .list-row-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .list-row-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .mini-del {
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 13px;
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+
+    .mini-del:hover {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+    }
+
+    .breakdown-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .breakdown-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .breakdown-table th {
+      text-align: left;
+      color: var(--text-dim);
+      padding: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .breakdown-table td {
+      padding: 4px;
+      border-bottom: 1px solid rgba(36, 50, 77, 0.55);
+      color: var(--text-muted);
+    }
+
+    .empty-msg {
+      font-size: 12px;
+      color: var(--text-dim);
+      text-align: center;
+      padding: 8px 4px;
+    }
+
+    .singularity-warn {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.42);
+      color: #fecaca;
+      font-size: 12px;
+    }
+
+    .rule-note {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      line-height: 1.45;
+    }
+
+    @media (max-width: 960px) {
+      html, body { overflow: auto; }
+      .app { height: auto; min-height: 100vh; }
+      .workspace { flex-direction: column; }
+      .stage { height: 560px; flex: none; }
+      .sidebar { width: 100%; border-left: none; border-top: 1px solid var(--border); }
+      .orbit-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Barra superior -->
+    <header class="topbar">
+      <div class="brand">
+        <a class="home-link" href="../../index.html" title="Volver a la portada principal">← Inicio</a>
+        <a class="home-link" href="electroestatica.html" title="Ir al simulador de Electrostática">Electrostática</a>
+        <a class="home-link" href="induccion.html" title="Ir al simulador de Inducción Electromagnética 3D">Inducción 3D</a>
+        <a class="home-link" href="../02-ondas/ondas.html" title="Ir al simulador de Movimiento Ondulatorio 2D">Ondas 2D</a>
+        <div class="brand-icon"><span class="vec">B</span></div>
+        <div>
+          <h1>Simulador de Magnetismo 3D (Isométrico)</h1>
+          <p>Corrientes (I) · Campo (<span class="vec">B</span>) · Brújula (<span class="vec">μ</span>) y Fuerza de Lorentz (<span class="vec">F</span> = q·<span class="vec">v</span>×<span class="vec">B</span>)</p>
+        </div>
+      </div>
+
+      <div class="mode-bar" role="toolbar" aria-label="Herramientas">
+        <button class="btn mode-btn active" data-mode="select" title="Seleccionar y arrastrar en el plano XY (Esc)">
+          ↖ Mover
+        </button>
+        <button class="btn mode-btn" data-mode="add-wire-up" title="Colocar cable con corriente positiva I↑ (+)">
+          <span class="dot dot-up"></span> Cable I ↑
+        </button>
+        <button class="btn mode-btn" data-mode="add-wire-down" title="Colocar cable con corriente negativa I↓ (-)">
+          <span class="dot dot-down"></span> Cable I ↓
+        </button>
+        <button class="btn mode-btn" data-mode="add-dipole" title="Colocar brújula / dipolo magnético de prueba (D)">
+          <span class="dot dot-dipole"></span> Brújula
+        </button>
+        <button class="btn mode-btn" data-mode="add-charge" title="Colocar carga eléctrica móvil q con velocidad v en el plano XY (Q)">
+          <span class="dot dot-charge-pos"></span> Carga q (v)
+        </button>
+        <button class="btn mode-btn" data-mode="delete" title="Eliminar cable, brújula o carga">
+          ✕ Borrar
+        </button>
+      </div>
+
+      <div class="toolbar-group">
+        <select id="presetSelect" class="preset-select" title="Cargar configuración de ejemplo">
+          <option value="">Ejemplos...</option>
+          <option value="inicio">Inicial (Cable + Carga + Brújula)</option>
+          <option value="oersted">Un cable + Brújulas (Oersted)</option>
+          <option value="lorentz">Fuerza de Lorentz (Cable + Cargas 3D)</option>
+          <option value="parallel">Dos cables igual sentido (I↑ / I↑)</option>
+          <option value="antiparallel">Dos cables sentido opuesto (I↑ / I↓)</option>
+          <option value="horizontal">Cable horizontal (eje X) + Brújulas</option>
+          <option value="quad">Cuatro cables alternos (Cuadrupolo)</option>
+        </select>
+        <button id="clearBtn" class="btn btn-danger" title="Eliminar todos los cables y brújulas">
+          Limpiar
+        </button>
+      </div>
+    </header>
+
+    <!-- Área de trabajo -->
+    <main class="workspace">
+      <!-- Escenario 3D Isométrico -->
+      <section class="stage" id="stage">
+        <canvas id="simCanvas"></canvas>
+
+        <!-- Capas visuales -->
+        <div class="overlay-top-left">
+          <button class="chip-toggle" data-layer="fieldComponents" title="Mostrar el campo Bi de cada cable y su suma vectorial ΣB en las brújulas (tecla B)">
+            <span class="indicator"></span> Campos por cable + Suma
+          </button>
+          <button class="chip-toggle active" data-layer="fieldLines" title="Líneas cerradas de campo magnético en 3D">
+            <span class="indicator"></span> Líneas de campo 3D
+          </button>
+          <button class="chip-toggle active" data-layer="vectorGrid" title="Rejilla de vectores B sobre el plano XY">
+            <span class="indicator"></span> Campo vectorial
+          </button>
+          <button class="chip-toggle active" data-layer="heatmap" title="Mapa de intensidad |B| sobre el plano XY">
+            <span class="indicator"></span> Mapa |B|
+          </button>
+          <button class="chip-toggle active" data-layer="labels" title="Etiquetas de cables y brújulas">
+            <span class="indicator"></span> Etiquetas
+          </button>
+          <button class="chip-toggle" data-layer="snap" title="Ajustar posiciones a 0,25 m">
+            <span class="indicator"></span> Rejilla 0,25 m
+          </button>
+        </div>
+
+        <!-- Controles de cámara isométrica y zoom -->
+        <div class="overlay-top-right">
+          <div class="cam-group" role="group" aria-label="Vista isométrica">
+            <button class="cam-btn active" id="viewIsoBtn" title="Proyección isométrica estándar (45°, 35,3°)">Iso 3D</button>
+            <button class="cam-btn" id="viewTopBtn" title="Vista superior del plano XY">Planta</button>
+            <button class="cam-btn" id="orbitLeftBtn" title="Girar escena a la izquierda">⟲</button>
+            <button class="cam-btn" id="orbitRightBtn" title="Girar escena a la derecha">⟳</button>
+            <button class="cam-btn" id="zoomInBtn" title="Acercar">+</button>
+            <button class="cam-btn" id="zoomOutBtn" title="Alejar">−</button>
+            <button class="cam-btn" id="resetViewBtn" title="Centrar vista isométrica">⌖</button>
+          </div>
+        </div>
+        <div class="orbit-hint">Arrastra fondo para mover · Shift+arrastrar o clic derecho para orbitar 3D</div>
+
+        <!-- Leyenda -->
+        <div class="overlay-bottom-left" id="canvasLegend">
+          <span class="legend-item"><span class="dot dot-up"></span> Cable I ↑</span>
+          <span class="legend-item"><span class="dot dot-down"></span> Cable I ↓</span>
+          <span class="legend-item"><span class="dot dot-dipole"></span> Polo N brújula</span>
+          <span class="legend-item"><span class="dot dot-vel"></span> Velocidad v</span>
+          <span class="legend-item"><span class="dot" style="background: var(--field)"></span> Campo B</span>
+          <span class="legend-item"><span class="dot" style="background: var(--resultant)"></span> Fuerza F</span>
+        </div>
+
+        <!-- Lectura bajo cursor -->
+        <div class="overlay-bottom-right" id="cursorReadout">
+          Plano z = 0 m · Mueve el puntero sobre la rejilla
+        </div>
+      </section>
+
+      <!-- Inspector lateral -->
+      <aside class="sidebar">
+        <!-- Valores por defecto al insertar -->
+        <div class="panel-card">
+          <div class="panel-title">Valores al insertar</div>
+          <div class="defaults-grid">
+            <div class="field-group">
+              <label for="defCurrent">|I| cable (A)</label>
+              <input id="defCurrent" class="num-input" type="number" min="1" max="50" step="1" value="15" />
+            </div>
+            <div class="field-group">
+              <label for="defAxis">Eje del cable</label>
+              <select id="defAxis" class="select-input">
+                <option value="z" selected>Eje Z (vert.)</option>
+                <option value="x">Eje X (horiz.)</option>
+                <option value="y">Eje Y (horiz.)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="defMu">|μ| brújula</label>
+              <input id="defMu" class="num-input" type="number" min="0.05" max="10" step="0.05" value="0.50" />
+            </div>
+          </div>
+          <div class="defaults-grid-4">
+            <div class="field-group">
+              <label for="defChargeQ">q (µC)</label>
+              <input id="defChargeQ" class="num-input" type="number" min="-50" max="50" step="0.5" value="2.0" />
+            </div>
+            <div class="field-group">
+              <label for="defChargeVx">v<sub>x</sub> (m/s)</label>
+              <input id="defChargeVx" class="num-input" type="number" step="0.5" value="1" />
+            </div>
+            <div class="field-group">
+              <label for="defChargeVy">v<sub>y</sub> (m/s)</label>
+              <input id="defChargeVy" class="num-input" type="number" step="0.5" value="0" />
+            </div>
+            <div class="field-group">
+              <label for="defChargeVz">v<sub>z</sub> (m/s)</label>
+              <input id="defChargeVz" class="num-input" type="number" step="0.5" value="0" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Inspector contextual del elemento seleccionado -->
+        <div class="panel-card" id="inspectorCard">
+          <div class="panel-title">Inspector físico (SI)</div>
+          <div id="inspectorContent">
+            <div class="empty-msg">Haz clic en un cable, brújula o carga móvil para editarlo y ver sus magnitudes.</div>
+          </div>
+        </div>
+
+        <!-- Lista de cargas móviles (Fuerza de Lorentz) -->
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Cargas móviles (Fuerza de Lorentz)</span>
+            <span id="chargeCount">0</span>
+          </div>
+          <div class="item-list" id="chargeList"></div>
+        </div>
+
+        <!-- Lista de brújulas / dipolos -->
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Brújulas / Dipolos de prueba</span>
+            <span id="dipoleCount">0</span>
+          </div>
+          <div class="item-list" id="dipoleList"></div>
+        </div>
+
+        <!-- Lista de cables con corriente -->
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Cables con corriente (fuentes)</span>
+            <span id="wireCount">0</span>
+          </div>
+          <div class="item-list" id="wireList"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ======================================================================
+         Constantes físicas (Sistema Internacional)
+         ====================================================================== */
+      const MU0 = 4 * Math.PI * 1e-7; // T·m/A
+      const MU0_OVER_2PI = 2e-7;      // μ₀ / (2π) = 2×10⁻⁷ T·m/A
+      const MICRO = 1e-6;             // 1 µC = 10⁻⁶ C
+      const SINGULARITY_RADIUS = 0.08; // m
+      const ISO_YAW = Math.PI / 4;             // 45°
+      const ISO_PITCH = Math.atan(1 / Math.SQRT2); // 35.264° (isométrica pura)
+
+      /* ======================================================================
+         Estado global único
+         ====================================================================== */
+      const state = {
+        mode: 'select', // 'select' | 'add-wire-up' | 'add-wire-down' | 'add-dipole' | 'add-charge' | 'delete'
+        wires: [],      // { id, label, x, y, z, current, axis: 'z'|'x'|'y' }
+        dipoles: [],    // { id, label, x, y, z, mu, manual, manualAzimuth, dir: [dx,dy,dz], omega: [wx,wy,wz] }
+        charges: [],    // { id, label, x, y, z: 0, qMicro, vx, vy, vz }
+        selected: null, // { type: 'wire'|'dipole'|'charge', id }
+        hovered: null,
+        nextWireId: 1,
+        nextDipoleId: 1,
+        nextChargeId: 1,
+        layers: {
+          fieldComponents: false,
+          fieldLines: true,
+          vectorGrid: true,
+          heatmap: true,
+          labels: true,
+          snap: false
+        },
+        camera: {
+          yaw: ISO_YAW,
+          pitch: ISO_PITCH,
+          scale: 92, // px por metro
+          panX: 0,
+          panY: 16
+        },
+        cursorWorld: null,
+        dragging: null,
+        breakdownOpen: false,
+        cacheDirty: true,
+        animTime: 0
+      };
+
+      // Cachés de cálculo pesado
+      let cachedHeatmap = null;
+      let cachedFieldLines = [];
+
+      // Referencias DOM
+      const canvas = document.getElementById('simCanvas');
+      const ctx = canvas.getContext('2d');
+      const stageEl = document.getElementById('stage');
+      const inspectorContent = document.getElementById('inspectorContent');
+      const dipoleListEl = document.getElementById('dipoleList');
+      const wireListEl = document.getElementById('wireList');
+      const chargeListEl = document.getElementById('chargeList');
+      const dipoleCountEl = document.getElementById('dipoleCount');
+      const wireCountEl = document.getElementById('wireCount');
+      const chargeCountEl = document.getElementById('chargeCount');
+      const cursorReadoutEl = document.getElementById('cursorReadout');
+      const presetSelect = document.getElementById('presetSelect');
+      const defCurrentEl = document.getElementById('defCurrent');
+      const defAxisEl = document.getElementById('defAxis');
+      const defMuEl = document.getElementById('defMu');
+      const defChargeQEl = document.getElementById('defChargeQ');
+      const defChargeVxEl = document.getElementById('defChargeVx');
+      const defChargeVyEl = document.getElementById('defChargeVy');
+      const defChargeVzEl = document.getElementById('defChargeVz');
+
+      let canvasW = 800;
+      let canvasH = 600;
+      let dpr = 1;
+
+      /* ======================================================================
+         Utilidades matemáticas 3D y formato SI
+         ====================================================================== */
+      function vAdd(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+      function vSub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+      function vScale(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
+      function vDot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+      function vCross(a, b) {
+        return [
+          a[1] * b[2] - a[2] * b[1],
+          a[2] * b[0] - a[0] * b[2],
+          a[0] * b[1] - a[1] * b[0]
+        ];
+      }
+      function vLen(a) { return Math.hypot(a[0], a[1], a[2]); }
+      function vNorm(a) {
+        const l = vLen(a);
+        return l > 1e-12 ? [a[0] / l, a[1] / l, a[2] / l] : [1, 0, 0];
+      }
+
+      function axisUnit(axis) {
+        if (axis === 'x') return [1, 0, 0];
+        if (axis === 'y') return [0, 1, 0];
+        return [0, 0, 1];
+      }
+
+      function formatSI(val, unit, decimals = 2) {
+        if (!Number.isFinite(val)) return `— ${unit}`;
+        const abs = Math.abs(val);
+        if (abs === 0) return `0 ${unit}`;
+        const prefixes = [
+          { exp: 0, sym: '' },
+          { exp: -3, sym: 'm' },
+          { exp: -6, sym: 'µ' },
+          { exp: -9, sym: 'n' },
+          { exp: -12, sym: 'p' },
+          { exp: -15, sym: 'f' }
+        ];
+        for (const p of prefixes) {
+          const factor = Math.pow(10, p.exp);
+          if (abs >= factor || p.exp === -15) {
+            return `${(val / factor).toFixed(decimals).replace('.', ',')} ${p.sym}${unit}`;
+          }
+        }
+        return `${val.toExponential(2)} ${unit}`;
+      }
+
+      function formatSci(val, unit) {
+        if (!Number.isFinite(val) || val === 0) return `0 ${unit}`;
+        return `${val.toExponential(2).replace('.', ',')} ${unit}`;
+      }
+
+      function fmtCoord(v) {
+        return Number(v).toFixed(2).replace('.', ',');
+      }
+
+      function snapVal(v) {
+        return state.layers.snap ? Math.round(v * 4) / 4 : Math.round(v * 100) / 100;
+      }
+
+      /* ======================================================================
+         Proyección 3D Isométrica / Ortográfica Exacta e Inversa en plano z
+         ====================================================================== */
+      function project3D(x, y, z) {
+        const ca = Math.cos(state.camera.yaw);
+        const sa = Math.sin(state.camera.yaw);
+        const cb = Math.cos(state.camera.pitch);
+        const sb = Math.sin(state.camera.pitch);
+
+        // Coordenadas de vista
+        const u = x * ca - y * sa;
+        const t = x * sa + y * ca;
+        const v = -t * sb + z * cb;
+        const depth = t * cb + z * sb; // mayor depth = más cerca del observador
+
+        return {
+          sx: canvasW * 0.5 + state.camera.panX + u * state.camera.scale,
+          sy: canvasH * 0.5 + state.camera.panY - v * state.camera.scale,
+          depth
+        };
+      }
+
+      function screenToPlaneZ(sx, sy, targetZ = 0) {
+        const ca = Math.cos(state.camera.yaw);
+        const sa = Math.sin(state.camera.yaw);
+        const cb = Math.cos(state.camera.pitch);
+        const sb = Math.sin(state.camera.pitch);
+
+        const u = (sx - canvasW * 0.5 - state.camera.panX) / state.camera.scale;
+        const v = -(sy - canvasH * 0.5 - state.camera.panY) / state.camera.scale;
+
+        const safeSb = Math.abs(sb) < 0.08 ? 0.08 : sb;
+        const t = (targetZ * cb - v) / safeSb;
+
+        return {
+          x: u * ca + t * sa,
+          y: -u * sa + t * ca,
+          z: targetZ
+        };
+      }
+
+      /* ======================================================================
+         Motor Físico Magnetostático (Ley de Biot-Savart / Ampère en SI)
+         ====================================================================== */
+      function computeWireBAt(wire, px, py, pz, softened = false) {
+        const u = axisUnit(wire.axis);
+        const rel = [px - wire.x, py - wire.y, pz - wire.z];
+        const proj = vDot(rel, u);
+        // Vector perpendicular d desde el cable al punto
+        const d = [
+          rel[0] - proj * u[0],
+          rel[1] - proj * u[1],
+          rel[2] - proj * u[2]
+        ];
+        const r2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+        const r = Math.sqrt(r2);
+
+        if (!softened && r < SINGULARITY_RADIUS) {
+          return { Bx: 0, By: 0, Bz: 0, Bmag: 0, r, singular: true };
+        }
+
+        const effR2 = softened ? r2 + 0.045 : r2;
+        const factor = (MU0_OVER_2PI * wire.current) / effR2;
+        const cross = vCross(u, d);
+        const Bx = factor * cross[0];
+        const By = factor * cross[1];
+        const Bz = factor * cross[2];
+
+        return {
+          Bx, By, Bz,
+          Bmag: Math.hypot(Bx, By, Bz),
+          r,
+          singular: false
+        };
+      }
+
+      function computeMagneticFieldAt(px, py, pz, softened = false) {
+        let Bx = 0, By = 0, Bz = 0;
+        let singular = false;
+        const contributions = [];
+
+        for (const w of state.wires) {
+          const res = computeWireBAt(w, px, py, pz, softened);
+          if (res.singular) singular = true;
+          Bx += res.Bx;
+          By += res.By;
+          Bz += res.Bz;
+          contributions.push({
+            wire: w,
+            Bx: res.Bx,
+            By: res.By,
+            Bz: res.Bz,
+            Bmag: res.Bmag,
+            r: res.r,
+            singular: res.singular
+          });
+        }
+
+        const Bmag = Math.hypot(Bx, By, Bz);
+        const angleXY = (Math.atan2(By, Bx) * 180) / Math.PI;
+        const elevAngle = Bmag > 1e-18 ? (Math.asin(Math.max(-1, Math.min(1, Bz / Bmag))) * 180) / Math.PI : 0;
+
+        return { Bx, By, Bz, Bmag, angleXY, elevAngle, singular, contributions };
+      }
+
+      function computeDipolePhysics(dipole) {
+        const field = computeMagneticFieldAt(dipole.x, dipole.y, dipole.z, false);
+        const Bvec = [field.Bx, field.By, field.Bz];
+        const muVec = vScale(dipole.dir, dipole.mu);
+
+        // Par motor: τ = μ × B
+        const tau = vCross(muVec, Bvec);
+        const tauMag = vLen(tau);
+
+        // Energía potencial magnética: U = -μ · B
+        const U = -vDot(muVec, Bvec);
+
+        // Fuerza neta en campo no uniforme: F = ∇(μ · B) por diferencias finitas centradas
+        let F = [0, 0, 0];
+        if (!field.singular && state.wires.length > 0) {
+          const h = 1e-3;
+          const dotAt = (x, y, z) => {
+            const f = computeMagneticFieldAt(x, y, z, true);
+            return muVec[0] * f.Bx + muVec[1] * f.By + muVec[2] * f.Bz;
+          };
+          F = [
+            (dotAt(dipole.x + h, dipole.y, dipole.z) - dotAt(dipole.x - h, dipole.y, dipole.z)) / (2 * h),
+            (dotAt(dipole.x, dipole.y + h, dipole.z) - dotAt(dipole.x, dipole.y - h, dipole.z)) / (2 * h),
+            (dotAt(dipole.x, dipole.y, dipole.z + h) - dotAt(dipole.x, dipole.y, dipole.z - h)) / (2 * h)
+          ];
+        }
+        const Fmag = vLen(F);
+
+        // Ángulo entre μ y B
+        let alignDeg = 0;
+        if (field.Bmag > 1e-16) {
+          const cosT = Math.max(-1, Math.min(1, vDot(dipole.dir, vNorm(Bvec))));
+          alignDeg = (Math.acos(cosT) * 180) / Math.PI;
+        }
+
+        return { field, muVec, tau, tauMag, U, F, Fmag, alignDeg };
+      }
+
+      function computeChargePhysics(charge) {
+        // La carga se sitúa en el plano XY (z = 0), pero su velocidad v = (vx, vy, vz) puede apuntar en cualquier dirección 3D
+        const field = computeMagneticFieldAt(charge.x, charge.y, 0, false);
+        const vVec = [charge.vx, charge.vy, charge.vz];
+        const speed = vLen(vVec);
+        const Bvec = [field.Bx, field.By, field.Bz];
+        const qSI = charge.qMicro * MICRO;
+
+        // Fuerza magnética de Lorentz: F = q · (v × B)
+        const vxB = vCross(vVec, Bvec);
+        let F = field.singular ? [0, 0, 0] : vScale(vxB, qSI);
+        let Fmag = vLen(F);
+
+        let angleVB = 0;
+        let sinTheta = 0;
+        if (speed > 1e-9 && field.Bmag > 1e-16) {
+          const cosT = Math.max(-1, Math.min(1, vDot(vNorm(vVec), vNorm(Bvec))));
+          angleVB = (Math.acos(cosT) * 180) / Math.PI;
+          sinTheta = Math.sin((angleVB * Math.PI) / 180);
+          if (sinTheta < 1e-6) {
+            sinTheta = 0;
+            F = [0, 0, 0];
+            Fmag = 0;
+          }
+        }
+
+        let dirLabel = 'Nula';
+        if (field.singular) {
+          dirLabel = 'Sobre cable (singularidad)';
+        } else if (Math.abs(charge.qMicro) < 1e-9) {
+          dirLabel = 'Nula (q = 0)';
+        } else if (speed < 1e-6) {
+          dirLabel = 'Nula (carga en reposo, v = 0)';
+        } else if (field.Bmag < 1e-15) {
+          dirLabel = 'Nula (B = 0)';
+        } else if (Fmag < 1e-22 || sinTheta < 0.015) {
+          dirLabel = 'Nula (v paralela a B)';
+        } else {
+          const fUnit = vNorm(F);
+          if (Math.abs(fUnit[2]) > 0.94) {
+            dirLabel = fUnit[2] > 0 ? 'Vertical hacia +Z (arriba)' : 'Vertical hacia −Z (abajo)';
+          } else if (Math.abs(fUnit[2]) < 0.06) {
+            const fAz = (Math.atan2(F[1], F[0]) * 180) / Math.PI;
+            dirLabel = `En plano XY (θ = ${fAz.toFixed(0)}°)`;
+          } else {
+            const fAz = (Math.atan2(F[1], F[0]) * 180) / Math.PI;
+            const fEl = (Math.asin(Math.max(-1, Math.min(1, fUnit[2]))) * 180) / Math.PI;
+            dirLabel = `3D (azimut ${fAz.toFixed(0)}°, elev. ${fEl.toFixed(0)}°)`;
+          }
+        }
+
+        return { field, vVec, speed, Bvec, F, Fmag, angleVB, sinTheta, dirLabel };
+      }
+
+      function getChargeVelWorldLen(speed) {
+        if (speed <= 1e-6) return 0;
+        return Math.min(1.55, 0.48 + Math.log10(1 + speed) * 0.52);
+      }
+
+      function getChargeVelTipWorld(charge) {
+        const vVec = [charge.vx, charge.vy, charge.vz];
+        const speed = vLen(vVec);
+        const len = getChargeVelWorldLen(speed);
+        if (len <= 0) return { x: charge.x, y: charge.y, z: 0 };
+        const dir = vNorm(vVec);
+        return {
+          x: charge.x + dir[0] * len,
+          y: charge.y + dir[1] * len,
+          z: dir[2] * len
+        };
+      }
+
+      function drawCharge3D(charge) {
+        const phys = computeChargePhysics(charge);
+        const isSelected = state.selected && state.selected.type === 'charge' && state.selected.id === charge.id;
+        const isHovered = state.hovered && (state.hovered.type === 'charge' || state.hovered.type === 'charge-vel') && state.hovered.id === charge.id;
+        const isPos = charge.qMicro >= 0;
+        const mainColor = Math.abs(charge.qMicro) < 1e-9 ? '#94a3b8' : (isPos ? '#ec4899' : '#60a5fa');
+        const softColor = Math.abs(charge.qMicro) < 1e-9 ? 'rgba(148,163,184,0.22)' : (isPos ? 'rgba(236,72,153,0.22)' : 'rgba(96,165,250,0.22)');
+
+        const p0 = project3D(charge.x, charge.y, 0);
+
+        ctx.save();
+
+        // Anillo de apoyo en el plano XY (confirma z = 0)
+        ctx.beginPath();
+        for (let k = 0; k <= 28; k++) {
+          const a = (k / 28) * Math.PI * 2;
+          const p = project3D(charge.x + 0.24 * Math.cos(a), charge.y + 0.24 * Math.sin(a), 0);
+          if (k === 0) ctx.moveTo(p.sx, p.sy);
+          else ctx.lineTo(p.sx, p.sy);
+        }
+        ctx.fillStyle = softColor;
+        ctx.fill();
+        ctx.strokeStyle = isSelected ? '#ffffff' : mainColor;
+        ctx.lineWidth = isSelected ? 2 : 1.2;
+        ctx.stroke();
+
+        // 1) Paralelogramo suave entre v y B (visualiza el plano perpendicular a F = q(v × B))
+        const vTip = getChargeVelTipWorld(charge);
+        const pVTip = project3D(vTip.x, vTip.y, vTip.z);
+        const hasB = !phys.field.singular && phys.field.Bmag > 1e-14;
+        const hasV = phys.speed > 1e-6;
+        let pBTip = null;
+
+        if (hasB) {
+          const bDir = vNorm(phys.Bvec);
+          const bLen = 0.78;
+          pBTip = project3D(charge.x + bDir[0] * bLen, charge.y + bDir[1] * bLen, bDir[2] * bLen);
+
+          if (hasV && phys.sinTheta > 0.04) {
+            const pCorner = project3D(
+              vTip.x + bDir[0] * bLen,
+              vTip.y + bDir[1] * bLen,
+              vTip.z + bDir[2] * bLen
+            );
+            ctx.fillStyle = 'rgba(52, 211, 153, 0.10)';
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.26)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(p0.sx, p0.sy);
+            ctx.lineTo(pVTip.sx, pVTip.sy);
+            ctx.lineTo(pCorner.sx, pCorner.sy);
+            ctx.lineTo(pBTip.sx, pBTip.sy);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+        }
+
+        // 2) Campo B en la carga (o descomposición por cable si está activa)
+        if (state.layers.fieldComponents && hasB && phys.field.contributions.length > 0) {
+          drawFieldDecomposition({ x: charge.x, y: charge.y, z: 0 }, phys.field);
+        } else if (hasB && pBTip) {
+          drawArrow2D(p0.sx, p0.sy, pBTip.sx, pBTip.sy, '#22d3ee', 2.2, 8);
+          drawVectorArrowLabel('B', pBTip.sx + 10, pBTip.sy - 6, '#67e8f9');
+        }
+
+        // 3) Vector velocidad 3D v = (vx, vy, vz) en dorado (con proyección al plano XY si vz ≠ 0)
+        if (hasV) {
+          if (Math.abs(vTip.z) > 0.03) {
+            const pVFloor = project3D(vTip.x, vTip.y, 0);
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.38)';
+            ctx.setLineDash([3, 3]);
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(pVTip.sx, pVTip.sy);
+            ctx.lineTo(pVFloor.sx, pVFloor.sy);
+            ctx.lineTo(p0.sx, p0.sy);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          drawArrow2D(p0.sx, p0.sy, pVTip.sx, pVTip.sy, '#facc15', 2.6, 9);
+          const velHovered = state.hovered && state.hovered.type === 'charge-vel' && state.hovered.id === charge.id;
+          ctx.fillStyle = velHovered ? '#ffffff' : '#facc15';
+          ctx.strokeStyle = '#090e1a';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(pVTip.sx, pVTip.sy, velHovered ? 5.5 : 4.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          drawVectorArrowLabel('v', pVTip.sx + 11, pVTip.sy - 7, '#fde047');
+        }
+
+        // 4) Vector Fuerza de Lorentz F = q (v × B) en 3D (verde esmeralda destacado)
+        if (!phys.field.singular && phys.Fmag > 1e-22) {
+          const fDir = vNorm(phys.F);
+          const fWorldLen = Math.min(1.48, 0.56 + Math.log10(1 + phys.Fmag / 1e-12) * 0.22);
+          const fTip = {
+            x: charge.x + fDir[0] * fWorldLen,
+            y: charge.y + fDir[1] * fWorldLen,
+            z: fDir[2] * fWorldLen
+          };
+          const pFTip = project3D(fTip.x, fTip.y, fTip.z);
+
+          // Línea de proyección si F tiene componente vertical y horizontal a la vez
+          if (Math.abs(fTip.z) > 0.05 && Math.hypot(fTip.x - charge.x, fTip.y - charge.y) > 0.05) {
+            const pFFloor = project3D(fTip.x, fTip.y, 0);
+            ctx.strokeStyle = 'rgba(52, 211, 153, 0.35)';
+            ctx.setLineDash([3, 3]);
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(pFTip.sx, pFTip.sy);
+            ctx.lineTo(pFFloor.sx, pFFloor.sy);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.28)';
+          ctx.lineWidth = 8;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(p0.sx, p0.sy);
+          ctx.lineTo(pFTip.sx, pFTip.sy);
+          ctx.stroke();
+
+          drawArrow2D(p0.sx, p0.sy, pFTip.sx, pFTip.sy, '#34d399', 3.2, 11);
+          drawVectorArrowLabel('F', pFTip.sx + 12, pFTip.sy - 4, '#6ee7b7');
+        }
+
+        // 5) Esfera de la carga eléctrica q
+        if (isSelected || isHovered) {
+          ctx.strokeStyle = isSelected ? 'rgba(255,255,255,0.65)' : mainColor;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(p0.sx, p0.sy, 14, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        const grad = ctx.createRadialGradient(p0.sx - 3, p0.sy - 3, 2, p0.sx, p0.sy, 11);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.35, mainColor);
+        grad.addColorStop(1, isPos ? '#831843' : '#1e3a8a');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(p0.sx, p0.sy, 10.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#090e1a';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 13px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const signChar = Math.abs(charge.qMicro) < 1e-9 ? '0' : (isPos ? '+' : '−');
+        ctx.fillText(signChar, p0.sx, p0.sy + 0.5);
+
+        // 6) Etiqueta flotante con el valor de la fuerza de Lorentz
+        if (state.layers.labels) {
+          const zArrow = phys.Fmag > 1e-22 && Math.abs(phys.F[2] / phys.Fmag) > 0.9
+            ? (phys.F[2] > 0 ? ' ↑Z' : ' ↓Z')
+            : '';
+          const fText = phys.field.singular
+            ? 'singularidad'
+            : (phys.Fmag < 1e-22 ? '0 N' : `${formatSI(phys.Fmag, 'N', 2)}${zArrow}`);
+          const labelText = `${charge.label} (${charge.qMicro > 0 ? '+' : ''}${charge.qMicro} µC) · F = ${fText}`;
+          const lx = p0.sx + 18;
+          const ly = p0.sy + 24;
+
+          ctx.font = '700 11px JetBrains Mono, monospace';
+          const tw = ctx.measureText(labelText).width + 12;
+          ctx.fillStyle = 'rgba(9, 14, 26, 0.90)';
+          ctx.strokeStyle = isSelected ? '#ffffff' : mainColor;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(lx - 4, ly - 10, tw, 20, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(labelText, lx + 2, ly);
+        }
+
+        ctx.restore();
+      }
+
+      /* ======================================================================
+         Caché de líneas de campo 3D (RK4) y mapa de intensidad |B|
+         ====================================================================== */
+      function rebuildCaches() {
+        state.cacheDirty = false;
+        cachedFieldLines = [];
+
+        if (state.wires.length === 0) {
+          cachedHeatmap = null;
+          return;
+        }
+
+        // 1) Trazado de líneas de campo cerradas en el plano z = 0 mediante RK4
+        const seeds = [];
+        const zOnly = state.wires.every((w) => w.axis === 'z');
+
+        if (zOnly) {
+          const radii = [0.42, 0.82, 1.35, 2.05];
+          for (const w of state.wires) {
+            for (const r of radii) {
+              seeds.push([w.x + r, w.y, 0]);
+            }
+          }
+          // Semillas intermedias entre pares de cables
+          for (let i = 0; i < state.wires.length; i++) {
+            for (let j = i + 1; j < state.wires.length; j++) {
+              const a = state.wires[i];
+              const b = state.wires[j];
+              seeds.push([(a.x + b.x) / 2, (a.y + b.y) / 2 + 0.35, 0]);
+              seeds.push([(a.x + b.x) / 2, (a.y + b.y) / 2 - 0.35, 0]);
+            }
+          }
+        } else {
+          // Semillas 3D alrededor de cables horizontales o mixtos
+          for (const w of state.wires) {
+            const radii = [0.45, 0.90, 1.45];
+            for (const r of radii) {
+              if (w.axis === 'x') {
+                seeds.push([w.x - 1.2, w.y + r, w.z]);
+                seeds.push([w.x,       w.y + r, w.z]);
+                seeds.push([w.x + 1.2, w.y + r, w.z]);
+              } else if (w.axis === 'y') {
+                seeds.push([w.x + r, w.y - 1.2, w.z]);
+                seeds.push([w.x + r, w.y,       w.z]);
+                seeds.push([w.x + r, w.y + 1.2, w.z]);
+              } else {
+                seeds.push([w.x + r, w.y, 0]);
+              }
+            }
+          }
+        }
+
+        const dirAt = (p) => {
+          const f = computeMagneticFieldAt(p[0], p[1], p[2], true);
+          return f.Bmag > 1e-13 ? [f.Bx / f.Bmag, f.By / f.Bmag, f.Bz / f.Bmag] : null;
+        };
+
+        const stepLen = 0.085;
+        const maxSteps = 210;
+
+        for (const seed of seeds) {
+          const pts = [seed.slice()];
+          let cur = seed.slice();
+          let closed = false;
+
+          for (let s = 0; s < maxSteps; s++) {
+            const k1 = dirAt(cur);
+            if (!k1) break;
+            const p2 = [cur[0] + k1[0] * stepLen * 0.5, cur[1] + k1[1] * stepLen * 0.5, cur[2] + k1[2] * stepLen * 0.5];
+            const k2 = dirAt(p2);
+            if (!k2) break;
+            const p3 = [cur[0] + k2[0] * stepLen * 0.5, cur[1] + k2[1] * stepLen * 0.5, cur[2] + k2[2] * stepLen * 0.5];
+            const k3 = dirAt(p3);
+            if (!k3) break;
+            const p4 = [cur[0] + k3[0] * stepLen, cur[1] + k3[1] * stepLen, cur[2] + k3[2] * stepLen];
+            const k4 = dirAt(p4);
+            if (!k4) break;
+
+            const nx = cur[0] + (stepLen / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+            const ny = cur[1] + (stepLen / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+            const nz = cur[2] + (stepLen / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]);
+
+            if (Math.abs(nx) > 6.5 || Math.abs(ny) > 6.5 || Math.abs(nz) > 4.0) break;
+
+            cur = [nx, ny, nz];
+            pts.push(cur);
+
+            if (s > 10 && Math.hypot(nx - seed[0], ny - seed[1], nz - seed[2]) < stepLen * 1.15) {
+              pts.push(seed.slice());
+              closed = true;
+              break;
+            }
+          }
+
+          if (pts.length > 8) {
+            cachedFieldLines.push({ pts, closed });
+          }
+        }
+
+        // 2) Mapa de calor |B| precalculado en malla del plano XY (-4..4 m)
+        const gridN = 48;
+        const range = 4.2;
+        const cells = [];
+        for (let ix = 0; ix < gridN; ix++) {
+          for (let iy = 0; iy < gridN; iy++) {
+            const x0 = -range + (ix / gridN) * (2 * range);
+            const y0 = -range + (iy / gridN) * (2 * range);
+            const x1 = -range + ((ix + 1) / gridN) * (2 * range);
+            const y1 = -range + ((iy + 1) / gridN) * (2 * range);
+            const xc = (x0 + x1) * 0.5;
+            const yc = (y0 + y1) * 0.5;
+            const f = computeMagneticFieldAt(xc, yc, 0, true);
+            const norm = Math.min(1, Math.log10(1 + f.Bmag / 4e-7) / 2.2);
+            if (norm > 0.04) {
+              cells.push({ x0, y0, x1, y1, norm });
+            }
+          }
+        }
+        cachedHeatmap = cells;
+      }
+
+      /* ======================================================================
+         Dibujo 3D Isométrico sobre Canvas 2D
+         ====================================================================== */
+      function drawVectorArrowLabel(text, x, y, color) {
+        ctx.save();
+        ctx.font = '700 12px Inter, sans-serif';
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, x, y);
+        // Flecha geométrica sobre la letra
+        const yArrow = y - 9;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x - 5, yArrow);
+        ctx.lineTo(x + 5, yArrow);
+        ctx.lineTo(x + 2.5, yArrow - 2.2);
+        ctx.moveTo(x + 5, yArrow);
+        ctx.lineTo(x + 2.5, yArrow + 2.2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawArrow2D(x1, y1, x2, y2, color, width = 2.2, headLen = 9, dashed = false) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 2) return;
+        const ux = dx / len;
+        const uy = dy / len;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        if (dashed) ctx.setLineDash([5, 4]);
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2 - ux * headLen * 0.65, y2 - uy * headLen * 0.65);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - ux * headLen - uy * headLen * 0.42, y2 - uy * headLen + ux * headLen * 0.42);
+        ctx.lineTo(x2 - ux * headLen + uy * headLen * 0.42, y2 - uy * headLen - ux * headLen * 0.42);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawIsoGridAndAxes() {
+        const limit = 4;
+
+        // 1) Mapa de intensidad |B| sobre el plano XY
+        if (state.layers.heatmap && cachedHeatmap) {
+          for (const cell of cachedHeatmap) {
+            const p0 = project3D(cell.x0, cell.y0, 0);
+            const p1 = project3D(cell.x1, cell.y0, 0);
+            const p2 = project3D(cell.x1, cell.y1, 0);
+            const p3 = project3D(cell.x0, cell.y1, 0);
+
+            const n = cell.norm;
+            const r = Math.round(14 + 230 * Math.max(0, n - 0.45) * 1.8);
+            const g = Math.round(165 + 50 * Math.sin(n * Math.PI));
+            const b = Math.round(235 - 150 * Math.max(0, n - 0.5));
+            const a = (0.04 + n * 0.24).toFixed(3);
+
+            ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${a})`;
+            ctx.beginPath();
+            ctx.moveTo(p0.sx, p0.sy);
+            ctx.lineTo(p1.sx, p1.sy);
+            ctx.lineTo(p2.sx, p2.sy);
+            ctx.lineTo(p3.sx, p3.sy);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+
+        // 2) Plano base semitransparente
+        const c0 = project3D(-limit, -limit, 0);
+        const c1 = project3D(limit, -limit, 0);
+        const c2 = project3D(limit, limit, 0);
+        const c3 = project3D(-limit, limit, 0);
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.20)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(c0.sx, c0.sy);
+        ctx.lineTo(c1.sx, c1.sy);
+        ctx.lineTo(c2.sx, c2.sy);
+        ctx.lineTo(c3.sx, c3.sy);
+        ctx.closePath();
+        ctx.stroke();
+
+        // Líneas de la rejilla isométrica cada 0,5 m
+        for (let i = -limit * 2; i <= limit * 2; i++) {
+          const val = i * 0.5;
+          const isMajor = Math.abs(val % 1) < 1e-6;
+          ctx.strokeStyle = isMajor ? 'rgba(148, 163, 184, 0.16)' : 'rgba(148, 163, 184, 0.06)';
+          ctx.lineWidth = isMajor ? 1 : 0.7;
+
+          const a1 = project3D(val, -limit, 0);
+          const a2 = project3D(val, limit, 0);
+          ctx.beginPath();
+          ctx.moveTo(a1.sx, a1.sy);
+          ctx.lineTo(a2.sx, a2.sy);
+          ctx.stroke();
+
+          const b1 = project3D(-limit, val, 0);
+          const b2 = project3D(limit, val, 0);
+          ctx.beginPath();
+          ctx.moveTo(b1.sx, b1.sy);
+          ctx.lineTo(b2.sx, b2.sy);
+          ctx.stroke();
+        }
+
+        // 3) Ejes coordenados 3D (+X, +Y, +Z)
+        const origin = project3D(0, 0, 0);
+        const xEnd = project3D(limit + 0.45, 0, 0);
+        const yEnd = project3D(0, limit + 0.45, 0);
+        const zEnd = project3D(0, 0, 2.35);
+
+        drawArrow2D(origin.sx, origin.sy, xEnd.sx, xEnd.sy, 'rgba(248, 113, 113, 0.65)', 1.7, 7);
+        drawArrow2D(origin.sx, origin.sy, yEnd.sx, yEnd.sy, 'rgba(52, 211, 153, 0.65)', 1.7, 7);
+        drawArrow2D(origin.sx, origin.sy, zEnd.sx, zEnd.sy, 'rgba(96, 165, 250, 0.70)', 1.7, 7);
+
+        ctx.font = '700 11px JetBrains Mono, monospace';
+        ctx.fillStyle = 'rgba(248, 113, 113, 0.85)';
+        ctx.fillText('+X (m)', xEnd.sx + 6, xEnd.sy + 4);
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.85)';
+        ctx.fillText('+Y (m)', yEnd.sx + 6, yEnd.sy + 4);
+        ctx.fillStyle = 'rgba(96, 165, 250, 0.90)';
+        ctx.fillText('+Z (m)', zEnd.sx + 6, zEnd.sy - 4);
+        ctx.restore();
+      }
+
+      function drawFieldLines3D() {
+        if (!state.layers.fieldLines || state.wires.length === 0) return;
+
+        // 1) Líneas RK4 sobre el plano principal
+        ctx.save();
+        for (const line of cachedFieldLines) {
+          ctx.beginPath();
+          let started = false;
+          for (const pt of line.pts) {
+            const p = project3D(pt[0], pt[1], pt[2]);
+            if (!started) {
+              ctx.moveTo(p.sx, p.sy);
+              started = true;
+            } else {
+              ctx.lineTo(p.sx, p.sy);
+            }
+          }
+          ctx.strokeStyle = 'rgba(34, 211, 238, 0.42)';
+          ctx.lineWidth = 1.45;
+          ctx.stroke();
+
+          // Marcas direccionales sobre la línea
+          const step = Math.max(18, Math.floor(line.pts.length / 4));
+          for (let i = Math.floor(step / 2); i < line.pts.length - 2; i += step) {
+            const a = project3D(line.pts[i][0], line.pts[i][1], line.pts[i][2]);
+            const b = project3D(line.pts[i + 1][0], line.pts[i + 1][1], line.pts[i + 1][2]);
+            const dx = b.sx - a.sx;
+            const dy = b.sy - a.sy;
+            const l = Math.hypot(dx, dy);
+            if (l < 0.5) continue;
+            const ux = dx / l;
+            const uy = dy / l;
+            const hl = 6.5;
+            ctx.fillStyle = 'rgba(103, 232, 249, 0.85)';
+            ctx.beginPath();
+            ctx.moveTo(a.sx + ux * hl * 0.6, a.sy + uy * hl * 0.6);
+            ctx.lineTo(a.sx - ux * hl * 0.5 - uy * hl * 0.42, a.sy - uy * hl * 0.5 + ux * hl * 0.42);
+            ctx.lineTo(a.sx - ux * hl * 0.5 + uy * hl * 0.42, a.sy - uy * hl * 0.5 - ux * hl * 0.42);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+
+        // 2) Anillos 3D cilíndricos a alturas z = +0,85 m y z = -0,85 m alrededor de cada cable vertical
+        //    para reforzar visualmente el volumen 3D del campo magnético
+        const segs = 36;
+        for (const w of state.wires) {
+          if (w.axis !== 'z' || Math.abs(w.current) < 0.1) continue;
+          const dirSign = w.current > 0 ? 1 : -1;
+          const ringColor = w.current > 0 ? 'rgba(245, 158, 11, 0.22)' : 'rgba(56, 189, 248, 0.22)';
+          const rRing = 0.62;
+
+          for (const zH of [-0.85, 0.85]) {
+            ctx.beginPath();
+            for (let k = 0; k <= segs; k++) {
+              const ang = (k / segs) * Math.PI * 2;
+              const p = project3D(w.x + rRing * Math.cos(ang), w.y + rRing * Math.sin(ang), zH);
+              if (k === 0) ctx.moveTo(p.sx, p.sy);
+              else ctx.lineTo(p.sx, p.sy);
+            }
+            ctx.strokeStyle = ringColor;
+            ctx.lineWidth = 1.15;
+            ctx.setLineDash([4, 4]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Pequeña flecha de regla de la mano derecha en el anillo superior
+            if (zH > 0) {
+              const ang = (state.animTime * 0.9 * dirSign) % (Math.PI * 2);
+              const p0 = project3D(w.x + rRing * Math.cos(ang), w.y + rRing * Math.sin(ang), zH);
+              const p1 = project3D(
+                w.x + rRing * Math.cos(ang + 0.15 * dirSign),
+                w.y + rRing * Math.sin(ang + 0.15 * dirSign),
+                zH
+              );
+              drawArrow2D(p0.sx, p0.sy, p1.sx, p1.sy, w.current > 0 ? '#fbbf24' : '#7dd3fc', 1.5, 6);
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawVectorGrid() {
+        if (!state.layers.vectorGrid || state.wires.length === 0) return;
+
+        const range = 3.5;
+        const step = 0.7;
+
+        for (let x = -range; x <= range + 0.01; x += step) {
+          for (let y = -range; y <= range + 0.01; y += step) {
+            const f = computeMagneticFieldAt(x, y, 0, true);
+            if (f.Bmag < 1e-11) continue;
+
+            // Escala logarítmica para que se aprecie tanto cerca como lejos de los cables
+            const norm = Math.min(1, Math.log10(1 + f.Bmag / 2.5e-7) / 2.2);
+            const worldLen = 0.16 + norm * 0.34;
+            const ux = f.Bx / f.Bmag;
+            const uy = f.By / f.Bmag;
+            const uz = f.Bz / f.Bmag;
+
+            const pA = project3D(x - ux * worldLen * 0.45, y - uy * worldLen * 0.45, -uz * worldLen * 0.45);
+            const pB = project3D(x + ux * worldLen * 0.55, y + uy * worldLen * 0.55, uz * worldLen * 0.55);
+
+            const alpha = (0.28 + norm * 0.62).toFixed(2);
+            const color = norm > 0.65
+              ? `rgba(251, 191, 36, ${alpha})`
+              : `rgba(34, 211, 238, ${alpha})`;
+
+            drawArrow2D(pA.sx, pA.sy, pB.sx, pB.sy, color, 1.4, 5.5);
+          }
+        }
+      }
+
+      function drawWire3D(wire) {
+        const isSelected = state.selected && state.selected.type === 'wire' && state.selected.id === wire.id;
+        const isHovered = state.hovered && state.hovered.type === 'wire' && state.hovered.id === wire.id;
+        const isPos = wire.current >= 0;
+        const mainColor = isPos ? '#f59e0b' : '#38bdf8';
+        const glowColor = isPos ? 'rgba(245, 158, 11, 0.35)' : 'rgba(56, 189, 248, 0.35)';
+        const halfLen = wire.axis === 'z' ? 1.85 : 3.4;
+        const u = axisUnit(wire.axis);
+
+        const pStart = project3D(
+          wire.x - u[0] * halfLen,
+          wire.y - u[1] * halfLen,
+          wire.z - u[2] * halfLen
+        );
+        const pEnd = project3D(
+          wire.x + u[0] * halfLen,
+          wire.y + u[1] * halfLen,
+          wire.z + u[2] * halfLen
+        );
+        const pCenter = project3D(wire.x, wire.y, wire.z);
+
+        // Sombra / anillo en el plano XY (z = 0)
+        const pFloor = project3D(wire.x, wire.y, 0);
+        ctx.save();
+        if (wire.axis === 'z') {
+          // Elipse de intersección con el plano XY
+          ctx.beginPath();
+          for (let k = 0; k <= 24; k++) {
+            const a = (k / 24) * Math.PI * 2;
+            const p = project3D(wire.x + 0.16 * Math.cos(a), wire.y + 0.16 * Math.sin(a), 0);
+            if (k === 0) ctx.moveTo(p.sx, p.sy);
+            else ctx.lineTo(p.sx, p.sy);
+          }
+          ctx.fillStyle = glowColor;
+          ctx.fill();
+          ctx.strokeStyle = mainColor;
+          ctx.lineWidth = isSelected ? 2.4 : 1.4;
+          ctx.stroke();
+        } else if (Math.abs(wire.z) > 0.02) {
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(pCenter.sx, pCenter.sy);
+          ctx.lineTo(pFloor.sx, pFloor.sy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Halo si está seleccionado o bajo el cursor
+        if (isSelected || isHovered) {
+          ctx.strokeStyle = isSelected ? 'rgba(255, 255, 255, 0.55)' : glowColor;
+          ctx.lineWidth = 11;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(pStart.sx, pStart.sy);
+          ctx.lineTo(pEnd.sx, pEnd.sy);
+          ctx.stroke();
+        }
+
+        // Cuerpo cilíndrico del cable conductor (cobre iluminado)
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 7.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(pStart.sx, pStart.sy);
+        ctx.lineTo(pEnd.sx, pEnd.sy);
+        ctx.stroke();
+
+        ctx.strokeStyle = mainColor;
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(pStart.sx, pStart.sy);
+        ctx.lineTo(pEnd.sx, pEnd.sy);
+        ctx.stroke();
+
+        // Pulsos animados de corriente I moviéndose a lo largo del cable
+        const speed = 0.65 + Math.min(Math.abs(wire.current) / 18, 2.0);
+        const dirSign = wire.current >= 0 ? 1 : -1;
+        const count = 4;
+
+        if (Math.abs(wire.current) > 0.05) {
+          for (let k = 0; k < count; k++) {
+            let phase = ((k / count) + state.animTime * 0.28 * speed * dirSign) % 1;
+            if (phase < 0) phase += 1;
+            const s = -halfLen + phase * (2 * halfLen);
+            const sNext = s + 0.34 * dirSign;
+            if (Math.abs(sNext) > halfLen) continue;
+
+            const pa = project3D(wire.x + u[0] * s, wire.y + u[1] * s, wire.z + u[2] * s);
+            const pb = project3D(wire.x + u[0] * sNext, wire.y + u[1] * sNext, wire.z + u[2] * sNext);
+            drawArrow2D(pa.sx, pa.sy, pb.sx, pb.sy, '#ffffff', 2.0, 7);
+          }
+        }
+
+        // Nodo central arrastrable
+        ctx.fillStyle = mainColor;
+        ctx.strokeStyle = '#090e1a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(pCenter.sx, pCenter.sy, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Etiqueta flotante del cable
+        if (state.layers.labels) {
+          const arrowSym = wire.current > 0 ? '↑' : (wire.current < 0 ? '↓' : '·');
+          const axisTag = wire.axis === 'z' ? '' : ` [${wire.axis.toUpperCase()}]`;
+          const text = `${wire.label}: ${wire.current > 0 ? '+' : ''}${wire.current} A ${arrowSym}${axisTag}`;
+          const labelPos = wire.axis === 'z' ? pEnd : pCenter;
+          const lx = labelPos.sx + 10;
+          const ly = labelPos.sy - 14;
+
+          ctx.font = '700 11px JetBrains Mono, monospace';
+          const tw = ctx.measureText(text).width + 12;
+          ctx.fillStyle = 'rgba(9, 14, 26, 0.88)';
+          ctx.strokeStyle = isSelected ? '#ffffff' : mainColor;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(lx - 4, ly - 10, tw, 20, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, lx + 2, ly);
+        }
+        ctx.restore();
+      }
+
+      function drawDipole3D(dipole) {
+        const phys = computeDipolePhysics(dipole);
+        const isSelected = state.selected && state.selected.type === 'dipole' && state.selected.id === dipole.id;
+        const isHovered = state.hovered && state.hovered.type === 'dipole' && state.hovered.id === dipole.id;
+        const pCenter = project3D(dipole.x, dipole.y, dipole.z);
+        const pFloor = project3D(dipole.x, dipole.y, 0);
+
+        ctx.save();
+
+        // Línea de caída vertical al plano XY si la brújula está elevada (z != 0)
+        if (Math.abs(dipole.z) > 0.03) {
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+          ctx.setLineDash([3, 3]);
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(pCenter.sx, pCenter.sy);
+          ctx.lineTo(pFloor.sx, pFloor.sy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.5)';
+          ctx.beginPath();
+          ctx.arc(pFloor.sx, pFloor.sy, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Anillo 3D de la carcasa de la brújula en el plano horizontal local
+        const ringR = 0.34;
+        ctx.beginPath();
+        for (let k = 0; k <= 32; k++) {
+          const a = (k / 32) * Math.PI * 2;
+          const p = project3D(dipole.x + ringR * Math.cos(a), dipole.y + ringR * Math.sin(a), dipole.z);
+          if (k === 0) ctx.moveTo(p.sx, p.sy);
+          else ctx.lineTo(p.sx, p.sy);
+        }
+        ctx.fillStyle = isSelected ? 'rgba(99, 102, 241, 0.18)' : 'rgba(15, 23, 42, 0.58)';
+        ctx.fill();
+        ctx.strokeStyle = isSelected ? '#ffffff' : (isHovered ? '#38bdf8' : 'rgba(148, 163, 184, 0.65)');
+        ctx.lineWidth = isSelected ? 2.2 : 1.5;
+        ctx.stroke();
+
+        // Aguja magnética 3D (Polo Norte en rojo brillante, Polo Sur en azul/plata)
+        const halfNeedle = 0.30;
+        const d = dipole.dir;
+        // Vector lateral perpendicular para dar grosor de rombo a la aguja
+        let side = vCross(d, [0, 0, 1]);
+        if (vLen(side) < 0.05) side = vCross(d, [0, 1, 0]);
+        side = vScale(vNorm(side), 0.085);
+
+        const pNorth = project3D(dipole.x + d[0] * halfNeedle, dipole.y + d[1] * halfNeedle, dipole.z + d[2] * halfNeedle);
+        const pSouth = project3D(dipole.x - d[0] * halfNeedle, dipole.y - d[1] * halfNeedle, dipole.z - d[2] * halfNeedle);
+        const pSideL = project3D(dipole.x + side[0], dipole.y + side[1], dipole.z + side[2]);
+        const pSideR = project3D(dipole.x - side[0], dipole.y - side[1], dipole.z - side[2]);
+
+        // Mitad Norte (Roja)
+        ctx.fillStyle = '#f43f5e';
+        ctx.strokeStyle = '#9f1239';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pNorth.sx, pNorth.sy);
+        ctx.lineTo(pSideL.sx, pSideL.sy);
+        ctx.lineTo(pSideR.sx, pSideR.sy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Mitad Sur (Blanco azulado)
+        ctx.fillStyle = '#cbd5e1';
+        ctx.strokeStyle = '#475569';
+        ctx.beginPath();
+        ctx.moveTo(pSouth.sx, pSouth.sy);
+        ctx.lineTo(pSideL.sx, pSideL.sy);
+        ctx.lineTo(pSideR.sx, pSideR.sy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Pivote central de la brújula
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(pCenter.sx, pCenter.sy, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Letra N junto a la punta norte
+        ctx.font = '800 9.5px Inter, sans-serif';
+        ctx.fillStyle = '#fda4af';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('N', pNorth.sx + (pNorth.sx - pCenter.sx) * 0.28, pNorth.sy + (pNorth.sy - pCenter.sy) * 0.28);
+
+        // Si el dipolo está desalineado (modo manual o girando), dibujar el vector Par Motor τ = μ × B
+        if (phys.tauMag > 1e-12 && phys.alignDeg > 2.5) {
+          const tauDir = vNorm(phys.tau);
+          const tauLen = 0.55;
+          const pTauEnd = project3D(
+            dipole.x + tauDir[0] * tauLen,
+            dipole.y + tauDir[1] * tauLen,
+            dipole.z + tauDir[2] * tauLen
+          );
+          drawArrow2D(pCenter.sx, pCenter.sy, pTauEnd.sx, pTauEnd.sy, '#c084fc', 2.4, 8);
+          drawVectorArrowLabel('τ', pTauEnd.sx + 9, pTauEnd.sy - 6, '#e9d5ff');
+        }
+
+        // Modo "Campos por cable + Suma": descomposición vectorial Bi y resultante ΣB
+        if (state.layers.fieldComponents && !phys.field.singular && phys.field.contributions.length > 0) {
+          drawFieldDecomposition(dipole, phys.field);
+        } else if (!phys.field.singular && phys.field.Bmag > 1e-13) {
+          // Vector campo resultante B sutil en la brújula
+          const bDir = vNorm([phys.field.Bx, phys.field.By, phys.field.Bz]);
+          const bLen = 0.65;
+          const pBEnd = project3D(
+            dipole.x + bDir[0] * bLen,
+            dipole.y + bDir[1] * bLen,
+            dipole.z + bDir[2] * bLen
+          );
+          drawArrow2D(pCenter.sx, pCenter.sy, pBEnd.sx, pBEnd.sy, 'rgba(34, 211, 238, 0.85)', 2.1, 8);
+        }
+
+        // Etiqueta de la brújula
+        if (state.layers.labels) {
+          const bText = phys.field.singular ? 'singularidad' : formatSI(phys.field.Bmag, 'T', 2);
+          const labelText = `${dipole.label} · B = ${bText}`;
+          const lx = pCenter.sx + 22;
+          const ly = pCenter.sy + 22;
+
+          ctx.font = '700 11px JetBrains Mono, monospace';
+          const tw = ctx.measureText(labelText).width + 12;
+          ctx.fillStyle = 'rgba(9, 14, 26, 0.88)';
+          ctx.strokeStyle = isSelected ? '#ffffff' : '#f43f5e';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(lx - 4, ly - 10, tw, 20, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(labelText, lx + 2, ly);
+        }
+
+        ctx.restore();
+      }
+
+      function drawFieldDecomposition(dipole, field) {
+        const activeContribs = field.contributions.filter((c) => c.Bmag > 1e-14);
+        if (activeContribs.length === 0) return;
+
+        // Escala lineal común en metros visuales por Tesla para que la suma geométrica sea exacta
+        let maxB = field.Bmag;
+        for (const c of activeContribs) {
+          if (c.Bmag > maxB) maxB = c.Bmag;
+        }
+        if (maxB < 1e-14) return;
+        const metersPerTesla = 1.25 / maxB;
+
+        const p0 = project3D(dipole.x, dipole.y, dipole.z);
+
+        // 1) Vectores individuales Bi desde la brújula
+        for (let i = 0; i < activeContribs.length; i++) {
+          const c = activeContribs[i];
+          const color = c.wire.current >= 0 ? '#f59e0b' : '#38bdf8';
+          const pEnd = project3D(
+            dipole.x + c.Bx * metersPerTesla,
+            dipole.y + c.By * metersPerTesla,
+            dipole.z + c.Bz * metersPerTesla
+          );
+          drawArrow2D(p0.sx, p0.sy, pEnd.sx, pEnd.sy, color, 2.2, 8);
+          drawVectorArrowLabel(`B${i + 1}`, pEnd.sx + 10, pEnd.sy - 8, color);
+        }
+
+        // 2) Construcción geométrica punteada (paralelogramo para 2, polígono punta-con-cola para 3+)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.50)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 4]);
+
+        if (activeContribs.length === 2) {
+          const c1 = activeContribs[0];
+          const c2 = activeContribs[1];
+          const p1 = project3D(dipole.x + c1.Bx * metersPerTesla, dipole.y + c1.By * metersPerTesla, dipole.z + c1.Bz * metersPerTesla);
+          const p2 = project3D(dipole.x + c2.Bx * metersPerTesla, dipole.y + c2.By * metersPerTesla, dipole.z + c2.Bz * metersPerTesla);
+          const pSum = project3D(dipole.x + field.Bx * metersPerTesla, dipole.y + field.By * metersPerTesla, dipole.z + field.Bz * metersPerTesla);
+          ctx.beginPath();
+          ctx.moveTo(p1.sx, p1.sy);
+          ctx.lineTo(pSum.sx, pSum.sy);
+          ctx.lineTo(p2.sx, p2.sy);
+          ctx.stroke();
+        } else if (activeContribs.length >= 3) {
+          let ax = dipole.x, ay = dipole.y, az = dipole.z;
+          ctx.beginPath();
+          ctx.moveTo(p0.sx, p0.sy);
+          for (const c of activeContribs) {
+            ax += c.Bx * metersPerTesla;
+            ay += c.By * metersPerTesla;
+            az += c.Bz * metersPerTesla;
+            const p = project3D(ax, ay, az);
+            ctx.lineTo(p.sx, p.sy);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 3) Resultante ΣB en verde esmeralda
+        if (field.Bmag > maxB * 0.02) {
+          const pSum = project3D(
+            dipole.x + field.Bx * metersPerTesla,
+            dipole.y + field.By * metersPerTesla,
+            dipole.z + field.Bz * metersPerTesla
+          );
+          drawArrow2D(p0.sx, p0.sy, pSum.sx, pSum.sy, '#34d399', 3.0, 10);
+          drawVectorArrowLabel('ΣB', pSum.sx + 12, pSum.sy - 8, '#34d399');
+        }
+      }
+
+      /* ======================================================================
+         Dinámica física de las agujas de las brújulas (par motor amortiguado)
+         ====================================================================== */
+      function stepDipoleDynamics(dt) {
+        const clampedDt = Math.min(dt, 0.05);
+        for (const d of state.dipoles) {
+          if (d.manual) {
+            const rad = (d.manualAzimuth * Math.PI) / 180;
+            d.dir = [Math.cos(rad), Math.sin(rad), 0];
+            d.omega = [0, 0, 0];
+            continue;
+          }
+
+          const field = computeMagneticFieldAt(d.x, d.y, d.z, true);
+          if (field.Bmag < 1e-13) continue;
+          const targetDir = vNorm([field.Bx, field.By, field.Bz]);
+
+          // Par restaurador normalizado en dirección μ × B_unit con amortiguamiento suave
+          const cross = vCross(d.dir, targetDir);
+          const stiffness = 26;
+          const damping = 7.2;
+
+          // Evitar bloqueo exacto en antiparalelo (180°)
+          let torque = vScale(cross, stiffness);
+          if (vDot(d.dir, targetDir) < -0.998 && vLen(cross) < 0.02) {
+            torque = [0, 0, 4.5];
+          }
+
+          d.omega[0] += (torque[0] - damping * d.omega[0]) * clampedDt;
+          d.omega[1] += (torque[1] - damping * d.omega[1]) * clampedDt;
+          d.omega[2] += (torque[2] - damping * d.omega[2]) * clampedDt;
+
+          // Integrar d(dir)/dt = omega × dir
+          const dDir = vCross(d.omega, d.dir);
+          d.dir = vNorm([
+            d.dir[0] + dDir[0] * clampedDt,
+            d.dir[1] + dDir[1] * clampedDt,
+            d.dir[2] + dDir[2] * clampedDt
+          ]);
+        }
+      }
+
+      /* ======================================================================
+         Render principal ordenado por profundidad 3D (Painter's Algorithm)
+         ====================================================================== */
+      function render() {
+        if (state.cacheDirty) rebuildCaches();
+
+        ctx.clearRect(0, 0, canvasW, canvasH);
+
+        drawIsoGridAndAxes();
+        drawFieldLines3D();
+        drawVectorGrid();
+
+        // Ordenar cables y brújulas por profundidad (lejanos primero, cercanos después)
+        const drawables = [];
+        for (const w of state.wires) {
+          drawables.push({
+            type: 'wire',
+            obj: w,
+            depth: project3D(w.x, w.y, w.z).depth
+          });
+        }
+        for (const d of state.dipoles) {
+          drawables.push({
+            type: 'dipole',
+            obj: d,
+            depth: project3D(d.x, d.y, d.z).depth
+          });
+        }
+        for (const c of state.charges) {
+          drawables.push({
+            type: 'charge',
+            obj: c,
+            depth: project3D(c.x, c.y, 0).depth
+          });
+        }
+        drawables.sort((a, b) => a.depth - b.depth);
+
+        for (const item of drawables) {
+          if (item.type === 'wire') drawWire3D(item.obj);
+          else if (item.type === 'dipole') drawDipole3D(item.obj);
+          else drawCharge3D(item.obj);
+        }
+
+        // Previsualización fantasma al colocar un nuevo elemento
+        if (state.cursorWorld && (state.mode === 'add-wire-up' || state.mode === 'add-wire-down' || state.mode === 'add-dipole' || state.mode === 'add-charge')) {
+          const x = snapVal(state.cursorWorld.x);
+          const y = snapVal(state.cursorWorld.y);
+          const p = project3D(x, y, 0);
+          ctx.save();
+          ctx.globalAlpha = 0.65;
+          ctx.strokeStyle = state.mode === 'add-charge'
+            ? '#ec4899'
+            : (state.mode === 'add-dipole' ? '#f43f5e' : (state.mode === 'add-wire-up' ? '#f59e0b' : '#38bdf8'));
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, 11, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      /* ======================================================================
+         Sincronización de UI lateral (Inspector y listas)
+         ====================================================================== */
+      function syncUI() {
+        renderLists();
+        renderInspector();
+      }
+
+      function renderLists() {
+        chargeCountEl.textContent = String(state.charges.length);
+        dipoleCountEl.textContent = String(state.dipoles.length);
+        wireCountEl.textContent = String(state.wires.length);
+
+        if (state.charges.length === 0) {
+          chargeListEl.innerHTML = '<div class="empty-msg">Sin cargas móviles. Usa «Carga q (v)» para colocar una en el plano XY.</div>';
+        } else {
+          chargeListEl.innerHTML = '';
+          for (const c of state.charges) {
+            const phys = computeChargePhysics(c);
+            const sel = state.selected && state.selected.type === 'charge' && state.selected.id === c.id;
+            const dotClass = c.qMicro >= 0 ? 'dot-charge-pos' : 'dot-charge-neg';
+            const row = document.createElement('div');
+            row.className = 'list-row' + (sel ? ' selected' : '');
+            row.innerHTML = `
+              <div class="list-row-left">
+                <span class="dot ${dotClass}"></span>
+                <div>
+                  <div class="list-row-title">${c.label} · ${c.qMicro > 0 ? '+' : ''}${c.qMicro} µC · v = (${c.vx}, ${c.vy}, ${c.vz}) m/s</div>
+                  <div class="list-row-sub">(${fmtCoord(c.x)}, ${fmtCoord(c.y)}, 0) m · F = ${formatSI(phys.Fmag, 'N')}</div>
+                </div>
+              </div>
+              <button type="button" class="mini-del" title="Eliminar carga">✕</button>
+            `;
+            row.addEventListener('click', (e) => {
+              if (e.target.classList.contains('mini-del')) {
+                deleteElement('charge', c.id);
+                return;
+              }
+              state.selected = { type: 'charge', id: c.id };
+              syncUI();
+            });
+            chargeListEl.appendChild(row);
+          }
+        }
+
+        if (state.dipoles.length === 0) {
+          dipoleListEl.innerHTML = '<div class="empty-msg">Sin brújulas. Usa «Brújula (Dipolo)» para añadir una.</div>';
+        } else {
+          dipoleListEl.innerHTML = '';
+          for (const d of state.dipoles) {
+            const phys = computeDipolePhysics(d);
+            const sel = state.selected && state.selected.type === 'dipole' && state.selected.id === d.id;
+            const row = document.createElement('div');
+            row.className = 'list-row' + (sel ? ' selected' : '');
+            row.innerHTML = `
+              <div class="list-row-left">
+                <span class="dot dot-dipole"></span>
+                <div>
+                  <div class="list-row-title">${d.label} ${d.manual ? '(Manual)' : '(Libre)'}</div>
+                  <div class="list-row-sub">(${fmtCoord(d.x)}, ${fmtCoord(d.y)}, ${fmtCoord(d.z)}) m · ${formatSI(phys.field.Bmag, 'T')}</div>
+                </div>
+              </div>
+              <button type="button" class="mini-del" title="Eliminar brújula">✕</button>
+            `;
+            row.addEventListener('click', (e) => {
+              if (e.target.classList.contains('mini-del')) {
+                deleteElement('dipole', d.id);
+                return;
+              }
+              state.selected = { type: 'dipole', id: d.id };
+              syncUI();
+            });
+            dipoleListEl.appendChild(row);
+          }
+        }
+
+        if (state.wires.length === 0) {
+          wireListEl.innerHTML = '<div class="empty-msg">Sin cables. Coloca un cable I↑ o I↓ sobre el plano.</div>';
+        } else {
+          wireListEl.innerHTML = '';
+          for (const w of state.wires) {
+            const sel = state.selected && state.selected.type === 'wire' && state.selected.id === w.id;
+            const dotClass = w.current >= 0 ? 'dot-up' : 'dot-down';
+            const row = document.createElement('div');
+            row.className = 'list-row' + (sel ? ' selected' : '');
+            row.innerHTML = `
+              <div class="list-row-left">
+                <span class="dot ${dotClass}"></span>
+                <div>
+                  <div class="list-row-title">${w.label} · ${w.current > 0 ? '+' : ''}${w.current} A (Eje ${w.axis.toUpperCase()})</div>
+                  <div class="list-row-sub">(${fmtCoord(w.x)}, ${fmtCoord(w.y)}, ${fmtCoord(w.z)}) m</div>
+                </div>
+              </div>
+              <button type="button" class="mini-del" title="Eliminar cable">✕</button>
+            `;
+            row.addEventListener('click', (e) => {
+              if (e.target.classList.contains('mini-del')) {
+                deleteElement('wire', w.id);
+                return;
+              }
+              state.selected = { type: 'wire', id: w.id };
+              syncUI();
+            });
+            wireListEl.appendChild(row);
+          }
+        }
+      }
+
+      function renderInspector() {
+        if (!state.selected) {
+          inspectorContent.innerHTML = '<div class="empty-msg">Selecciona un cable o una brújula en el escenario 3D para inspeccionar y editar sus valores.</div>';
+          return;
+        }
+
+        if (state.selected.type === 'wire') {
+          const w = state.wires.find((item) => item.id === state.selected.id);
+          if (!w) {
+            state.selected = null;
+            renderInspector();
+            return;
+          }
+          const isPos = w.current >= 0;
+          const handText = w.axis === 'z'
+            ? (isPos ? 'Pulgar hacia +Z (arriba) → campo B gira en sentido antihorario visto desde arriba.' : 'Pulgar hacia −Z (abajo) → campo B gira en sentido horario visto desde arriba.')
+            : `Pulgar en sentido ${isPos ? '+' : '−'}${w.axis.toUpperCase()} → líneas de campo B concéntricas perpendiculares al eje ${w.axis.toUpperCase()}.`;
+
+          inspectorContent.innerHTML = `
+            <div class="inspector-header">
+              <span class="inspector-badge">
+                <span class="dot ${isPos ? 'dot-up' : 'dot-down'}"></span>
+                Cable ${w.label}
+              </span>
+              <div class="toolbar-group">
+                <button type="button" class="btn btn-subtle" id="flipCurrentBtn" title="Invertir sentido de la corriente">± Invertir I</button>
+                <button type="button" class="btn btn-danger" id="delSelectedBtn">Borrar</button>
+              </div>
+            </div>
+
+            <div class="slider-block">
+              <div class="slider-header">
+                <span>Intensidad de corriente (I)</span>
+                <strong id="wireCurrentVal">${w.current > 0 ? '+' : ''}${w.current} A</strong>
+              </div>
+              <input id="wireCurrentSlider" type="range" min="-50" max="50" step="1" value="${w.current}" />
+            </div>
+
+            <div class="field-group">
+              <label for="wireAxisSelect">Orientación del conductor</label>
+              <select id="wireAxisSelect" class="select-input">
+                <option value="z" ${w.axis === 'z' ? 'selected' : ''}>Vertical — Eje Z (perpendicular al plano XY)</option>
+                <option value="x" ${w.axis === 'x' ? 'selected' : ''}>Horizontal — Eje X</option>
+                <option value="y" ${w.axis === 'y' ? 'selected' : ''}>Horizontal — Eje Y</option>
+              </select>
+            </div>
+
+            <div class="coords-row">
+              <div class="field-group">
+                <label>x (m)</label>
+                <input id="wireX" class="num-input" type="number" step="0.1" value="${w.x.toFixed(2)}" />
+              </div>
+              <div class="field-group">
+                <label>y (m)</label>
+                <input id="wireY" class="num-input" type="number" step="0.1" value="${w.y.toFixed(2)}" />
+              </div>
+              <div class="field-group">
+                <label>z (m)</label>
+                <input id="wireZ" class="num-input" type="number" step="0.1" value="${w.z.toFixed(2)}" />
+              </div>
+            </div>
+
+            <div class="rule-note">
+              <strong>Regla de la mano derecha:</strong> ${handText}
+            </div>
+          `;
+
+          document.getElementById('flipCurrentBtn').addEventListener('click', () => {
+            w.current = -w.current;
+            state.cacheDirty = true;
+            syncUI();
+          });
+          document.getElementById('delSelectedBtn').addEventListener('click', () => deleteElement('wire', w.id));
+          document.getElementById('wireCurrentSlider').addEventListener('input', (e) => {
+            w.current = parseFloat(e.target.value);
+            document.getElementById('wireCurrentVal').textContent = `${w.current > 0 ? '+' : ''}${w.current} A`;
+            state.cacheDirty = true;
+            renderLists();
+          });
+          document.getElementById('wireAxisSelect').addEventListener('change', (e) => {
+            w.axis = e.target.value;
+            state.cacheDirty = true;
+            syncUI();
+          });
+          ['wireX', 'wireY', 'wireZ'].forEach((id, idx) => {
+            document.getElementById(id).addEventListener('change', (e) => {
+              const val = parseFloat(e.target.value);
+              if (!Number.isFinite(val)) return;
+              if (idx === 0) w.x = val;
+              if (idx === 1) w.y = val;
+              if (idx === 2) w.z = val;
+              state.cacheDirty = true;
+              renderLists();
+            });
+          });
+          return;
+        }
+
+        if (state.selected.type === 'charge') {
+          const c = state.charges.find((item) => item.id === state.selected.id);
+          if (!c) {
+            state.selected = null;
+            renderInspector();
+            return;
+          }
+          const dotClass = c.qMicro >= 0 ? 'dot-charge-pos' : 'dot-charge-neg';
+
+          inspectorContent.innerHTML = `
+            <div class="inspector-header">
+              <span class="inspector-badge">
+                <span class="dot ${dotClass}"></span>
+                Carga móvil ${c.label} (plano XY)
+              </span>
+              <div class="toolbar-group">
+                <button type="button" class="btn btn-subtle" id="flipChargeBtn" title="Invertir el signo de la carga">± Invertir q</button>
+                <button type="button" class="btn btn-danger" id="delSelectedBtn">Borrar</button>
+              </div>
+            </div>
+
+            <div class="slider-block">
+              <div class="slider-header">
+                <span>Carga eléctrica (q)</span>
+                <strong id="chargeQVal">${c.qMicro > 0 ? '+' : ''}${c.qMicro.toFixed(1).replace('.', ',')} µC</strong>
+              </div>
+              <input id="chargeQSlider" type="range" min="-20" max="20" step="0.5" value="${c.qMicro}" />
+            </div>
+
+            <div class="panel-title" style="margin-top:2px;">
+              <span>Velocidad 3D <span class="vec">v</span> = (v<sub>x</sub>, v<sub>y</sub>, v<sub>z</sub>) m/s</span>
+              <span class="toolbar-group" style="gap:4px;">
+                <button type="button" class="cam-btn" id="velPresetX" title="v = (1, 0, 0)">+X</button>
+                <button type="button" class="cam-btn" id="velPresetY" title="v = (0, 1, 0)">+Y</button>
+                <button type="button" class="cam-btn" id="velPresetZ" title="v = (0, 0, 1)">+Z</button>
+              </span>
+            </div>
+
+            <div class="coords-row">
+              <div class="field-group">
+                <label for="chargeVx">v<sub>x</sub> (m/s)</label>
+                <input id="chargeVx" class="num-input" type="number" step="0.5" value="${c.vx}" />
+              </div>
+              <div class="field-group">
+                <label for="chargeVy">v<sub>y</sub> (m/s)</label>
+                <input id="chargeVy" class="num-input" type="number" step="0.5" value="${c.vy}" />
+              </div>
+              <div class="field-group">
+                <label for="chargeVz">v<sub>z</sub> (m/s)</label>
+                <input id="chargeVz" class="num-input" type="number" step="0.5" value="${c.vz}" />
+              </div>
+            </div>
+
+            <div class="slider-block">
+              <div class="slider-header">
+                <span>v<sub>x</sub></span>
+                <strong id="chargeVxSliderVal">${c.vx.toFixed(1).replace('.', ',')} m/s</strong>
+              </div>
+              <input id="chargeVxSlider" type="range" min="-10" max="10" step="0.5" value="${Math.max(-10, Math.min(10, c.vx))}" />
+            </div>
+            <div class="slider-block">
+              <div class="slider-header">
+                <span>v<sub>y</sub></span>
+                <strong id="chargeVySliderVal">${c.vy.toFixed(1).replace('.', ',')} m/s</strong>
+              </div>
+              <input id="chargeVySlider" type="range" min="-10" max="10" step="0.5" value="${Math.max(-10, Math.min(10, c.vy))}" />
+            </div>
+            <div class="slider-block">
+              <div class="slider-header">
+                <span>v<sub>z</sub> (componente vertical 3D)</span>
+                <strong id="chargeVzSliderVal">${c.vz.toFixed(1).replace('.', ',')} m/s</strong>
+              </div>
+              <input id="chargeVzSlider" type="range" min="-10" max="10" step="0.5" value="${Math.max(-10, Math.min(10, c.vz))}" />
+            </div>
+
+            <div class="coords-row">
+              <div class="field-group">
+                <label>x (m)</label>
+                <input id="chargeX" class="num-input" type="number" step="0.1" value="${c.x.toFixed(2)}" />
+              </div>
+              <div class="field-group">
+                <label>y (m)</label>
+                <input id="chargeY" class="num-input" type="number" step="0.1" value="${c.y.toFixed(2)}" />
+              </div>
+              <div class="field-group">
+                <label>z (plano XY)</label>
+                <input class="num-input" type="text" value="0,00" disabled title="La carga está fijada en el plano XY (z = 0)" />
+              </div>
+            </div>
+
+            <div id="chargeMetricsContainer"></div>
+          `;
+
+          document.getElementById('flipChargeBtn').addEventListener('click', () => {
+            c.qMicro = -c.qMicro;
+            syncUI();
+          });
+          document.getElementById('delSelectedBtn').addEventListener('click', () => deleteElement('charge', c.id));
+          document.getElementById('chargeQSlider').addEventListener('input', (e) => {
+            c.qMicro = parseFloat(e.target.value);
+            document.getElementById('chargeQVal').textContent = `${c.qMicro > 0 ? '+' : ''}${c.qMicro.toFixed(1).replace('.', ',')} µC`;
+            updateChargeMetricsLive(c);
+            renderLists();
+          });
+
+          const syncVelUI = () => {
+            document.getElementById('chargeVx').value = String(c.vx);
+            document.getElementById('chargeVy').value = String(c.vy);
+            document.getElementById('chargeVz').value = String(c.vz);
+            document.getElementById('chargeVxSlider').value = String(Math.max(-10, Math.min(10, c.vx)));
+            document.getElementById('chargeVySlider').value = String(Math.max(-10, Math.min(10, c.vy)));
+            document.getElementById('chargeVzSlider').value = String(Math.max(-10, Math.min(10, c.vz)));
+            document.getElementById('chargeVxSliderVal').textContent = `${c.vx.toFixed(1).replace('.', ',')} m/s`;
+            document.getElementById('chargeVySliderVal').textContent = `${c.vy.toFixed(1).replace('.', ',')} m/s`;
+            document.getElementById('chargeVzSliderVal').textContent = `${c.vz.toFixed(1).replace('.', ',')} m/s`;
+            updateChargeMetricsLive(c);
+            renderLists();
+          };
+
+          document.getElementById('velPresetX').addEventListener('click', () => { c.vx = 1; c.vy = 0; c.vz = 0; syncVelUI(); });
+          document.getElementById('velPresetY').addEventListener('click', () => { c.vx = 0; c.vy = 1; c.vz = 0; syncVelUI(); });
+          document.getElementById('velPresetZ').addEventListener('click', () => { c.vx = 0; c.vy = 0; c.vz = 1; syncVelUI(); });
+
+          [
+            ['chargeVx', 'chargeVxSlider', 'vx'],
+            ['chargeVy', 'chargeVySlider', 'vy'],
+            ['chargeVz', 'chargeVzSlider', 'vz']
+          ].forEach(([numId, slId, prop]) => {
+            document.getElementById(numId).addEventListener('input', (e) => {
+              const val = parseFloat(e.target.value);
+              if (!Number.isFinite(val)) return;
+              c[prop] = val;
+              document.getElementById(slId).value = String(Math.max(-10, Math.min(10, val)));
+              document.getElementById(`${slId}Val`).textContent = `${val.toFixed(1).replace('.', ',')} m/s`;
+              updateChargeMetricsLive(c);
+              renderLists();
+            });
+            document.getElementById(slId).addEventListener('input', (e) => {
+              const val = parseFloat(e.target.value);
+              c[prop] = val;
+              document.getElementById(numId).value = String(val);
+              document.getElementById(`${slId}Val`).textContent = `${val.toFixed(1).replace('.', ',')} m/s`;
+              updateChargeMetricsLive(c);
+              renderLists();
+            });
+          });
+          ['chargeX', 'chargeY'].forEach((id, idx) => {
+            document.getElementById(id).addEventListener('change', (e) => {
+              const val = parseFloat(e.target.value);
+              if (!Number.isFinite(val)) return;
+              if (idx === 0) c.x = val;
+              if (idx === 1) c.y = val;
+              updateChargeMetricsLive(c);
+              renderLists();
+            });
+          });
+
+          updateChargeMetricsLive(c);
+          return;
+        }
+
+        // Inspector de Brújula / Dipolo magnético
+        const d = state.dipoles.find((item) => item.id === state.selected.id);
+        if (!d) {
+          state.selected = null;
+          renderInspector();
+          return;
+        }
+
+        inspectorContent.innerHTML = `
+          <div class="inspector-header">
+            <span class="inspector-badge">
+              <span class="dot dot-dipole"></span>
+              Brújula ${d.label} (Dipolo)
+            </span>
+            <button type="button" class="btn btn-danger" id="delSelectedBtn">Borrar</button>
+          </div>
+
+          <div class="seg-row">
+            <button type="button" class="seg-opt ${!d.manual ? 'active' : ''}" id="dipoleModeFree">Libre (se alinea con B)</button>
+            <button type="button" class="seg-opt ${d.manual ? 'active' : ''}" id="dipoleModeManual">Manual (medir par τ)</button>
+          </div>
+
+          <div class="slider-block" id="manualAngleWrap" style="display:${d.manual ? 'flex' : 'none'}">
+            <div class="slider-header">
+              <span>Orientación manual del dipolo (θ<sub>μ</sub>)</span>
+              <strong id="dipoleAngleVal">${Math.round(d.manualAzimuth)}°</strong>
+            </div>
+            <input id="dipoleAngleSlider" type="range" min="-180" max="180" step="1" value="${Math.round(d.manualAzimuth)}" />
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-header">
+              <span>Momento dipolar magnético (|μ|)</span>
+              <strong id="dipoleMuVal">${d.mu.toFixed(2).replace('.', ',')} A·m²</strong>
+            </div>
+            <input id="dipoleMuSlider" type="range" min="0.05" max="5" step="0.05" value="${d.mu}" />
+          </div>
+
+          <div class="coords-row">
+            <div class="field-group">
+              <label>x (m)</label>
+              <input id="dipX" class="num-input" type="number" step="0.1" value="${d.x.toFixed(2)}" />
+            </div>
+            <div class="field-group">
+              <label>y (m)</label>
+              <input id="dipY" class="num-input" type="number" step="0.1" value="${d.y.toFixed(2)}" />
+            </div>
+            <div class="field-group">
+              <label>z (m)</label>
+              <input id="dipZ" class="num-input" type="number" step="0.1" value="${d.z.toFixed(2)}" />
+            </div>
+          </div>
+
+          <div id="dipoleMetricsContainer"></div>
+        `;
+
+        document.getElementById('delSelectedBtn').addEventListener('click', () => deleteElement('dipole', d.id));
+        document.getElementById('dipoleModeFree').addEventListener('click', () => {
+          d.manual = false;
+          syncUI();
+        });
+        document.getElementById('dipoleModeManual').addEventListener('click', () => {
+          d.manual = true;
+          d.manualAzimuth = Math.round((Math.atan2(d.dir[1], d.dir[0]) * 180) / Math.PI);
+          syncUI();
+        });
+        document.getElementById('dipoleAngleSlider').addEventListener('input', (e) => {
+          d.manualAzimuth = parseFloat(e.target.value);
+          document.getElementById('dipoleAngleVal').textContent = `${Math.round(d.manualAzimuth)}°`;
+          const rad = (d.manualAzimuth * Math.PI) / 180;
+          d.dir = [Math.cos(rad), Math.sin(rad), 0];
+          updateDipoleMetricsLive(d);
+        });
+        document.getElementById('dipoleMuSlider').addEventListener('input', (e) => {
+          d.mu = parseFloat(e.target.value);
+          document.getElementById('dipoleMuVal').textContent = `${d.mu.toFixed(2).replace('.', ',')} A·m²`;
+          updateDipoleMetricsLive(d);
+        });
+        ['dipX', 'dipY', 'dipZ'].forEach((id, idx) => {
+          document.getElementById(id).addEventListener('change', (e) => {
+            const val = parseFloat(e.target.value);
+            if (!Number.isFinite(val)) return;
+            if (idx === 0) d.x = val;
+            if (idx === 1) d.y = val;
+            if (idx === 2) d.z = val;
+            updateDipoleMetricsLive(d);
+            renderLists();
+          });
+        });
+
+        updateDipoleMetricsLive(d);
+      }
+
+      function updateDipoleMetricsLive(dipole) {
+        const container = document.getElementById('dipoleMetricsContainer');
+        if (!container) return;
+        const phys = computeDipolePhysics(dipole);
+        const f = phys.field;
+
+        if (f.singular) {
+          container.innerHTML = `<div class="singularity-warn">La brújula está sobre un cable conductor (r &lt; ${SINGULARITY_RADIUS} m). Desplázala ligeramente para medir B.</div>`;
+          return;
+        }
+
+        let breakdownHtml = '';
+        if (f.contributions.length > 0) {
+          const rows = f.contributions.map((c) => `
+            <tr>
+              <td>${c.wire.label} (${c.wire.current > 0 ? '+' : ''}${c.wire.current} A)</td>
+              <td>${c.r.toFixed(2).replace('.', ',')} m</td>
+              <td>${formatSI(c.Bmag, 'T', 2)}</td>
+            </tr>
+          `).join('');
+          breakdownHtml = `
+            <button type="button" class="breakdown-toggle" id="toggleBreakdownBtn">
+              <span>Desglose por cada cable (${f.contributions.length})</span>
+              <span>${state.breakdownOpen ? '▲' : '▼'}</span>
+            </button>
+            <div style="display:${state.breakdownOpen ? 'block' : 'none'}">
+              <table class="breakdown-table">
+                <thead><tr><th>Cable</th><th>Dist. d</th><th>|Bᵢ|</th></tr></thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+          `;
+        }
+
+        container.innerHTML = `
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div class="metric-box accent-field">
+              <span class="metric-label">Campo magnético total (<span class="vec">B</span>)</span>
+              <span class="metric-main">${formatSI(f.Bmag, 'T', 2)}</span>
+              <span class="metric-sub">${formatSci(f.Bmag, 'T')} · θ = ${f.angleXY.toFixed(1).replace('.', ',')}°</span>
+              <span class="metric-sub">B = (${formatSI(f.Bx, 'T', 1)}, ${formatSI(f.By, 'T', 1)}, ${formatSI(f.Bz, 'T', 1)})</span>
+            </div>
+
+            <div class="metric-box accent-torque">
+              <span class="metric-label">Par motor (<span class="vec">τ</span> = <span class="vec">μ</span> × <span class="vec">B</span>) y Energía (U)</span>
+              <span class="metric-main">|τ| = ${formatSI(phys.tauMag, 'N·m', 2)}</span>
+              <span class="metric-sub">Ángulo (μ, B) = ${phys.alignDeg.toFixed(1).replace('.', ',')}° · U = ${formatSI(phys.U, 'J', 2)}</span>
+            </div>
+
+            <div class="metric-box accent-force">
+              <span class="metric-label">Fuerza en campo no uniforme (<span class="vec">F</span> = ∇(μ·B))</span>
+              <span class="metric-main">|F| = ${formatSI(phys.Fmag, 'N', 2)}</span>
+              <span class="metric-sub">${phys.alignDeg < 90 ? 'Atraída hacia la zona de mayor |B|' : 'Empujada hacia la zona de menor |B|'}</span>
+            </div>
+
+            ${breakdownHtml}
+          </div>
+        `;
+
+        const btn = document.getElementById('toggleBreakdownBtn');
+        if (btn) {
+          btn.addEventListener('click', () => {
+            state.breakdownOpen = !state.breakdownOpen;
+            updateDipoleMetricsLive(dipole);
+          });
+        }
+      }
+
+      function updateChargeMetricsLive(charge) {
+        const container = document.getElementById('chargeMetricsContainer');
+        if (!container) return;
+        const phys = computeChargePhysics(charge);
+        const f = phys.field;
+
+        if (f.singular) {
+          container.innerHTML = `<div class="singularity-warn">La carga está sobre un cable conductor (r &lt; ${SINGULARITY_RADIUS} m). Desplázala en el plano XY para medir la fuerza de Lorentz.</div>`;
+          return;
+        }
+
+        let breakdownHtml = '';
+        if (f.contributions.length > 0) {
+          const rows = f.contributions.map((c) => `
+            <tr>
+              <td>${c.wire.label} (${c.wire.current > 0 ? '+' : ''}${c.wire.current} A)</td>
+              <td>${c.r.toFixed(2).replace('.', ',')} m</td>
+              <td>${formatSI(c.Bmag, 'T', 2)}</td>
+            </tr>
+          `).join('');
+          breakdownHtml = `
+            <button type="button" class="breakdown-toggle" id="toggleChargeBreakdownBtn">
+              <span>Desglose de B por cable (${f.contributions.length})</span>
+              <span>${state.breakdownOpen ? '▲' : '▼'}</span>
+            </button>
+            <div style="display:${state.breakdownOpen ? 'block' : 'none'}">
+              <table class="breakdown-table">
+                <thead><tr><th>Cable</th><th>Dist. d</th><th>|Bᵢ|</th></tr></thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+          `;
+        }
+
+        container.innerHTML = `
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div class="metric-box accent-force">
+              <span class="metric-label">Fuerza de Lorentz (<span class="vec">F</span> = q · <span class="vec">v</span> × <span class="vec">B</span>)</span>
+              <span class="metric-main">${formatSI(phys.Fmag, 'N', 2)}</span>
+              <span class="metric-sub">${formatSci(phys.Fmag, 'N')} · ${phys.dirLabel}</span>
+              <span class="metric-sub">F = (${formatSI(phys.F[0], 'N', 1)}, ${formatSI(phys.F[1], 'N', 1)}, ${formatSI(phys.F[2], 'N', 1)})</span>
+            </div>
+
+            <div class="metric-box accent-field">
+              <span class="metric-label">Campo <span class="vec">B</span> y Velocidad <span class="vec">v</span></span>
+              <span class="metric-main">|B| = ${formatSI(f.Bmag, 'T', 2)} · ∠(<span class="vec">v</span>, <span class="vec">B</span>) = ${phys.angleVB.toFixed(1).replace('.', ',')}°</span>
+              <span class="metric-sub">sen θ = ${phys.sinTheta.toFixed(3).replace('.', ',')} · |v| = ${phys.speed.toFixed(2).replace('.', ',')} m/s</span>
+              <span class="metric-sub">v = (${phys.vVec[0].toFixed(2).replace('.', ',')}, ${phys.vVec[1].toFixed(2).replace('.', ',')}, ${phys.vVec[2].toFixed(2).replace('.', ',')}) m/s</span>
+            </div>
+
+            <div class="rule-note">
+              <strong>Truco 3D:</strong> prueba <strong>+Z</strong> (v = (0, 0, 1)) para ver cómo una carga moviéndose paralela al cable siente una fuerza radial horizontal hacia el conductor.
+            </div>
+
+            ${breakdownHtml}
+          </div>
+        `;
+
+        const btn = document.getElementById('toggleChargeBreakdownBtn');
+        if (btn) {
+          btn.addEventListener('click', () => {
+            state.breakdownOpen = !state.breakdownOpen;
+            updateChargeMetricsLive(charge);
+          });
+        }
+      }
+
+      /* ======================================================================
+         Gestión de cables, brújulas y escenas de ejemplo (presets)
+         ====================================================================== */
+      function addWire(x, y, z, current, axis = 'z') {
+        const id = state.nextWireId++;
+        const wire = {
+          id,
+          label: `I${id}`,
+          x, y, z,
+          current,
+          axis
+        };
+        state.wires.push(wire);
+        state.selected = { type: 'wire', id };
+        state.cacheDirty = true;
+        syncUI();
+        return wire;
+      }
+
+      function addDipole(x, y, z, mu = 0.5, manual = false, manualAzimuth = 0) {
+        const id = state.nextDipoleId++;
+        const f = computeMagneticFieldAt(x, y, z, true);
+        const initDir = manual
+          ? [Math.cos((manualAzimuth * Math.PI) / 180), Math.sin((manualAzimuth * Math.PI) / 180), 0]
+          : (f.Bmag > 1e-13 ? vNorm([f.Bx, f.By, f.Bz]) : [1, 0, 0]);
+        const dipole = {
+          id,
+          label: `D${id}`,
+          x, y, z,
+          mu,
+          manual,
+          manualAzimuth,
+          dir: initDir,
+          omega: [0, 0, 0]
+        };
+        state.dipoles.push(dipole);
+        state.selected = { type: 'dipole', id };
+        syncUI();
+        return dipole;
+      }
+
+      function addCharge(x, y, qMicro = 2.0, vx = 1, vy = 0, vz = 0) {
+        const id = state.nextChargeId++;
+        const charge = {
+          id,
+          label: `Q${id}`,
+          x, y, z: 0,
+          qMicro,
+          vx, vy, vz
+        };
+        state.charges.push(charge);
+        state.selected = { type: 'charge', id };
+        syncUI();
+        return charge;
+      }
+
+      function deleteElement(type, id) {
+        if (type === 'wire') {
+          state.wires = state.wires.filter((w) => w.id !== id);
+          state.cacheDirty = true;
+        } else if (type === 'dipole') {
+          state.dipoles = state.dipoles.filter((d) => d.id !== id);
+        } else if (type === 'charge') {
+          state.charges = state.charges.filter((c) => c.id !== id);
+        }
+        if (state.selected && state.selected.type === type && state.selected.id === id) {
+          state.selected = null;
+        }
+        syncUI();
+      }
+
+      function loadPreset(name) {
+        state.wires = [];
+        state.dipoles = [];
+        state.charges = [];
+        state.nextWireId = 1;
+        state.nextDipoleId = 1;
+        state.nextChargeId = 1;
+        state.selected = null;
+
+        if (name === 'inicio') {
+          addWire(0, 0, 0, 15, 'z');
+          addCharge(1.2, 0, 2.0, 1, 0, 0);
+          addDipole(0, 1.35, 0, 0.5);
+          state.selected = { type: 'charge', id: 1 };
+        } else if (name === 'oersted') {
+          addWire(0, 0, 0, 15, 'z');
+          addDipole(1.3, 0, 0, 0.5);
+          addDipole(0, 1.3, 0, 0.5);
+          addDipole(-0.95, -0.95, 0, 0.5);
+          state.selected = { type: 'dipole', id: 1 };
+        } else if (name === 'lorentz') {
+          addWire(0, 0, 0, 15, 'z');
+          addCharge(1.2, 0, 2.0, 1, 0, 0);
+          addCharge(-1.35, -0.55, -2.0, 0, 0, 1);
+          addDipole(0, 1.4, 0, 0.5);
+          state.selected = { type: 'charge', id: 1 };
+        } else if (name === 'parallel') {
+          addWire(-1.1, 0, 0, 15, 'z');
+          addWire(1.1, 0, 0, 15, 'z');
+          addDipole(0, 0, 0, 0.5);
+          addDipole(0, 1.4, 0, 0.5);
+          state.selected = { type: 'dipole', id: 2 };
+        } else if (name === 'antiparallel') {
+          addWire(-1.1, 0, 0, 15, 'z');
+          addWire(1.1, 0, 0, -15, 'z');
+          addDipole(0, 0, 0, 0.5);
+          addDipole(0, 1.4, 0, 0.5);
+          state.selected = { type: 'dipole', id: 1 };
+        } else if (name === 'horizontal') {
+          addWire(0, 0, 0.6, 18, 'x');
+          addDipole(0, 0, 0, 0.5);
+          addDipole(0, 1.0, 0.6, 0.5);
+          addDipole(0, -1.0, 0.6, 0.5);
+          state.selected = { type: 'dipole', id: 1 };
+        } else if (name === 'quad') {
+          addWire(-1.2, -1.2, 0, 15, 'z');
+          addWire(1.2, -1.2, 0, -15, 'z');
+          addWire(1.2, 1.2, 0, 15, 'z');
+          addWire(-1.2, 1.2, 0, -15, 'z');
+          addDipole(0, 0, 0, 0.5);
+          addDipole(0, 1.6, 0, 0.5);
+          state.selected = { type: 'dipole', id: 2 };
+        }
+
+        state.cacheDirty = true;
+        syncUI();
+      }
+
+      /* ======================================================================
+         Detección de clic (Hit-Testing) e Interacción 3D
+         ====================================================================== */
+      function hitTest(sx, sy) {
+        // 1) Prioridad a los tiradores de velocidad v de las cargas móviles
+        for (const c of state.charges) {
+          if (Math.hypot(c.vx, c.vy, c.vz) <= 1e-6) continue;
+          const tip = getChargeVelTipWorld(c);
+          const pt = project3D(tip.x, tip.y, tip.z);
+          if (Math.hypot(sx - pt.sx, sy - pt.sy) < 16) {
+            return { type: 'charge-vel', id: c.id, obj: c };
+          }
+        }
+
+        let best = null;
+        let bestDist = 24;
+
+        for (const c of state.charges) {
+          const p = project3D(c.x, c.y, 0);
+          const dist = Math.hypot(sx - p.sx, sy - p.sy);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = { type: 'charge', id: c.id, obj: c };
+          }
+        }
+        for (const d of state.dipoles) {
+          const p = project3D(d.x, d.y, d.z);
+          const dist = Math.hypot(sx - p.sx, sy - p.sy);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = { type: 'dipole', id: d.id, obj: d };
+          }
+        }
+        for (const w of state.wires) {
+          const p = project3D(w.x, w.y, w.z);
+          const dist = Math.hypot(sx - p.sx, sy - p.sy);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = { type: 'wire', id: w.id, obj: w };
+          }
+        }
+        return best;
+      }
+
+      function setMode(mode) {
+        state.mode = mode;
+        document.querySelectorAll('.mode-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.mode === mode);
+        });
+        canvas.style.cursor = mode === 'select' ? 'default' : 'crosshair';
+      }
+
+      function updateCursorReadout() {
+        if (!state.cursorWorld) return;
+        const { x, y } = state.cursorWorld;
+        const f = computeMagneticFieldAt(x, y, 0, false);
+        if (f.singular) {
+          cursorReadoutEl.innerHTML = `(${fmtCoord(x)}, ${fmtCoord(y)}, 0) m · <strong>Sobre cable conductor</strong>`;
+        } else {
+          cursorReadoutEl.innerHTML = `(${fmtCoord(x)}, ${fmtCoord(y)}, 0) m · |B| = <strong>${formatSI(f.Bmag, 'T', 2)}</strong> · θ = ${f.angleXY.toFixed(0)}°`;
+        }
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+
+        // Botón derecho o Shift+clic -> orbitar cámara 3D isométrica
+        if (e.button === 2 || e.shiftKey || e.button === 1) {
+          state.dragging = {
+            kind: 'orbit',
+            startX: sx,
+            startY: sy,
+            startYaw: state.camera.yaw,
+            startPitch: state.camera.pitch
+          };
+          canvas.setPointerCapture(e.pointerId);
+          return;
+        }
+
+        const hit = hitTest(sx, sy);
+
+        if (state.mode === 'delete') {
+          if (hit) deleteElement(hit.type === 'charge-vel' ? 'charge' : hit.type, hit.id);
+          return;
+        }
+
+        if (state.mode === 'add-wire-up' || state.mode === 'add-wire-down') {
+          const wPos = screenToPlaneZ(sx, sy, 0);
+          const mag = Math.max(1, Math.min(50, parseFloat(defCurrentEl.value) || 15));
+          const curr = state.mode === 'add-wire-up' ? mag : -mag;
+          const axis = defAxisEl.value || 'z';
+          addWire(snapVal(wPos.x), snapVal(wPos.y), 0, curr, axis);
+          return;
+        }
+
+        if (state.mode === 'add-dipole') {
+          const wPos = screenToPlaneZ(sx, sy, 0);
+          const mu = Math.max(0.05, parseFloat(defMuEl.value) || 0.5);
+          addDipole(snapVal(wPos.x), snapVal(wPos.y), 0, mu);
+          return;
+        }
+
+        if (state.mode === 'add-charge') {
+          const wPos = screenToPlaneZ(sx, sy, 0);
+          const qMicro = Number.isFinite(parseFloat(defChargeQEl.value)) ? parseFloat(defChargeQEl.value) : 2.0;
+          const vx = Number.isFinite(parseFloat(defChargeVxEl.value)) ? parseFloat(defChargeVxEl.value) : 1;
+          const vy = Number.isFinite(parseFloat(defChargeVyEl.value)) ? parseFloat(defChargeVyEl.value) : 0;
+          const vz = Number.isFinite(parseFloat(defChargeVzEl.value)) ? parseFloat(defChargeVzEl.value) : 0;
+          addCharge(snapVal(wPos.x), snapVal(wPos.y), qMicro, vx, vy, vz);
+          return;
+        }
+
+        // Modo 'select': arrastrar punta de velocidad, elemento o desplazar plano (pan)
+        if (hit && hit.type === 'charge-vel') {
+          state.selected = { type: 'charge', id: hit.id };
+          state.dragging = { kind: 'charge-vel', obj: hit.obj };
+          canvas.setPointerCapture(e.pointerId);
+          syncUI();
+        } else if (hit) {
+          state.selected = { type: hit.type, id: hit.id };
+          const obj = hit.obj;
+          const wPos = screenToPlaneZ(sx, sy, obj.z);
+          state.dragging = {
+            kind: 'element',
+            type: hit.type,
+            obj,
+            offsetX: obj.x - wPos.x,
+            offsetY: obj.y - wPos.y
+          };
+          canvas.setPointerCapture(e.pointerId);
+          syncUI();
+        } else {
+          state.dragging = {
+            kind: 'pan',
+            startX: sx,
+            startY: sy,
+            startPanX: state.camera.panX,
+            startPanY: state.camera.panY
+          };
+          canvas.setPointerCapture(e.pointerId);
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+
+        state.cursorWorld = screenToPlaneZ(sx, sy, 0);
+        updateCursorReadout();
+
+        if (state.dragging) {
+          if (state.dragging.kind === 'orbit') {
+            const dx = sx - state.dragging.startX;
+            const dy = sy - state.dragging.startY;
+            state.camera.yaw = state.dragging.startYaw - dx * 0.008;
+            state.camera.pitch = Math.max(0.18, Math.min(Math.PI / 2 - 0.02, state.dragging.startPitch + dy * 0.007));
+            updateCamButtons();
+            return;
+          }
+          if (state.dragging.kind === 'pan') {
+            state.camera.panX = state.dragging.startPanX + (sx - state.dragging.startX);
+            state.camera.panY = state.dragging.startPanY + (sy - state.dragging.startY);
+            return;
+          }
+          if (state.dragging.kind === 'charge-vel') {
+            const c = state.dragging.obj;
+            const tip = getChargeVelTipWorld(c);
+            const wPos = screenToPlaneZ(sx, sy, tip.z);
+            const dx = wPos.x - c.x;
+            const dy = wPos.y - c.y;
+            const horizLen = Math.hypot(dx, dy);
+            const scaleSpeed = Math.max(0, Math.min(10, horizLen * 3.5));
+            const ang = Math.atan2(dy, dx);
+            c.vx = Math.round(scaleSpeed * Math.cos(ang) * 2) / 2;
+            c.vy = Math.round(scaleSpeed * Math.sin(ang) * 2) / 2;
+
+            const vxIn = document.getElementById('chargeVx');
+            const vyIn = document.getElementById('chargeVy');
+            const vxSl = document.getElementById('chargeVxSlider');
+            const vySl = document.getElementById('chargeVySlider');
+            const vxVal = document.getElementById('chargeVxSliderVal');
+            const vyVal = document.getElementById('chargeVySliderVal');
+            if (vxIn) vxIn.value = String(c.vx);
+            if (vyIn) vyIn.value = String(c.vy);
+            if (vxSl) vxSl.value = String(Math.max(-10, Math.min(10, c.vx)));
+            if (vySl) vySl.value = String(Math.max(-10, Math.min(10, c.vy)));
+            if (vxVal) vxVal.textContent = `${c.vx.toFixed(1).replace('.', ',')} m/s`;
+            if (vyVal) vyVal.textContent = `${c.vy.toFixed(1).replace('.', ',')} m/s`;
+
+            updateChargeMetricsLive(c);
+            renderLists();
+            return;
+          }
+          if (state.dragging.kind === 'element') {
+            const obj = state.dragging.obj;
+            const wPos = screenToPlaneZ(sx, sy, obj.z);
+            obj.x = snapVal(Math.max(-4.5, Math.min(4.5, wPos.x + state.dragging.offsetX)));
+            obj.y = snapVal(Math.max(-4.5, Math.min(4.5, wPos.y + state.dragging.offsetY)));
+            if (state.dragging.type === 'wire') {
+              state.cacheDirty = true;
+            }
+            if (state.selected && state.selected.type === 'dipole') {
+              const selDip = state.dipoles.find((item) => item.id === state.selected.id);
+              if (selDip) updateDipoleMetricsLive(selDip);
+            } else if (state.selected && state.selected.type === 'charge') {
+              const selCh = state.charges.find((item) => item.id === state.selected.id);
+              if (selCh) updateChargeMetricsLive(selCh);
+            }
+            renderLists();
+            return;
+          }
+        }
+
+        const hit = hitTest(sx, sy);
+        state.hovered = hit ? { type: hit.type, id: hit.id } : null;
+        if (state.mode === 'select') {
+          canvas.style.cursor = hit ? 'grab' : 'default';
+        }
+      });
+
+      canvas.addEventListener('pointerup', () => {
+        if (state.dragging && (state.dragging.kind === 'element' || state.dragging.kind === 'charge-vel')) {
+          syncUI();
+        }
+        state.dragging = null;
+      });
+
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.1 : 0.91;
+        state.camera.scale = Math.max(38, Math.min(220, state.camera.scale * factor));
+      }, { passive: false });
+
+      /* ======================================================================
+         Controles de barra superior, capas, cámara y atajos de teclado
+         ====================================================================== */
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setMode(btn.dataset.mode));
+      });
+
+      document.querySelectorAll('.chip-toggle').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const layer = btn.dataset.layer;
+          state.layers[layer] = !state.layers[layer];
+          btn.classList.toggle('active', state.layers[layer]);
+          if (layer === 'fieldLines' || layer === 'heatmap') {
+            state.cacheDirty = true;
+          }
+        });
+      });
+
+      presetSelect.addEventListener('change', (e) => {
+        if (!e.target.value) return;
+        loadPreset(e.target.value);
+      });
+
+      document.getElementById('clearBtn').addEventListener('click', () => {
+        state.wires = [];
+        state.dipoles = [];
+        state.charges = [];
+        state.selected = null;
+        state.cacheDirty = true;
+        presetSelect.value = '';
+        syncUI();
+      });
+
+      function updateCamButtons() {
+        const isIso = Math.abs(state.camera.pitch - ISO_PITCH) < 0.08;
+        const isTop = state.camera.pitch > 1.35;
+        document.getElementById('viewIsoBtn').classList.toggle('active', isIso);
+        document.getElementById('viewTopBtn').classList.toggle('active', isTop);
+      }
+
+      document.getElementById('viewIsoBtn').addEventListener('click', () => {
+        state.camera.yaw = ISO_YAW;
+        state.camera.pitch = ISO_PITCH;
+        updateCamButtons();
+      });
+
+      document.getElementById('viewTopBtn').addEventListener('click', () => {
+        state.camera.yaw = 0;
+        state.camera.pitch = Math.PI / 2 - 0.02;
+        updateCamButtons();
+      });
+
+      document.getElementById('orbitLeftBtn').addEventListener('click', () => {
+        state.camera.yaw -= Math.PI / 8;
+        updateCamButtons();
+      });
+
+      document.getElementById('orbitRightBtn').addEventListener('click', () => {
+        state.camera.yaw += Math.PI / 8;
+        updateCamButtons();
+      });
+
+      document.getElementById('zoomInBtn').addEventListener('click', () => {
+        state.camera.scale = Math.min(220, state.camera.scale * 1.18);
+      });
+
+      document.getElementById('zoomOutBtn').addEventListener('click', () => {
+        state.camera.scale = Math.max(38, state.camera.scale * 0.85);
+      });
+
+      document.getElementById('resetViewBtn').addEventListener('click', () => {
+        state.camera.yaw = ISO_YAW;
+        state.camera.pitch = ISO_PITCH;
+        state.camera.scale = 92;
+        state.camera.panX = 0;
+        state.camera.panY = 16;
+        updateCamButtons();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+        const k = e.key.toLowerCase();
+        if (e.key === 'Escape') setMode('select');
+        else if (e.key === '+') setMode('add-wire-up');
+        else if (e.key === '-') setMode('add-wire-down');
+        else if (k === 'd') setMode('add-dipole');
+        else if (k === 'q') setMode('add-charge');
+        else if (k === 'b') {
+          const btn = document.querySelector('.chip-toggle[data-layer="fieldComponents"]');
+          if (btn) btn.click();
+        } else if ((e.key === 'Delete' || e.key === 'Backspace') && state.selected) {
+          deleteElement(state.selected.type, state.selected.id);
+        }
+      });
+
+      /* ======================================================================
+         Resize HiDPI y bucle de animación (60 fps)
+         ====================================================================== */
+      function resizeCanvas() {
+        const rect = stageEl.getBoundingClientRect();
+        canvasW = Math.max(300, Math.floor(rect.width));
+        canvasH = Math.max(300, Math.floor(rect.height));
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(canvasW * dpr);
+        canvas.height = Math.floor(canvasH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(resizeCanvas).observe(stageEl);
+      } else {
+        window.addEventListener('resize', resizeCanvas);
+      }
+
+      let lastTime = performance.now();
+      let liveUiTimer = 0;
+
+      function loop(now) {
+        const dt = (now - lastTime) / 1000;
+        lastTime = now;
+        state.animTime += dt;
+
+        stepDipoleDynamics(dt);
+        render();
+
+        // Actualizar métricas en vivo suavemente mientras la aguja oscila
+        liveUiTimer += dt;
+        if (liveUiTimer > 0.14 && state.selected && state.selected.type === 'dipole') {
+          liveUiTimer = 0;
+          const dip = state.dipoles.find((item) => item.id === state.selected.id);
+          if (dip && !dip.manual && vLen(dip.omega) > 0.02) {
+            updateDipoleMetricsLive(dip);
+          }
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      // Arranque: 1 cable + 1 carga positiva con v = (1, 0, 0) + 1 dipolo (brújula)
+      resizeCanvas();
+      loadPreset('inicio');
+      presetSelect.value = 'inicio';
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

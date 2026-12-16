@@ -1,0 +1,14 @@
+# Configuración recomendada para despliegue en Apache (Proxmox LXC + Cloudflare)
+AddDefaultCharset UTF-8
+DirectoryIndex index.html
+Options -Indexes
+
+# Bloquear acceso público a metadatos de Git y documentación interna
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule (^|/)\.git(/|$) - [F,L]
+</IfModule>
+
+<FilesMatch "^\.(git|htaccess|gitignore)">
+  Require all denied
+</FilesMatch>

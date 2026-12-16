@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Movimiento Ondulatorio 2D — Ondas y MAS</title>
+  <style>
+    :root {
+      --bg-app: #090e1a;
+      --bg-panel: #101829;
+      --bg-card: #162036;
+      --bg-card-hover: #1c2944;
+      --bg-input: #0c1322;
+      --border: #24324d;
+      --border-strong: #364b73;
+      --text: #e6eefc;
+      --text-muted: #8ea1c2;
+      --text-dim: #5e7296;
+      --wave: #38bdf8;
+      --dot-main: #f43f5e;
+      --vel: #facc15;
+      --acc: #c084fc;
+      --lambda: #34d399;
+      --amp: #fb923c;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --radius: 10px;
+      --radius-sm: 7px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg-app);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.4;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Flecha vectorial portable sin U+20D7 */
+    .vec {
+      position: relative;
+      display: inline-block;
+      font-style: italic;
+      font-weight: 700;
+      padding-top: 2px;
+      line-height: 1;
+    }
+    .vec::before {
+      content: '→';
+      position: absolute;
+      top: -0.58em;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.68em;
+      font-style: normal;
+      font-weight: 700;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    /* Barra superior */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 14px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .home-link:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--wave);
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.28), rgba(56, 189, 248, 0.25));
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 17px;
+      color: #fda4af;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .brand p {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .mode-bar {
+      display: flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-card);
+      color: var(--text);
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(99, 102, 241, 0.35);
+    }
+
+    .btn-subtle {
+      background: var(--bg-card);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-subtle:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-play {
+      background: rgba(52, 211, 153, 0.16);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #a7f3d0;
+    }
+
+    .btn-play:hover {
+      background: rgba(52, 211, 153, 0.28);
+      color: #ffffff;
+    }
+
+    .btn-play.paused {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .dot-fixed { background: var(--dot-main); box-shadow: 0 0 6px var(--dot-main); }
+    .dot-moving { background: var(--wave); box-shadow: 0 0 6px var(--wave); }
+    .dot-vel { background: var(--vel); box-shadow: 0 0 6px var(--vel); }
+    .dot-acc { background: var(--acc); box-shadow: 0 0 6px var(--acc); }
+    .dot-lambda { background: var(--lambda); box-shadow: 0 0 6px var(--lambda); }
+    .dot-amp { background: var(--amp); box-shadow: 0 0 6px var(--amp); }
+
+    .preset-select {
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .preset-select option {
+      background: var(--bg-panel);
+      color: var(--text);
+    }
+
+    /* Workspace principal */
+    .workspace {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+    }
+
+    .stage {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      background:
+        radial-gradient(circle at 50% 48%, rgba(28, 45, 78, 0.38) 0%, #090e1a 74%);
+      overflow: hidden;
+    }
+
+    #simCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Overlays flotantes */
+    .overlay-top-left {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      z-index: 10;
+      max-width: calc(100% - 170px);
+    }
+
+    .chip-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 24, 41, 0.84);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.14s ease;
+    }
+
+    .chip-toggle:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .chip-toggle .indicator {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      transition: background 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .chip-toggle.active {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(22, 32, 54, 0.92);
+      color: var(--text);
+    }
+
+    .chip-toggle.active .indicator {
+      background: var(--wave);
+      box-shadow: 0 0 7px var(--wave);
+    }
+
+    .overlay-top-right {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      gap: 4px;
+      z-index: 10;
+    }
+
+    .cam-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 9px;
+      background: rgba(16, 24, 41, 0.86);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+
+    .cam-btn {
+      padding: 5px 9px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .cam-btn:hover {
+      background: var(--bg-card-hover);
+      color: var(--text);
+    }
+
+    .view-banner {
+      position: absolute;
+      bottom: 58px;
+      left: 12px;
+      z-index: 10;
+      max-width: 560px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(16, 24, 41, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      border-left: 3px solid var(--dot-main);
+      backdrop-filter: blur(8px);
+      font-size: 12px;
+      color: var(--text);
+      pointer-events: none;
+    }
+
+    .view-banner strong {
+      color: #fda4af;
+    }
+
+    .overlay-bottom-left {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 10;
+      max-width: calc(100% - 340px);
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(16, 24, 41, 0.84);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px 11px;
+      font-size: 11px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .overlay-bottom-right {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      z-index: 10;
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      background: rgba(16, 24, 41, 0.88);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .overlay-bottom-right strong {
+      color: var(--text);
+    }
+
+    /* Barra lateral derecha */
+    .sidebar {
+      width: 394px;
+      flex-shrink: 0;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 13px;
+      gap: 11px;
+    }
+
+    .sidebar::-webkit-scrollbar { width: 6px; }
+    .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .panel-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .badge-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.36);
+      color: #fda4af;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .badge-pill.blue {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.36);
+      color: #bae6fd;
+    }
+
+    .slider-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .slider-header strong {
+      font-family: var(--font-mono);
+      color: var(--text);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .metric-box {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .metric-box.accent-wave { border-left: 3px solid var(--wave); }
+    .metric-box.accent-lambda { border-left: 3px solid var(--lambda); }
+    .metric-box.accent-dot { border-left: 3px solid var(--dot-main); }
+    .metric-box.accent-vel { border-left: 3px solid var(--vel); }
+    .metric-box.accent-acc { border-left: 3px solid var(--acc); }
+
+    .metric-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+    }
+
+    .metric-main {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .metric-sub {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .eq-box {
+      padding: 9px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: #bae6fd;
+      text-align: center;
+      word-break: break-word;
+    }
+
+    .formula-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .formula-row {
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .formula-eq {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: #e0f2fe;
+    }
+
+    @media (max-width: 960px) {
+      html, body { overflow: auto; }
+      .app { height: auto; min-height: 100vh; }
+      .workspace { flex-direction: column; }
+      .stage { height: 520px; flex: none; }
+      .sidebar { width: 100%; border-left: none; border-top: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Barra superior -->
+    <header class="topbar">
+      <div class="brand">
+        <a class="home-link" href="../../index.html" title="Volver a la portada principal">← Inicio</a>
+        <a class="home-link" href="../01-electromagnetismo/electroestatica.html" title="Ir a Electrostática">Electrostática</a>
+        <a class="home-link" href="../01-electromagnetismo/magnetismo.html" title="Ir a Magnetismo 3D">Magnetismo 3D</a>
+        <a class="home-link" href="../01-electromagnetismo/induccion.html" title="Ir a Inducción 3D">Inducción 3D</a>
+        <div class="brand-icon">λ</div>
+        <div>
+          <h1>Simulador de Movimiento Ondulatorio 2D</h1>
+          <p>Oscilador armónico · Amplitud (A), Frecuencia (f), Período (T) y Longitud de onda (λ)</p>
+        </div>
+      </div>
+
+      <div class="mode-bar" role="toolbar" aria-label="Visión de la onda">
+        <button class="btn mode-btn active" id="viewFixedBtn" data-viewmode="fixed" title="El punto sube y baja en la misma coordenada X y la estela se dibuja hacia atrás">
+          <span class="dot dot-fixed"></span> X fija · Estela hacia atrás
+        </button>
+        <button class="btn mode-btn" id="viewMovingBtn" data-viewmode="moving" title="El punto avanza por el eje X dejando la estela de la onda">
+          <span class="dot dot-moving"></span> Punto móvil en eje X
+        </button>
+      </div>
+
+      <div class="toolbar-group">
+        <button id="playPauseBtn" class="btn btn-play" title="Pausar o reanudar (Espacio)">
+          ⏸ Pausar
+        </button>
+        <button id="clearTrailBtn" class="btn btn-subtle" title="Limpiar la estela y reiniciar el tiempo (R)">
+          ↺ Reiniciar estela
+        </button>
+        <select id="presetSelect" class="preset-select" title="Cargar onda de ejemplo">
+          <option value="">Ejemplos...</option>
+          <option value="standard" selected>Onda armónica estándar</option>
+          <option value="highFreq">Alta frecuencia (λ corta)</option>
+          <option value="bigSlow">Gran amplitud y baja frecuencia</option>
+          <option value="movingDemo">Punto móvil por el eje X</option>
+          <option value="phasorDemo">Oscilación + Círculo fasor (MAS)</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Área de trabajo -->
+    <main class="workspace">
+      <!-- Escenario 2D -->
+      <section class="stage" id="stage">
+        <canvas id="simCanvas"></canvas>
+
+        <!-- Capas visuales -->
+        <div class="overlay-top-left">
+          <button class="chip-toggle active" data-layer="guides" title="Mostrar cotas de amplitud A y longitud de onda λ">
+            <span class="indicator"></span> Cotas A y λ
+          </button>
+          <button class="chip-toggle active" data-layer="vectors" title="Mostrar vectores velocidad vy y aceleración ay sobre el punto">
+            <span class="indicator"></span> Vectores MAS (v, a)
+          </button>
+          <button class="chip-toggle" data-layer="phasor" title="Mostrar círculo de referencia (fasor) que proyecta el MAS">
+            <span class="indicator"></span> Círculo fasor
+          </button>
+          <button class="chip-toggle active" data-layer="grid" title="Mostrar rejilla cartesiana">
+            <span class="indicator"></span> Rejilla
+          </button>
+          <button class="chip-toggle active" data-layer="labels" title="Mostrar etiquetas de crestas, valles y ejes">
+            <span class="indicator"></span> Etiquetas
+          </button>
+        </div>
+
+        <!-- Zoom 2D -->
+        <div class="overlay-top-right">
+          <div class="cam-group" role="group" aria-label="Zoom">
+            <button class="cam-btn" id="zoomInBtn" title="Acercar">+</button>
+            <button class="cam-btn" id="zoomOutBtn" title="Alejar">−</button>
+            <button class="cam-btn" id="resetZoomBtn" title="Restablecer escala">⌖</button>
+          </div>
+        </div>
+
+        <!-- Banner pedagógico de la visión activa -->
+        <div class="view-banner" id="viewBanner">
+          <strong>Visión X fija:</strong> el punto solo sube y baja en la misma coordenada X mientras la estela retrocede formando la onda.
+        </div>
+
+        <!-- Leyenda -->
+        <div class="overlay-bottom-left">
+          <span class="legend-item"><span class="dot dot-fixed"></span> Punto oscilante</span>
+          <span class="legend-item"><span class="dot dot-moving"></span> Estela (onda)</span>
+          <span class="legend-item"><span class="dot dot-amp"></span> Amplitud A</span>
+          <span class="legend-item"><span class="dot dot-lambda"></span> Longitud λ</span>
+          <span class="legend-item"><span class="dot dot-vel"></span> Velocidad v<sub>y</sub></span>
+          <span class="legend-item"><span class="dot dot-acc"></span> Aceleración a<sub>y</sub></span>
+        </div>
+
+        <!-- Lectura bajo cursor -->
+        <div class="overlay-bottom-right" id="cursorReadout">
+          Mueve el puntero sobre el plano XY
+        </div>
+      </section>
+
+      <!-- Barra lateral -->
+      <aside class="sidebar">
+        <!-- 1. Parámetros de la onda -->
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Parámetros de la onda</span>
+            <span class="badge-pill" id="modeBadge">X fija · Estela atrás</span>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-header">
+              <span>Amplitud (A)</span>
+              <strong id="ampVal">1,50 m</strong>
+            </div>
+            <input id="ampSlider" type="range" min="0.2" max="3.0" step="0.1" value="1.5" />
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-header">
+              <span>Frecuencia (f)</span>
+              <strong id="freqVal">0,50 Hz</strong>
+            </div>
+            <input id="freqSlider" type="range" min="0.10" max="2.50" step="0.05" value="0.50" />
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-header">
+              <span>Velocidad de propagación (v)</span>
+              <strong id="velPropVal">2,00 m/s</strong>
+            </div>
+            <input id="velPropSlider" type="range" min="0.5" max="6.0" step="0.1" value="2.0" />
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-header">
+              <span>Fase inicial (φ₀)</span>
+              <strong id="phaseVal">0°</strong>
+            </div>
+            <input id="phaseSlider" type="range" min="0" max="360" step="15" value="0" />
+          </div>
+        </div>
+
+        <!-- 2. Ecuación y magnitudes características -->
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Magnitudes de la onda (SI)</span>
+            <span class="badge-pill blue" id="timeBadge">t = 0,00 s</span>
+          </div>
+
+          <div class="eq-box" id="waveEqBox">
+            y(t) = 1,50 · sen(3,14·t)
+          </div>
+
+          <div class="two-col">
+            <div class="metric-box accent-lambda">
+              <span class="metric-label">Longitud de onda λ</span>
+              <span class="metric-main" id="mLambda">4,00 m</span>
+              <span class="metric-sub">λ = v / f</span>
+            </div>
+            <div class="metric-box accent-wave">
+              <span class="metric-label">Período T</span>
+              <span class="metric-main" id="mPeriod">2,00 s</span>
+              <span class="metric-sub">T = 1 / f</span>
+            </div>
+            <div class="metric-box accent-wave">
+              <span class="metric-label">Frec. angular ω</span>
+              <span class="metric-main" id="mOmega">3,14 rad/s</span>
+              <span class="metric-sub">ω = 2π·f</span>
+            </div>
+            <div class="metric-box accent-lambda">
+              <span class="metric-label">Número de onda k</span>
+              <span class="metric-main" id="mWaveNum">1,57 rad/m</span>
+              <span class="metric-sub">k = 2π / λ</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Cinemática instantánea del punto oscilante -->
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Estado instantáneo del punto</span>
+            <span class="badge-pill" id="posXBadge">x = 0,00 m</span>
+          </div>
+
+          <div class="metric-box accent-dot">
+            <span class="metric-label">Elongación vertical y(t)</span>
+            <span class="metric-main" id="mElong">0,00 m</span>
+            <span class="metric-sub" id="mPhaseZone">En posición de equilibrio</span>
+          </div>
+
+          <div class="two-col">
+            <div class="metric-box accent-vel">
+              <span class="metric-label">Velocidad vertical v<sub>y</sub></span>
+              <span class="metric-main" id="mVy">0,00 m/s</span>
+              <span class="metric-sub" id="mVyMax">v<sub>máx</sub> = 4,71 m/s</span>
+            </div>
+            <div class="metric-box accent-acc">
+              <span class="metric-label">Aceleración a<sub>y</sub></span>
+              <span class="metric-main" id="mAy">0,00 m/s²</span>
+              <span class="metric-sub">a<sub>y</sub> = −ω²·y</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Explicación física -->
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Conceptos clave del movimiento ondulatorio</span>
+          </div>
+          <div class="formula-list">
+            <div class="formula-row">
+              <span class="formula-eq">y(t) = A · sen(2πft + φ₀)</span>
+              <span>El punto describe un <strong>Movimiento Armónico Simple (MAS)</strong>: velocidad máxima en el centro (y = 0) y aceleración máxima en los extremos (±A).</span>
+            </div>
+            <div class="formula-row">
+              <span class="formula-eq">v = λ · f = λ / T</span>
+              <span>La <strong>longitud de onda λ</strong> es la distancia entre dos crestas consecutivas. Al aumentar la frecuencia f, las ondas se juntan y λ disminuye.</span>
+            </div>
+            <div class="formula-row">
+              <span class="formula-eq">Onda transversal (2 visiones)</span>
+              <span>En <em>X fija</em> ves que el foco no avanza: solo transmite energía hacia atrás. En <em>Punto móvil</em> ves el trazo espacial directo y(x) de la misma onda.</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ======================================================================
+         Estado global
+         ====================================================================== */
+      const state = {
+        viewMode: 'fixed',        // 'fixed' (X fija, estela hacia atrás) | 'moving' (punto avanza en X dejando estela)
+        amplitude: 1.5,           // A (m)
+        frequency: 0.5,           // f (Hz)
+        propSpeed: 2.0,           // v (m/s)
+        phaseDeg: 0,              // φ0 (grados)
+
+        t: 0,                     // tiempo acumulado (s)
+        phaseAcc: 0,              // fase acumulada (rad) para transiciones suaves al cambiar f
+        paused: false,
+        scale: 68,                // px por metro
+
+        // Puntos de la estela:
+        // En modo 'fixed': cada punto guarda { x, y } y en cada frame x -= propSpeed * dt
+        // En modo 'moving': el punto avanza desde xStart hasta xEnd y va guardando { x, y }
+        trail: [],
+        dotX: 0,
+        dotY: 0,
+        dotVy: 0,
+        dotAy: 0,
+
+        layers: {
+          guides: true,
+          vectors: true,
+          phasor: false,
+          grid: true,
+          labels: true
+        }
+      };
+
+      // Referencias DOM
+      const canvas = document.getElementById('simCanvas');
+      const ctx = canvas.getContext('2d');
+      const stageEl = document.getElementById('stage');
+
+      const ampSlider = document.getElementById('ampSlider');
+      const ampVal = document.getElementById('ampVal');
+      const freqSlider = document.getElementById('freqSlider');
+      const freqVal = document.getElementById('freqVal');
+      const velPropSlider = document.getElementById('velPropSlider');
+      const velPropVal = document.getElementById('velPropVal');
+      const phaseSlider = document.getElementById('phaseSlider');
+      const phaseVal = document.getElementById('phaseVal');
+
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const presetSelect = document.getElementById('presetSelect');
+      const modeBadge = document.getElementById('modeBadge');
+      const timeBadge = document.getElementById('timeBadge');
+      const posXBadge = document.getElementById('posXBadge');
+      const waveEqBox = document.getElementById('waveEqBox');
+      const viewBanner = document.getElementById('viewBanner');
+      const cursorReadout = document.getElementById('cursorReadout');
+
+      const mLambda = document.getElementById('mLambda');
+      const mPeriod = document.getElementById('mPeriod');
+      const mOmega = document.getElementById('mOmega');
+      const mWaveNum = document.getElementById('mWaveNum');
+      const mElong = document.getElementById('mElong');
+      const mPhaseZone = document.getElementById('mPhaseZone');
+      const mVy = document.getElementById('mVy');
+      const mVyMax = document.getElementById('mVyMax');
+      const mAy = document.getElementById('mAy');
+
+      let canvasW = 800;
+      let canvasH = 600;
+      let dpr = 1;
+
+      function fmt(val, dec = 2) {
+        return Number(val).toFixed(dec).replace('.', ',');
+      }
+
+      /* ======================================================================
+         Coordenadas Mundo 2D <-> Pantalla (eje +Y hacia arriba)
+         ====================================================================== */
+      function getOriginScreen() {
+        // En modo 'fixed', colocamos x = 0 a la derecha (~74% del ancho) para que la estela retroceda cómodamente hacia la izquierda
+        // En modo 'moving', colocamos x = 0 a la izquierda (~10% del ancho) para que el punto avance de izquierda a derecha
+        const ox = state.viewMode === 'fixed' ? canvasW * 0.74 : canvasW * 0.10;
+        const oy = canvasH * 0.50;
+        return { ox, oy };
+      }
+
+      function worldToScreen(wx, wy) {
+        const { ox, oy } = getOriginScreen();
+        return {
+          sx: ox + wx * state.scale,
+          sy: oy - wy * state.scale
+        };
+      }
+
+      function screenToWorld(sx, sy) {
+        const { ox, oy } = getOriginScreen();
+        return {
+          x: (sx - ox) / state.scale,
+          y: (oy - sy) / state.scale
+        };
+      }
+
+      function getVisibleWorldXRange() {
+        const left = screenToWorld(0, 0).x;
+        const right = screenToWorld(canvasW, 0).x;
+        return { minX: left, maxX: right };
+      }
+
+      /* ======================================================================
+         Dibujo auxiliar: flechas y símbolos vectoriales (sin U+20D7)
+         ====================================================================== */
+      function drawArrow(x1, y1, x2, y2, color, width = 2.2, headLen = 9) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 3) return;
+        const ux = dx / len;
+        const uy = dy / len;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2 - ux * headLen * 0.65, y2 - uy * headLen * 0.65);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - ux * headLen - uy * headLen * 0.45, y2 - uy * headLen + ux * headLen * 0.45);
+        ctx.lineTo(x2 - ux * headLen + uy * headLen * 0.45, y2 - uy * headLen - ux * headLen * 0.45);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawDoubleArrow(x1, y1, x2, y2, color, label) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 12) return;
+        const ux = dx / len;
+        const uy = dy / len;
+        const hl = 7;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(x1 + ux * hl * 0.6, y1 + uy * hl * 0.6);
+        ctx.lineTo(x2 - ux * hl * 0.6, y2 - uy * hl * 0.6);
+        ctx.stroke();
+
+        // Punta 1
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x1 + ux * hl - uy * hl * 0.42, y1 + uy * hl + ux * hl * 0.42);
+        ctx.lineTo(x1 + ux * hl + uy * hl * 0.42, y1 + uy * hl - ux * hl * 0.42);
+        ctx.closePath();
+        ctx.fill();
+
+        // Punta 2
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - ux * hl - uy * hl * 0.42, y2 - uy * hl + ux * hl * 0.42);
+        ctx.lineTo(x2 - ux * hl + uy * hl * 0.42, y2 - uy * hl - ux * hl * 0.42);
+        ctx.closePath();
+        ctx.fill();
+
+        if (label) {
+          const mx = (x1 + x2) * 0.5;
+          const my = (y1 + y2) * 0.5;
+          ctx.font = '700 11.5px ' + getComputedStyle(document.body).fontFamily;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const tw = ctx.measureText(label).width + 10;
+          ctx.fillStyle = 'rgba(9, 14, 26, 0.85)';
+          ctx.fillRect(mx - tw * 0.5, my - 9, tw, 18);
+          ctx.fillStyle = color;
+          ctx.fillText(label, mx, my);
+        }
+        ctx.restore();
+      }
+
+      /* ======================================================================
+         Simulación física del MAS y la estela de la onda
+         ====================================================================== */
+      function resetTrail() {
+        state.t = 0;
+        state.phaseAcc = 0;
+        state.trail = [];
+        const phi0 = (state.phaseDeg * Math.PI) / 180;
+        const omega = 2 * Math.PI * state.frequency;
+        state.dotX = 0;
+        state.dotY = state.amplitude * Math.sin(phi0);
+        state.dotVy = state.amplitude * omega * Math.cos(phi0);
+        state.dotAy = -omega * omega * state.dotY;
+        state.trail.push({ x: state.dotX, y: state.dotY });
+      }
+
+      function stepSimulation(dt) {
+        if (state.paused) return;
+
+        // Subpasos para garantizar una estela perfectamente suave incluso a altas frecuencias
+        const subSteps = 3;
+        const h = dt / subSteps;
+        const omega = 2 * Math.PI * state.frequency;
+        const phi0 = (state.phaseDeg * Math.PI) / 180;
+        const { minX, maxX } = getVisibleWorldXRange();
+
+        for (let s = 0; s < subSteps; s++) {
+          state.t += h;
+          state.phaseAcc += omega * h;
+          const arg = state.phaseAcc + phi0;
+          const y = state.amplitude * Math.sin(arg);
+          const vy = state.amplitude * omega * Math.cos(arg);
+          const ay = -omega * omega * y;
+
+          state.dotY = y;
+          state.dotVy = vy;
+          state.dotAy = ay;
+
+          if (state.viewMode === 'fixed') {
+            // El punto se mantiene en x = 0; toda la estela retrocede hacia -x a velocidad v
+            state.dotX = 0;
+            const shift = state.propSpeed * h;
+            for (let i = 0; i < state.trail.length; i++) {
+              state.trail[i].x -= shift;
+            }
+            state.trail.push({ x: 0, y });
+
+            // Descartar puntos que salieron por el borde izquierdo
+            const cutX = minX - 0.8;
+            while (state.trail.length > 2 && state.trail[0].x < cutX) {
+              state.trail.shift();
+            }
+          } else {
+            // El punto avanza hacia +x a velocidad v dejando la estela fija detrás
+            state.dotX += state.propSpeed * h;
+            if (state.dotX > maxX - 0.35) {
+              // Al llegar al extremo derecho, reinicia un nuevo barrido limpio desde x = 0
+              state.dotX = 0;
+              state.trail = [{ x: 0, y }];
+            } else {
+              state.trail.push({ x: state.dotX, y });
+            }
+          }
+        }
+      }
+
+      /* ======================================================================
+         Renderizado 2D
+         ====================================================================== */
+      function drawGridAndAxes() {
+        const { ox, oy } = getOriginScreen();
+        const { minX, maxX } = getVisibleWorldXRange();
+        const minY = screenToWorld(0, canvasH).y;
+        const maxY = screenToWorld(0, 0).y;
+
+        ctx.save();
+        if (state.layers.grid) {
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = 'rgba(36, 50, 77, 0.55)';
+
+          const xStart = Math.floor(minX);
+          const xEnd = Math.ceil(maxX);
+          for (let x = xStart; x <= xEnd; x++) {
+            const p = worldToScreen(x, 0);
+            ctx.beginPath();
+            ctx.moveTo(p.sx, 0);
+            ctx.lineTo(p.sx, canvasH);
+            ctx.stroke();
+          }
+
+          const yStart = Math.floor(minY);
+          const yEnd = Math.ceil(maxY);
+          for (let y = yStart; y <= yEnd; y++) {
+            const p = worldToScreen(0, y);
+            ctx.beginPath();
+            ctx.moveTo(0, p.sy);
+            ctx.lineTo(canvasW, p.sy);
+            ctx.stroke();
+          }
+        }
+
+        // Eje horizontal (y = 0, línea de equilibrio)
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, oy);
+        ctx.lineTo(canvasW, oy);
+        ctx.stroke();
+
+        // Eje vertical (x = 0)
+        ctx.strokeStyle = state.viewMode === 'fixed'
+          ? 'rgba(244, 63, 94, 0.55)'
+          : 'rgba(148, 163, 184, 0.45)';
+        ctx.lineWidth = state.viewMode === 'fixed' ? 2.0 : 1.5;
+        if (state.viewMode === 'fixed') ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.moveTo(ox, 0);
+        ctx.lineTo(ox, canvasH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (state.layers.labels) {
+          ctx.font = '600 11px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillStyle = '#94a3b8';
+
+          // Marcas numéricas en X
+          const xStart = Math.floor(minX);
+          const xEnd = Math.ceil(maxX);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          for (let x = xStart; x <= xEnd; x++) {
+            if (x === 0) continue;
+            const p = worldToScreen(x, 0);
+            if (p.sx > 22 && p.sx < canvasW - 22) {
+              ctx.fillText(`${x} m`, p.sx, oy + 6);
+            }
+          }
+
+          // Marcas numéricas en Y
+          const yStart = Math.floor(minY);
+          const yEnd = Math.ceil(maxY);
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          for (let y = yStart; y <= yEnd; y++) {
+            if (y === 0) continue;
+            const p = worldToScreen(0, y);
+            if (p.sy > 24 && p.sy < canvasH - 24) {
+              ctx.fillText(`${y > 0 ? '+' : ''}${y} m`, ox - 8, p.sy);
+            }
+          }
+
+          // Etiqueta de la guía vertical en modo X fija
+          if (state.viewMode === 'fixed') {
+            ctx.fillStyle = '#fda4af';
+            ctx.textAlign = 'left';
+            ctx.fillText('x = 0 (foco fijo)', ox + 8, 56);
+          } else {
+            ctx.fillStyle = '#bae6fd';
+            ctx.textAlign = 'right';
+            ctx.fillText('Eje X (propagación →)', canvasW - 14, oy - 14);
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function drawGuides() {
+        if (!state.layers.guides) return;
+        const A = state.amplitude;
+        const lambda = state.propSpeed / state.frequency;
+        const pTop = worldToScreen(0, A);
+        const pBot = worldToScreen(0, -A);
+
+        ctx.save();
+        // Líneas horizontales +A y -A
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.32)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(0, pTop.sy);
+        ctx.lineTo(canvasW, pTop.sy);
+        ctx.moveTo(0, pBot.sy);
+        ctx.lineTo(canvasW, pBot.sy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Cota vertical de Amplitud A
+        const ampX = state.viewMode === 'fixed'
+          ? Math.min(canvasW - 54, pTop.sx + 48)
+          : Math.max(46, pTop.sx - 28);
+        const pEq = worldToScreen(0, 0);
+        drawDoubleArrow(ampX, pEq.sy, ampX, pTop.sy, '#fb923c', `A = ${fmt(A, 1)} m`);
+
+        // Cota horizontal de Longitud de onda λ (si ya hay al menos una longitud de onda en la estela)
+        if (state.trail.length > 20) {
+          const minTrailX = state.trail[0].x;
+          const maxTrailX = state.trail[state.trail.length - 1].x;
+          if (maxTrailX - minTrailX >= lambda * 0.98) {
+            // Buscar dos crestas consecutivas visibles en la estela
+            const crests = [];
+            for (let i = 2; i < state.trail.length - 2; i++) {
+              const prev = state.trail[i - 1].y;
+              const curr = state.trail[i].y;
+              const next = state.trail[i + 1].y;
+              if (curr > A * 0.85 && curr >= prev && curr >= next) {
+                if (crests.length === 0 || Math.abs(state.trail[i].x - crests[crests.length - 1].x) > lambda * 0.5) {
+                  crests.push(state.trail[i]);
+                }
+              }
+            }
+            if (crests.length >= 2) {
+              const c2 = crests[crests.length - 1];
+              const c1 = crests[crests.length - 2];
+              const s1 = worldToScreen(c1.x, A);
+              const s2 = worldToScreen(c2.x, A);
+              const yBar = s1.sy - 26;
+
+              ctx.strokeStyle = 'rgba(52, 211, 153, 0.45)';
+              ctx.lineWidth = 1.2;
+              ctx.setLineDash([3, 3]);
+              ctx.beginPath();
+              ctx.moveTo(s1.sx, s1.sy);
+              ctx.lineTo(s1.sx, yBar - 4);
+              ctx.moveTo(s2.sx, s2.sy);
+              ctx.lineTo(s2.sx, yBar - 4);
+              ctx.stroke();
+              ctx.setLineDash([]);
+
+              drawDoubleArrow(s1.sx, yBar, s2.sx, yBar, '#34d399', `λ = ${fmt(lambda, 2)} m`);
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawPhasorCircle() {
+        if (!state.layers.phasor) return;
+        const Rpx = state.amplitude * state.scale;
+        const pDot = worldToScreen(state.dotX, state.dotY);
+        const { oy } = getOriginScreen();
+        // Colocamos el círculo de referencia a la derecha del punto en modo fixed, o a la izquierda en modo moving
+        const cx = state.viewMode === 'fixed'
+          ? Math.min(canvasW - Rpx - 18, pDot.sx + Rpx + 38)
+          : Math.max(Rpx + 18, worldToScreen(0, 0).sx);
+        const cy = oy;
+
+        const phi0 = (state.phaseDeg * Math.PI) / 180;
+        const angle = state.phaseAcc + phi0;
+
+        const px = cx + Rpx * Math.cos(angle);
+        const py = cy - Rpx * Math.sin(angle);
+
+        ctx.save();
+        // Círculo
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, Rpx, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Radio fasor
+        drawArrow(cx, cy, px, py, '#fb923c', 2.0, 8);
+
+        // Línea horizontal de proyección hacia el punto oscilante
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
+        ctx.lineWidth = 1.3;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(pDot.sx, pDot.sy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Punto en el círculo
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (state.layers.labels) {
+          ctx.font = '600 10.5px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillStyle = '#fdba74';
+          ctx.textAlign = 'center';
+          ctx.fillText('Círculo fasor (MAS)', cx, cy + Rpx + 16);
+        }
+        ctx.restore();
+      }
+
+      function drawWaveTrail() {
+        const pts = state.trail;
+        if (pts.length < 2) return;
+
+        ctx.save();
+        // Área suave bajo la curva
+        const { oy } = getOriginScreen();
+        ctx.beginPath();
+        const first = worldToScreen(pts[0].x, pts[0].y);
+        ctx.moveTo(first.sx, oy);
+        for (let i = 0; i < pts.length; i++) {
+          const p = worldToScreen(pts[i].x, pts[i].y);
+          ctx.lineTo(p.sx, p.sy);
+        }
+        const last = worldToScreen(pts[pts.length - 1].x, pts[pts.length - 1].y);
+        ctx.lineTo(last.sx, oy);
+        ctx.closePath();
+        const fillGrad = ctx.createLinearGradient(0, oy - state.amplitude * state.scale, 0, oy + state.amplitude * state.scale);
+        fillGrad.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
+        fillGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.03)');
+        fillGrad.addColorStop(1, 'rgba(56, 189, 248, 0.22)');
+        ctx.fillStyle = fillGrad;
+        ctx.fill();
+
+        // Resplandor de la estela
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.26)';
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        for (let i = 0; i < pts.length; i++) {
+          const p = worldToScreen(pts[i].x, pts[i].y);
+          if (i === 0) ctx.moveTo(p.sx, p.sy);
+          else ctx.lineTo(p.sx, p.sy);
+        }
+        ctx.stroke();
+
+        // Curva principal de la onda
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3.0;
+        ctx.beginPath();
+        for (let i = 0; i < pts.length; i++) {
+          const p = worldToScreen(pts[i].x, pts[i].y);
+          if (i === 0) ctx.moveTo(p.sx, p.sy);
+          else ctx.lineTo(p.sx, p.sy);
+        }
+        ctx.stroke();
+
+        // Flecha sutil indicando hacia dónde se dibuja/propaga la estela
+        if (state.layers.labels && pts.length > 25) {
+          if (state.viewMode === 'fixed') {
+            const pA = worldToScreen(-0.45, -state.amplitude - 0.45);
+            const pB = worldToScreen(-1.95, -state.amplitude - 0.45);
+            drawArrow(pA.sx, pA.sy, pB.sx, pB.sy, 'rgba(56, 189, 248, 0.78)', 2.0, 8);
+            ctx.font = '600 11px ' + getComputedStyle(document.body).fontFamily;
+            ctx.fillStyle = '#7dd3fc';
+            ctx.textAlign = 'center';
+            ctx.fillText(`Estela hacia atrás (v = ${fmt(state.propSpeed, 1)} m/s)`, (pA.sx + pB.sx) * 0.5, pA.sy + 15);
+          } else {
+            const pA = worldToScreen(state.dotX, -state.amplitude - 0.45);
+            const pB = worldToScreen(state.dotX + 1.35, -state.amplitude - 0.45);
+            drawArrow(pA.sx, pA.sy, pB.sx, pB.sy, 'rgba(56, 189, 248, 0.78)', 2.0, 8);
+            ctx.font = '600 11px ' + getComputedStyle(document.body).fontFamily;
+            ctx.fillStyle = '#7dd3fc';
+            ctx.textAlign = 'left';
+            ctx.fillText(`Avance v = ${fmt(state.propSpeed, 1)} m/s`, pA.sx, pA.sy + 15);
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function drawOscillatingDot() {
+        const p = worldToScreen(state.dotX, state.dotY);
+        const pEq = worldToScreen(state.dotX, 0);
+
+        ctx.save();
+        // Segmento vertical de elongación y(t)
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(pEq.sx, pEq.sy);
+        ctx.lineTo(p.sx, p.sy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Vectores MAS (velocidad vertical vy y aceleración ay)
+        if (state.layers.vectors) {
+          const omega = 2 * Math.PI * state.frequency;
+          const vMax = Math.max(0.01, state.amplitude * omega);
+          const aMax = Math.max(0.01, state.amplitude * omega * omega);
+
+          const vyPx = (state.dotVy / vMax) * 68;
+          if (Math.abs(vyPx) > 4) {
+            drawArrow(p.sx, p.sy, p.sx, p.sy - vyPx, '#facc15', 2.8, 9);
+            if (state.layers.labels) {
+              ctx.font = '700 11.5px ' + getComputedStyle(document.body).fontFamily;
+              ctx.fillStyle = '#fde047';
+              ctx.textAlign = 'left';
+              ctx.fillText('v_y', p.sx + 10, p.sy - vyPx);
+            }
+          }
+
+          const ayPx = (state.dotAy / aMax) * 56;
+          if (Math.abs(ayPx) > 4) {
+            drawArrow(p.sx + 14, p.sy, p.sx + 14, p.sy - ayPx, '#c084fc', 2.4, 8);
+            if (state.layers.labels) {
+              ctx.font = '700 11.5px ' + getComputedStyle(document.body).fontFamily;
+              ctx.fillStyle = '#e9d5ff';
+              ctx.textAlign = 'left';
+              ctx.fillText('a_y', p.sx + 23, p.sy - ayPx);
+            }
+          }
+        }
+
+        // Halo exterior del "punto gordo"
+        const glow = ctx.createRadialGradient(p.sx, p.sy, 4, p.sx, p.sy, 26);
+        glow.addColorStop(0, 'rgba(244, 63, 94, 0.65)');
+        glow.addColorStop(0.55, 'rgba(244, 63, 94, 0.20)');
+        glow.addColorStop(1, 'rgba(244, 63, 94, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, 26, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Punto gordo principal
+        const sphere = ctx.createRadialGradient(p.sx - 4, p.sy - 4, 2, p.sx, p.sy, 14);
+        sphere.addColorStop(0, '#ffe4e6');
+        sphere.addColorStop(0.35, '#fb7185');
+        sphere.addColorStop(1, '#e11d48');
+        ctx.fillStyle = sphere;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, 13.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function renderScene() {
+        ctx.clearRect(0, 0, canvasW, canvasH);
+        drawGridAndAxes();
+        drawGuides();
+        drawPhasorCircle();
+        drawWaveTrail();
+        drawOscillatingDot();
+      }
+
+      /* ======================================================================
+         Actualización de UI y métricas en vivo
+         ====================================================================== */
+      function updateMetricsUI() {
+        const A = state.amplitude;
+        const f = state.frequency;
+        const v = state.propSpeed;
+        const T = 1 / f;
+        const omega = 2 * Math.PI * f;
+        const lambda = v / f;
+        const k = (2 * Math.PI) / lambda;
+        const phiRad = (state.phaseDeg * Math.PI) / 180;
+
+        timeBadge.textContent = `t = ${fmt(state.t, 2)} s`;
+        posXBadge.textContent = `x = ${fmt(state.dotX, 2)} m`;
+
+        mLambda.textContent = `${fmt(lambda, 2)} m`;
+        mPeriod.textContent = `${fmt(T, 2)} s`;
+        mOmega.textContent = `${fmt(omega, 2)} rad/s`;
+        mWaveNum.textContent = `${fmt(k, 2)} rad/m`;
+
+        const phiStr = state.phaseDeg === 0 ? '' : ` + ${fmt(phiRad, 2)}`;
+        if (state.viewMode === 'fixed') {
+          waveEqBox.textContent = `y(x, t) = ${fmt(A, 2)} · sen(${fmt(omega, 2)}·t + ${fmt(k, 2)}·x${phiStr})`;
+        } else {
+          waveEqBox.textContent = `y(x, t) = ${fmt(A, 2)} · sen(${fmt(omega, 2)}·t − ${fmt(k, 2)}·x${phiStr})`;
+        }
+
+        mElong.textContent = `${state.dotY >= 0 ? '+' : ''}${fmt(state.dotY, 2)} m`;
+        mVy.textContent = `${state.dotVy >= 0 ? '+' : ''}${fmt(state.dotVy, 2)} m/s`;
+        mVyMax.textContent = `v_máx = ${fmt(A * omega, 2)} m/s`;
+        mAy.textContent = `${state.dotAy >= 0 ? '+' : ''}${fmt(state.dotAy, 2)} m/s²`;
+
+        if (Math.abs(state.dotY) > A * 0.92) {
+          mPhaseZone.textContent = state.dotY > 0 ? 'Cresta máxima (+A, v_y ≈ 0)' : 'Valle mínimo (−A, v_y ≈ 0)';
+        } else if (Math.abs(state.dotY) < A * 0.14) {
+          mPhaseZone.textContent = state.dotVy >= 0 ? 'Cruzando equilibrio subiendo (|v_y| máx)' : 'Cruzando equilibrio bajando (|v_y| máx)';
+        } else {
+          mPhaseZone.textContent = state.dotVy >= 0 ? 'Subiendo hacia la cresta' : 'Bajando hacia el valle';
+        }
+      }
+
+      function syncControlsUI() {
+        const isFixed = state.viewMode === 'fixed';
+        document.querySelectorAll('[data-viewmode]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.viewmode === state.viewMode);
+        });
+
+        modeBadge.textContent = isFixed ? 'X fija · Estela atrás' : 'Punto móvil en eje X';
+        modeBadge.classList.toggle('blue', !isFixed);
+
+        if (isFixed) {
+          viewBanner.innerHTML = '<strong>Visión X fija:</strong> el punto gordo sube y baja en <code>x = 0</code> mientras la estela retrocede formando la onda.';
+        } else {
+          viewBanner.innerHTML = '<strong>Visión Punto móvil:</strong> el punto se desplaza horizontalmente por el eje X a velocidad <code>v</code> dejando la estela de la onda.';
+        }
+
+        ampSlider.value = state.amplitude;
+        ampVal.textContent = `${fmt(state.amplitude, 2)} m`;
+        freqSlider.value = state.frequency;
+        freqVal.textContent = `${fmt(state.frequency, 2)} Hz`;
+        velPropSlider.value = state.propSpeed;
+        velPropVal.textContent = `${fmt(state.propSpeed, 2)} m/s`;
+        phaseSlider.value = state.phaseDeg;
+        phaseVal.textContent = `${state.phaseDeg}°`;
+
+        playPauseBtn.textContent = state.paused ? '▶ Reanudar' : '⏸ Pausar';
+        playPauseBtn.classList.toggle('paused', state.paused);
+      }
+
+      function applyPreset(name) {
+        state.paused = false;
+        if (name === 'standard') {
+          state.viewMode = 'fixed';
+          state.amplitude = 1.5;
+          state.frequency = 0.50;
+          state.propSpeed = 2.0;
+          state.phaseDeg = 0;
+          state.layers.phasor = false;
+        } else if (name === 'highFreq') {
+          state.viewMode = 'fixed';
+          state.amplitude = 1.2;
+          state.frequency = 1.50;
+          state.propSpeed = 2.2;
+          state.phaseDeg = 0;
+          state.layers.phasor = false;
+        } else if (name === 'bigSlow') {
+          state.viewMode = 'fixed';
+          state.amplitude = 2.5;
+          state.frequency = 0.25;
+          state.propSpeed = 1.6;
+          state.phaseDeg = 0;
+          state.layers.phasor = false;
+        } else if (name === 'movingDemo') {
+          state.viewMode = 'moving';
+          state.amplitude = 1.6;
+          state.frequency = 0.60;
+          state.propSpeed = 2.2;
+          state.phaseDeg = 0;
+          state.layers.phasor = false;
+        } else if (name === 'phasorDemo') {
+          state.viewMode = 'fixed';
+          state.amplitude = 1.6;
+          state.frequency = 0.45;
+          state.propSpeed = 2.0;
+          state.phaseDeg = 0;
+          state.layers.phasor = true;
+        }
+
+        document.querySelectorAll('.chip-toggle[data-layer]').forEach(btn => {
+          btn.classList.toggle('active', !!state.layers[btn.dataset.layer]);
+        });
+        resetTrail();
+        syncControlsUI();
+        updateMetricsUI();
+      }
+
+      /* ======================================================================
+         Bucle principal y eventos
+         ====================================================================== */
+      let lastTs = performance.now();
+      function tick(ts) {
+        const dt = Math.min(0.04, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+        stepSimulation(dt);
+        renderScene();
+        updateMetricsUI();
+        requestAnimationFrame(tick);
+      }
+
+      function resizeCanvas() {
+        const rect = stageEl.getBoundingClientRect();
+        canvasW = Math.max(320, rect.width);
+        canvasH = Math.max(320, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(canvasW * dpr);
+        canvas.height = Math.round(canvasH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeCanvas);
+
+      document.querySelectorAll('[data-viewmode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.viewMode === btn.dataset.viewmode) return;
+          state.viewMode = btn.dataset.viewmode;
+          presetSelect.value = '';
+          resetTrail();
+          syncControlsUI();
+          updateMetricsUI();
+        });
+      });
+
+      playPauseBtn.addEventListener('click', () => {
+        state.paused = !state.paused;
+        syncControlsUI();
+      });
+
+      document.getElementById('clearTrailBtn').addEventListener('click', () => {
+        resetTrail();
+        updateMetricsUI();
+      });
+
+      presetSelect.addEventListener('change', () => {
+        if (presetSelect.value) applyPreset(presetSelect.value);
+      });
+
+      ampSlider.addEventListener('input', () => {
+        state.amplitude = Number(ampSlider.value);
+        presetSelect.value = '';
+        syncControlsUI();
+      });
+      freqSlider.addEventListener('input', () => {
+        state.frequency = Number(freqSlider.value);
+        presetSelect.value = '';
+        syncControlsUI();
+      });
+      velPropSlider.addEventListener('input', () => {
+        state.propSpeed = Number(velPropSlider.value);
+        presetSelect.value = '';
+        syncControlsUI();
+      });
+      phaseSlider.addEventListener('input', () => {
+        state.phaseDeg = Number(phaseSlider.value);
+        presetSelect.value = '';
+        syncControlsUI();
+      });
+
+      document.querySelectorAll('.chip-toggle[data-layer]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.layer;
+          state.layers[key] = !state.layers[key];
+          btn.classList.toggle('active', state.layers[key]);
+        });
+      });
+
+      document.getElementById('zoomInBtn').addEventListener('click', () => {
+        state.scale = Math.min(130, state.scale * 1.16);
+      });
+      document.getElementById('zoomOutBtn').addEventListener('click', () => {
+        state.scale = Math.max(36, state.scale / 1.16);
+      });
+      document.getElementById('resetZoomBtn').addEventListener('click', () => {
+        state.scale = 68;
+      });
+
+      canvas.addEventListener('pointermove', e => {
+        const rect = canvas.getBoundingClientRect();
+        const w = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+        cursorReadout.innerHTML = `x = <strong>${fmt(w.x, 2)} m</strong>, y = <strong>${fmt(w.y, 2)} m</strong>`;
+      });
+
+      canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
+        state.scale = Math.max(36, Math.min(130, state.scale * factor));
+      }, { passive: false });
+
+      window.addEventListener('keydown', e => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          state.paused = !state.paused;
+          syncControlsUI();
+        } else if (e.key === 'r' || e.key === 'R') {
+          resetTrail();
+        }
+      });
+
+      /* ======================================================================
+         Arranque inicial
+         ====================================================================== */
+      resizeCanvas();
+      applyPreset('standard');
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

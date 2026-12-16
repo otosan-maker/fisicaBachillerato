@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Química 1º Bachillerato — Disoluciones, Molaridad y Reacciones</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/modules.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Cabecera con enlace al inicio y al módulo de Formulación Inorgánica -->
+    <header class="top-header">
+      <a class="brand brand-link" href="index.html" title="Volver al inicio">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M14 6H22M15.5 6V13L9 25.5C8.2 27 9.3 29 11 29H25C26.7 29 27.8 27 27 25.5L20.5 13V6" stroke="#c084fc" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M11.5 22.5H24.5L26.2 25.8C26.7 26.8 26 28 24.8 28H11.2C10 28 9.3 26.8 9.8 25.8L11.5 22.5Z" fill="rgba(56,189,248,0.45)" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Disoluciones y Molaridad</h1>
+          <p class="brand-subtitle">Concentraciones y mezcla de reactivos · 1º Bachillerato</p>
+        </div>
+      </a>
+
+      <div class="header-meta">
+        <a class="module-nav-btn" href="index.html">← Inicio</a>
+        <a class="module-nav-btn accent-blue" href="inorganica.html">Formulación Inorgánica 3D →</a>
+      </div>
+    </header>
+
+    <!-- Espacio de trabajo principal -->
+    <main class="molaridad-main">
+      <!-- Barra superior de ejemplos rápidos de reacciones -->
+      <section class="presets-strip" aria-label="Ejemplos rápidos de mezclas">
+        <span class="presets-label">Ejemplos rápidos:</span>
+        <div class="presets-list" id="reactionPresets"></div>
+      </section>
+
+      <!-- Dos paneles paralelos: Matraz A (izquierda) y Matraz B (derecha) -->
+      <section class="flasks-grid" aria-label="Dos disoluciones en paralelo">
+        <!-- ===================== MATRAZ A ===================== -->
+        <article class="flask-card" id="flaskCardA">
+          <div class="flask-card-header">
+            <div class="flask-tag-row">
+              <span class="flask-pill pill-a">Matraz A</span>
+              <span class="molar-mass-pill">
+                Masa molar: <strong id="molarMassValA">36,46 g/mol</strong>
+              </span>
+            </div>
+            <label class="compound-select-label">
+              <span class="sr-only">Compuesto del Matraz A</span>
+              <select id="selectCompoundA" class="compound-select"></select>
+            </label>
+            <div class="molar-mass-breakdown" id="molarMassBreakA">H (1,01) + Cl (35,45)</div>
+          </div>
+
+          <!-- Matraz Erlenmeyer con líquido dinámico y molécula 3D giratoria dentro -->
+          <div class="flask-visual-box">
+            <div class="flask-top-badges">
+              <span class="flask-readout" id="flaskVolBadgeA">1,00 L</span>
+              <span class="flask-readout accent" id="flaskMolarityBadgeA">1,00 M</span>
+            </div>
+
+            <svg class="flask-svg" viewBox="0 0 280 265" aria-hidden="true">
+              <defs>
+                <clipPath id="flaskClipA">
+                  <path d="M 110 34 L 110 92 L 38 228 Q 30 246 48 250 L 232 250 Q 250 246 242 228 L 170 92 L 170 34 Z" />
+                </clipPath>
+              </defs>
+              <!-- Fondo cristalino interior -->
+              <path d="M 110 34 L 110 92 L 38 228 Q 30 246 48 250 L 232 250 Q 250 246 242 228 L 170 92 L 170 34 Z" fill="rgba(15, 23, 42, 0.55)" />
+              <!-- Líquido dinámico -->
+              <g clip-path="url(#flaskClipA)">
+                <rect id="flaskLiquidRectA" x="20" y="150" width="240" height="106" fill="rgba(245, 158, 11, 0.28)" />
+                <path id="flaskLiquidWaveA" d="M 20 150 Q 80 144 140 150 T 260 150 L 260 162 L 20 162 Z" fill="rgba(245, 158, 11, 0.42)" />
+              </g>
+              <!-- Marcas de volumen -->
+              <g stroke="rgba(148, 163, 184, 0.45)" stroke-width="1.5" stroke-linecap="round">
+                <line x1="178" y1="218" x2="192" y2="218" />
+                <line x1="168" y1="186" x2="184" y2="186" />
+                <line x1="158" y1="154" x2="174" y2="154" />
+                <line x1="148" y1="122" x2="162" y2="122" />
+              </g>
+              <!-- Brillo de vidrio -->
+              <path d="M 116 42 L 116 94 L 54 222" stroke="rgba(255, 255, 255, 0.16)" stroke-width="4" stroke-linecap="round" fill="none" />
+              <!-- Contorno del matraz Erlenmeyer -->
+              <path d="M 103 24 L 177 24 M 110 24 L 110 92 L 38 228 Q 30 246 48 250 L 232 250 Q 250 246 242 228 L 170 92 L 170 24"
+                stroke="rgba(203, 213, 225, 0.55)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            </svg>
+
+            <!-- Molécula 3D interactiva centrada dentro del matraz -->
+            <div class="flask-three-stage" id="flaskViewerA"></div>
+
+            <div class="flask-bottom-label" id="flaskFormulaA">HCl <span>· Cloruro de hidrógeno</span></div>
+          </div>
+
+          <!-- Sliders acoplados de concentración -->
+          <div class="sliders-panel">
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="sliderMolarityA">Molaridad (<em>M</em> = n / V)</label>
+                <span class="slider-value mono accent" id="valMolarityA">1,00 mol/L</span>
+              </div>
+              <input type="range" id="sliderMolarityA" min="0.05" max="5" step="0.05" value="1" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="sliderPercentA">Porcentaje en peso (% m/m)</label>
+                <span class="slider-value mono" id="valPercentA">3,52 %</span>
+              </div>
+              <input type="range" id="sliderPercentA" min="0.2" max="55" step="0.1" value="3.5" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="sliderMolesA">Número de moles (<em>n</em> = m / M<sub>molar</sub>)</label>
+                <span class="slider-value mono" id="valMolesA">1,000 mol</span>
+              </div>
+              <input type="range" id="sliderMolesA" min="0.02" max="12.5" step="0.02" value="1" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="sliderSoluteA">Masa de soluto (<em>m</em><sub>soluto</sub>)</label>
+                <span class="slider-value mono" id="valSoluteA">36,5 g</span>
+              </div>
+              <input type="range" id="sliderSoluteA" min="1" max="500" step="0.5" value="36.5" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="sliderSolventA">Masa de disolvente (agua)</label>
+                <span class="slider-value mono" id="valSolventA">1000 g</span>
+              </div>
+              <input type="range" id="sliderSolventA" min="100" max="2500" step="25" value="1000" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="sliderVolumeA">Volumen de disolución (<em>V</em>)</label>
+                <span class="slider-value mono" id="valVolumeA">1,00 L</span>
+              </div>
+              <input type="range" id="sliderVolumeA" min="0.1" max="2.5" step="0.05" value="1" />
+            </div>
+          </div>
+
+          <!-- Otras formas de expresar la concentración (1º Bachillerato) -->
+          <div class="extra-metrics-grid">
+            <div class="mini-metric">
+              <span>Masa disolución</span>
+              <strong class="mono" id="metricTotalMassA">1036,5 g</strong>
+            </div>
+            <div class="mini-metric">
+              <span>Conc. en masa</span>
+              <strong class="mono" id="metricGLA">36,5 g/L</strong>
+            </div>
+            <div class="mini-metric">
+              <span>Molalidad (m)</span>
+              <strong class="mono" id="metricMolalityA">1,00 m</strong>
+            </div>
+            <div class="mini-metric">
+              <span>Fracción molar (X<sub>s</sub>)</span>
+              <strong class="mono" id="metricXA">0,0177</strong>
+            </div>
+            <div class="mini-metric">
+              <span>Densidad aprox.</span>
+              <strong class="mono" id="metricDensityA">1,04 g/mL</strong>
+            </div>
+          </div>
+        </article>
+
+        <!-- ===================== MATRAZ B ===================== -->
+        <article class="flask-card" id="flaskCardB">
+          <div class="flask-card-header">
+            <div class="flask-tag-row">
+              <span class="flask-pill pill-b">Matraz B</span>
+              <span class="molar-mass-pill">
+                Masa molar: <strong id="molarMassValB">40,00 g/mol</strong>
+              </span>
+            </div>
+            <label class="compound-select-label">
+              <span class="sr-only">Compuesto del Matraz B</span>
+              <select id="selectCompoundB" class="compound-select"></select>
+            </label>
+            <div class="molar-mass-breakdown" id="molarMassBreakB">Na (22,99) + O (16,00) + H (1,01)</div>
+          </div>
+
+          <div class="flask-visual-box">
+            <div class="flask-top-badges">
+              <span class="flask-readout" id="flaskVolBadgeB">1,00 L</span>
+              <span class="flask-readout accent-purple" id="flaskMolarityBadgeB">0,60 M</span>
+            </div>
+
+            <svg class="flask-svg" viewBox="0 0 280 265" aria-hidden="true">
+              <defs>
+                <clipPath id="flaskClipB">
+                  <path d="M 110 34 L 110 92 L 38 228 Q 30 246 48 250 L 232 250 Q 250 246 242 228 L 170 92 L 170 34 Z" />
+                </clipPath>
+              </defs>
+              <path d="M 110 34 L 110 92 L 38 228 Q 30 246 48 250 L 232 250 Q 250 246 242 228 L 170 92 L 170 34 Z" fill="rgba(15, 23, 42, 0.55)" />
+              <g clip-path="url(#flaskClipB)">
+                <rect id="flaskLiquidRectB" x="20" y="150" width="240" height="106" fill="rgba(168, 85, 247, 0.28)" />
+                <path id="flaskLiquidWaveB" d="M 20 150 Q 80 144 140 150 T 260 150 L 260 162 L 20 162 Z" fill="rgba(168, 85, 247, 0.42)" />
+              </g>
+              <g stroke="rgba(148, 163, 184, 0.45)" stroke-width="1.5" stroke-linecap="round">
+                <line x1="178" y1="218" x2="192" y2="218" />
+                <line x1="168" y1="186" x2="184" y2="186" />
+                <line x1="158" y1="154" x2="174" y2="154" />
+                <line x1="148" y1="122" x2="162" y2="122" />
+              </g>
+              <path d="M 116 42 L 116 94 L 54 222" stroke="rgba(255, 255, 255, 0.16)" stroke-width="4" stroke-linecap="round" fill="none" />
+              <path d="M 103 24 L 177 24 M 110 24 L 110 92 L 38 228 Q 30 246 48 250 L 232 250 Q 250 246 242 228 L 170 92 L 170 24"
+                stroke="rgba(203, 213, 225, 0.55)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            </svg>
+
+            <div class="flask-three-stage" id="flaskViewerB"></div>
+
+            <div class="flask-bottom-label" id="flaskFormulaB">NaOH <span>· Hidróxido de sodio</span></div>
+          </div>
+
+          <div class="sliders-panel">
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="sliderMolarityB">Molaridad (<em>M</em> = n / V)</label>
+                <span class="slider-value mono accent-purple" id="valMolarityB">0,60 mol/L</span>
+              </div>
+              <input type="range" id="sliderMolarityB" min="0.05" max="5" step="0.05" value="0.6" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="sliderPercentB">Porcentaje en peso (% m/m)</label>
+                <span class="slider-value mono" id="valPercentB">2,34 %</span>
+              </div>
+              <input type="range" id="sliderPercentB" min="0.2" max="55" step="0.1" value="2.3" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="sliderMolesB">Número de moles (<em>n</em> = m / M<sub>molar</sub>)</label>
+                <span class="slider-value mono" id="valMolesB">0,600 mol</span>
+              </div>
+              <input type="range" id="sliderMolesB" min="0.02" max="12.5" step="0.02" value="0.6" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="sliderSoluteB">Masa de soluto (<em>m</em><sub>soluto</sub>)</label>
+                <span class="slider-value mono" id="valSoluteB">24,0 g</span>
+              </div>
+              <input type="range" id="sliderSoluteB" min="1" max="500" step="0.5" value="24" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="sliderSolventB">Masa de disolvente (agua)</label>
+                <span class="slider-value mono" id="valSolventB">1000 g</span>
+              </div>
+              <input type="range" id="sliderSolventB" min="100" max="2500" step="25" value="1000" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="sliderVolumeB">Volumen de disolución (<em>V</em>)</label>
+                <span class="slider-value mono" id="valVolumeB">1,00 L</span>
+              </div>
+              <input type="range" id="sliderVolumeB" min="0.1" max="2.5" step="0.05" value="1" />
+            </div>
+          </div>
+
+          <div class="extra-metrics-grid">
+            <div class="mini-metric">
+              <span>Masa disolución</span>
+              <strong class="mono" id="metricTotalMassB">1024,0 g</strong>
+            </div>
+            <div class="mini-metric">
+              <span>Conc. en masa</span>
+              <strong class="mono" id="metricGLB">24,0 g/L</strong>
+            </div>
+            <div class="mini-metric">
+              <span>Molalidad (m)</span>
+              <strong class="mono" id="metricMolalityB">0,60 m</strong>
+            </div>
+            <div class="mini-metric">
+              <span>Fracción molar (X<sub>s</sub>)</span>
+              <strong class="mono" id="metricXB">0,0107</strong>
+            </div>
+            <div class="mini-metric">
+              <span>Densidad aprox.</span>
+              <strong class="mono" id="metricDensityB">1,02 g/mL</strong>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Barra de acción central: Mezclar y hacer reaccionar -->
+      <section class="mix-action-bar">
+        <div class="mix-preview-info">
+          <span class="section-label">Mezcla preparada</span>
+          <div class="mix-preview-formula" id="mixPreviewFormula">HCl (1,00 mol) + NaOH (0,60 mol)</div>
+        </div>
+        <button type="button" class="mix-react-btn" id="mixReactBtn">
+          Mezclar y hacer reaccionar →
+        </button>
+      </section>
+
+      <!-- Panel de resultado de la reacción (estequiometría, limitante y sobrante) -->
+      <section class="reaction-result-card" id="reactionResultCard" hidden aria-label="Resultado de la reacción">
+        <div class="result-header">
+          <div class="result-title-group">
+            <span class="quiz-mode-pill" id="resultTypeBadge">Neutralización ácido-base</span>
+            <h2 class="result-equation" id="resultEquation">HCl + NaOH → NaCl + H<sub>2</sub>O</h2>
+          </div>
+          <span class="stats-pill">Volumen total: <strong id="resultTotalVol">2,00 L</strong></span>
+        </div>
+
+        <div class="result-body-grid">
+          <div class="result-data-col">
+            <div class="rx-stats-grid" id="resultSummaryCards"></div>
+
+            <div class="ice-table-wrap" id="resultIceWrap">
+              <div class="section-label">Balance estequiométrico (Tabla Inicio · Reacciona · Final)</div>
+              <table class="ice-table">
+                <thead>
+                  <tr>
+                    <th>Papel</th>
+                    <th>Sustancia</th>
+                    <th>Inicio</th>
+                    <th>Cambio</th>
+                    <th>Final</th>
+                  </tr>
+                </thead>
+                <tbody id="resultIceBody"></tbody>
+              </table>
+            </div>
+
+            <div class="study-note">
+              <span class="study-note-tag">Interpretación química</span>
+              <p id="resultExplanation"></p>
+            </div>
+          </div>
+
+          <!-- Matraz resultante con producto 3D -->
+          <aside class="result-flask-col">
+            <div class="result-flask-box">
+              <svg class="flask-svg" viewBox="0 0 280 265" aria-hidden="true">
+                <defs>
+                  <clipPath id="flaskClipResult">
+                    <path d="M 110 34 L 110 92 L 38 228 Q 30 246 48 250 L 232 250 Q 250 246 242 228 L 170 92 L 170 34 Z" />
+                  </clipPath>
+                </defs>
+                <path d="M 110 34 L 110 92 L 38 228 Q 30 246 48 250 L 232 250 Q 250 246 242 228 L 170 92 L 170 34 Z" fill="rgba(15, 23, 42, 0.55)" />
+                <g clip-path="url(#flaskClipResult)">
+                  <rect id="resultLiquidRect" x="20" y="112" width="240" height="145" fill="rgba(16, 185, 129, 0.30)" />
+                  <!-- Capa de precipitado (solo visible en reacciones de precipitación) -->
+                  <path id="resultPrecipitate" style="display:none" d="M 30 232 Q 90 224 140 230 T 250 232 L 250 255 L 30 255 Z" fill="#f8fafc" opacity="0.88" />
+                  <!-- Burbujas (solo visibles si se desprende gas) -->
+                  <g id="resultBubbles" style="display:none" fill="rgba(255,255,255,0.55)">
+                    <circle cx="95" cy="198" r="5" />
+                    <circle cx="135" cy="168" r="4" />
+                    <circle cx="176" cy="206" r="6" />
+                    <circle cx="152" cy="134" r="3.5" />
+                    <circle cx="118" cy="142" r="4.5" />
+                  </g>
+                </g>
+                <path d="M 116 42 L 116 94 L 54 222" stroke="rgba(255, 255, 255, 0.16)" stroke-width="4" stroke-linecap="round" fill="none" />
+                <path d="M 103 24 L 177 24 M 110 24 L 110 92 L 38 228 Q 30 246 48 250 L 232 250 Q 250 246 242 228 L 170 92 L 170 24"
+                  stroke="rgba(203, 213, 225, 0.55)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+              </svg>
+
+              <div class="flask-three-stage" id="resultViewer3d"></div>
+              <div class="flask-bottom-label" id="resultMolTitle">Producto resultante</div>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <!-- Respaldo manual para carga del JSON en file:// -->
+    <div class="data-fallback-overlay" id="dataFallbackOverlay" hidden>
+      <div class="data-fallback-card">
+        <h3>Cargar fichero de compuestos</h3>
+        <p id="dataFallbackMessage">
+          Tu navegador bloqueó la lectura automática de <code>data/compuestos.json</code> al abrir el archivo local.
+          Puedes iniciar un servidor local (<code>python3 -m http.server</code>) o seleccionar el fichero manualmente:
+        </p>
+        <label class="next-question-btn file-picker-btn">
+          Seleccionar data/compuestos.json
+          <input type="file" id="jsonFileInput" accept=".json,application/json" hidden />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Librerías 3D locales + cargador JSON compartido + motor de reacciones y molaridad -->
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/OrbitControls.js"></script>
+  <script src="js/data-loader.js"></script>
+  <script src="js/viewer3d.js"></script>
+  <script src="js/reactions.js"></script>
+  <script src="js/molaridad.js"></script>
+</body>
+</html>

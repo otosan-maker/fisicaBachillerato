@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Química 1º Bachillerato — Formulación Inorgánica 3D</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/modules.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Cabecera principal -->
+    <header class="top-header">
+      <a class="brand brand-link" href="index.html" title="Volver al inicio">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="18" cy="18" r="5.5" fill="#38bdf8" />
+            <circle cx="8" cy="11" r="3.5" fill="#ef4444" />
+            <circle cx="28" cy="11" r="3.5" fill="#eab308" />
+            <circle cx="18" cy="30" r="3.5" fill="#f1f5f9" />
+            <line x1="13.8" y1="15" x2="10.5" y2="12.8" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
+            <line x1="22.2" y1="15" x2="25.5" y2="12.8" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
+            <line x1="18" y1="23.5" x2="18" y2="26.5" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Química 1º Bachillerato</h1>
+          <p class="brand-subtitle">Formulación Inorgánica 3D</p>
+        </div>
+      </a>
+
+      <nav class="mode-switcher" role="tablist" aria-label="Modos de la aplicación">
+        <button type="button" class="mode-tab active" id="tabExplore" data-view="explore" role="tab" aria-selected="true">
+          Explorar 3D
+        </button>
+        <button type="button" class="mode-tab" id="tabQuizN2F" data-view="quiz-n2f" role="tab" aria-selected="false">
+          Test: Nombre → Fórmula
+        </button>
+        <button type="button" class="mode-tab" id="tabQuizF2N" data-view="quiz-f2n" role="tab" aria-selected="false">
+          Test: Fórmula → Nombre
+        </button>
+      </nav>
+
+      <div class="header-meta">
+        <a class="module-nav-btn" href="molaridad.html" title="Ir al laboratorio de Disoluciones y Molaridad">
+          <span>Disoluciones y Molaridad</span>
+          <span aria-hidden="true">→</span>
+        </a>
+        <span class="stats-pill" id="totalStats">106 compuestos · 6 temas</span>
+      </div>
+    </header>
+
+    <!-- Cuerpo principal: Modo Explorar 3D -->
+    <main class="workspace" id="exploreWorkspace">
+      <!-- Panel izquierdo: temas, buscador y lista de fórmulas -->
+      <aside class="sidebar" aria-label="Navegación de temas y compuestos">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8" />
+            <path d="M13.5 13.5L17.5 17.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="Buscar fórmula o nombre (ej. H2SO4, cal...)"
+            autocomplete="off"
+          />
+        </div>
+
+        <section class="topics-section">
+          <div class="section-label">Temas de Química Inorgánica</div>
+          <div class="topics-grid" id="topicsGrid" role="tablist" aria-label="Temas"></div>
+        </section>
+
+        <div class="topic-banner" id="topicBanner">
+          <div class="topic-banner-header">
+            <h2 id="topicTitle">Óxidos y Peróxidos</h2>
+            <span class="topic-count" id="topicCount">10</span>
+          </div>
+          <p id="topicSummary"></p>
+        </div>
+
+        <div class="compound-list" id="compoundList" role="listbox" aria-label="Lista de compuestos"></div>
+      </aside>
+
+      <!-- Panel principal: cuadro con fórmula y visor 3D interactivo -->
+      <section class="viewer-panel" aria-label="Visor molecular 3D">
+        <div class="molecule-frame">
+          <!-- Escena 3D -->
+          <div class="canvas-stage" id="canvasStage">
+            <div class="three-container" id="viewer3d"></div>
+
+            <!-- Cuadro superior izquierdo: fórmula y nombre -->
+            <div class="formula-overlay">
+              <div class="formula-badge-row">
+                <span class="topic-tag" id="compoundTopicTag">Óxidos y Peróxidos</span>
+                <span class="bond-badge" id="compoundBondBadge">Molécula covalente polar</span>
+              </div>
+              <div class="formula-display" id="compoundFormula">H<sub>2</sub>O</div>
+              <h2 class="compound-name" id="compoundName">Agua</h2>
+            </div>
+
+            <!-- Controles de navegación superior derecha -->
+            <div class="nav-overlay">
+              <button type="button" class="icon-btn" id="prevBtn" title="Compuesto anterior (←)">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M12.5 5L7.5 10L12.5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <span class="nav-counter" id="navCounter">1 / 10</span>
+              <button type="button" class="icon-btn" id="nextBtn" title="Siguiente compuesto (→)">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M7.5 5L12.5 10L7.5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Tooltip al pasar el ratón sobre un átomo -->
+            <div class="atom-tooltip" id="atomTooltip" hidden></div>
+
+            <!-- Barra inferior del visor: leyenda CPK + controles 3D (sin solapamientos) -->
+            <div class="stage-bottom-bar">
+              <div class="legend-overlay" aria-label="Leyenda de colores de átomos">
+                <div class="legend-title">Átomos (código CPK)</div>
+                <div class="legend-items" id="atomLegend"></div>
+              </div>
+
+              <div class="controls-overlay" role="toolbar" aria-label="Controles del modelo 3D">
+                <div class="segmented-control">
+                  <button type="button" class="seg-btn active" data-mode="ball-stick" id="modeBallStick">
+                    Bolas y varillas
+                  </button>
+                  <button type="button" class="seg-btn" data-mode="space-fill" id="modeSpaceFill">
+                    Espacio lleno
+                  </button>
+                </div>
+                <button type="button" class="ctrl-btn" id="toggleLabelsBtn" aria-pressed="false" title="Mostrar símbolos sobre los átomos">
+                  Etiquetas
+                </button>
+                <button type="button" class="ctrl-btn active" id="toggleRotateBtn" aria-pressed="true" title="Activar o pausar rotación automática">
+                  Giro auto
+                </button>
+                <button type="button" class="ctrl-btn" id="resetViewBtn" title="Restablecer posición de la cámara">
+                  Centrar
+                </button>
+              </div>
+            </div>
+
+            <!-- Ayuda interactiva discreta -->
+            <div class="interaction-hint">
+              Arrastra para girar · Rueda para zoom · Pasa el cursor sobre un átomo
+            </div>
+          </div>
+
+          <!-- Ficha química debajo del visor 3D -->
+          <div class="compound-details">
+            <!-- Barra rápida para comparar estados de oxidación de la misma serie -->
+            <div class="series-bar" id="seriesBar" hidden>
+              <span class="series-label" id="seriesLabel">Serie por estado de oxidación</span>
+              <div class="series-chips" id="seriesChips"></div>
+            </div>
+
+            <div class="specs-grid">
+              <div class="spec-card">
+                <span class="spec-label">IUPAC (Composición)</span>
+                <span class="spec-value" id="specIupac">—</span>
+              </div>
+              <div class="spec-card">
+                <span class="spec-label">Otras nomenclaturas</span>
+                <span class="spec-value" id="specOther">—</span>
+              </div>
+              <div class="spec-card">
+                <span class="spec-label">Geometría (TRPECV)</span>
+                <span class="spec-value" id="specGeometry">—</span>
+              </div>
+              <div class="spec-card">
+                <span class="spec-label">Estados de oxidación</span>
+                <span class="spec-value mono" id="specOxidation">—</span>
+              </div>
+              <div class="spec-card">
+                <span class="spec-label">Masa molar</span>
+                <span class="spec-value mono" id="specMass">—</span>
+              </div>
+            </div>
+
+            <div class="study-note">
+              <span class="study-note-tag">Nota de estudio</span>
+              <p id="compoundDescription"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Cuerpo principal: Modo Test de Formulación -->
+    <section class="quiz-workspace" id="quizWorkspace" hidden aria-label="Tests de formulación inorgánica">
+      <div class="quiz-topbar">
+        <div class="quiz-heading">
+          <span class="quiz-mode-pill" id="quizModePill">Test 1 · Nombre → Fórmula</span>
+          <h2 id="quizHeadingTitle">Elige la fórmula correcta para cada nombre</h2>
+        </div>
+
+        <div class="quiz-filters">
+          <label class="quiz-select-wrap">
+            <span>Tema</span>
+            <select id="quizTopicSelect" aria-label="Filtrar tema del test"></select>
+          </label>
+          <label class="quiz-select-wrap">
+            <span>Preguntas</span>
+            <select id="quizLengthSelect" aria-label="Número de preguntas">
+              <option value="5">5</option>
+              <option value="10" selected>10</option>
+              <option value="15">15</option>
+              <option value="20">20</option>
+            </select>
+          </label>
+          <button type="button" class="ctrl-btn active" id="quizRestartBtn">Nuevo test</button>
+        </div>
+      </div>
+
+      <!-- Barra de progreso y marcador -->
+      <div class="quiz-status-strip">
+        <div class="quiz-progress-meta">
+          <span id="quizProgressText">Pregunta 1 de 10</span>
+          <div class="quiz-progress-track">
+            <div class="quiz-progress-fill" id="quizProgressFill" style="width: 10%"></div>
+          </div>
+        </div>
+        <div class="quiz-score-pills">
+          <span class="score-pill ok">Aciertos: <strong id="quizHits">0</strong></span>
+          <span class="score-pill err">Fallos: <strong id="quizMisses">0</strong></span>
+          <span class="score-pill streak">Racha: <strong id="quizStreak">0</strong></span>
+        </div>
+      </div>
+
+      <!-- Zona de pregunta + revelación 3D -->
+      <div class="quiz-grid" id="quizActiveGrid">
+        <div class="quiz-question-card">
+          <div class="quiz-prompt-header">
+            <span class="topic-tag" id="quizQuestionTopic">Oxoácidos</span>
+            <button type="button" class="hint-btn" id="quizHintBtn">Ver pista</button>
+          </div>
+
+          <div class="quiz-prompt-box">
+            <div class="quiz-prompt-label" id="quizPromptLabel">¿Cuál es la fórmula de este compuesto?</div>
+            <div class="quiz-prompt-value" id="quizPromptValue">Ácido perclórico</div>
+            <div class="quiz-hint-text" id="quizHintText" hidden></div>
+          </div>
+
+          <div class="quiz-options-grid" id="quizOptionsGrid" role="radiogroup" aria-label="Opciones de respuesta"></div>
+
+          <div class="quiz-feedback" id="quizFeedback" hidden>
+            <div class="quiz-feedback-main">
+              <strong id="quizFeedbackTitle">¡Correcto!</strong>
+              <p id="quizFeedbackDetail"></p>
+            </div>
+            <button type="button" class="next-question-btn" id="quizNextBtn">
+              Siguiente pregunta →
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel derecho: Modelo 3D que se revela al responder -->
+        <aside class="quiz-reveal-card" aria-label="Modelo 3D de la solución">
+          <div class="quiz-reveal-stage">
+            <div class="three-container" id="quizViewer3d"></div>
+
+            <div class="quiz-reveal-lock" id="quizRevealLock">
+              <div class="lock-icon" aria-hidden="true">
+                <svg viewBox="0 0 40 40" fill="none">
+                  <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="1.8" stroke-dasharray="4 4" />
+                  <circle cx="20" cy="20" r="5" fill="#38bdf8" />
+                  <circle cx="11" cy="14" r="3" fill="#ef4444" />
+                  <circle cx="29" cy="14" r="3" fill="#eab308" />
+                  <circle cx="20" cy="30" r="3" fill="#f1f5f9" />
+                </svg>
+              </div>
+              <h3>Modelo 3D oculto</h3>
+              <p>Selecciona una de las cuatro opciones para comprobar tu respuesta y revelar la molécula en 3D.</p>
+            </div>
+
+            <div class="quiz-reveal-badge" id="quizRevealBadge" hidden>
+              <span class="reveal-formula" id="quizRevealFormula">HClO<sub>4</sub></span>
+              <span class="reveal-name" id="quizRevealName">Ácido perclórico</span>
+            </div>
+          </div>
+
+          <div class="quiz-reveal-footer" id="quizRevealFooter" hidden>
+            <div class="reveal-meta-row">
+              <div>
+                <span class="spec-label">IUPAC (Composición)</span>
+                <div class="spec-value" id="quizRevealIupac">—</div>
+              </div>
+              <div>
+                <span class="spec-label">Estados de oxidación</span>
+                <div class="spec-value mono" id="quizRevealOx">—</div>
+              </div>
+            </div>
+            <div class="reveal-actions">
+              <div class="legend-items" id="quizRevealLegend"></div>
+              <button type="button" class="ctrl-btn" id="quizOpenInExplorerBtn">Abrir en Explorador 3D</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Pantalla de resumen final -->
+      <div class="quiz-summary-card" id="quizSummaryCard" hidden>
+        <div class="summary-hero">
+          <div class="summary-score-ring" id="summaryScoreRing">
+            <span class="summary-percent" id="summaryPercent">80%</span>
+            <span class="summary-fraction" id="summaryFraction">8 / 10</span>
+          </div>
+          <div class="summary-copy">
+            <span class="quiz-mode-pill" id="summaryGradePill">Notable</span>
+            <h3 id="summaryHeadline">¡Buen trabajo!</h3>
+            <p id="summarySubtext">Has completado el test de formulación inorgánica.</p>
+            <div class="summary-actions">
+              <button type="button" class="next-question-btn" id="summaryRetryBtn">Hacer otro test</button>
+              <button type="button" class="ctrl-btn active" id="summaryReviewMistakesBtn" hidden>Repasar solo fallos</button>
+              <button type="button" class="ctrl-btn" id="summarySwitchModeBtn">Probar el otro test</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="summary-review-section">
+          <h4>Revisión de preguntas</h4>
+          <div class="summary-review-list" id="summaryReviewList"></div>
+        </div>
+      </div>
+    </section>
+    <!-- Aviso de carga manual (solo visible si el navegador bloquea fetch en file://) -->
+    <div class="data-fallback-overlay" id="dataFallbackOverlay" hidden>
+      <div class="data-fallback-card">
+        <h3>Cargar fichero de compuestos</h3>
+        <p id="dataFallbackMessage">
+          Tu navegador bloqueó la lectura automática de <code>data/compuestos.json</code> al abrir el archivo local.
+          Puedes iniciar un servidor local (<code>python3 -m http.server</code>) o seleccionar el fichero manualmente:
+        </p>
+        <label class="next-question-btn file-picker-btn">
+          Seleccionar data/compuestos.json
+          <input type="file" id="jsonFileInput" accept=".json,application/json" hidden />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Librerías 3D locales (sin necesidad de internet) -->
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/OrbitControls.js"></script>
+
+  <!-- Cargador JSON, motor 3D, tests y lógica de la aplicación -->
+  <script src="js/data-loader.js"></script>
+  <script src="js/viewer3d.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

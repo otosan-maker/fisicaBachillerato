@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Física y Química 1º Bachillerato — Laboratorio Interactivo</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/modules.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Cabecera de portada -->
+    <header class="top-header">
+      <a class="brand brand-link" href="index.html">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="18" cy="18" r="5.5" fill="#38bdf8" />
+            <circle cx="8" cy="11" r="3.5" fill="#ef4444" />
+            <circle cx="28" cy="11" r="3.5" fill="#eab308" />
+            <circle cx="18" cy="30" r="3.5" fill="#34d399" />
+            <line x1="13.8" y1="15" x2="10.5" y2="12.8" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
+            <line x1="22.2" y1="15" x2="25.5" y2="12.8" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
+            <line x1="18" y1="23.5" x2="18" y2="26.5" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Física y Química · 1º Bachillerato</h1>
+          <p class="brand-subtitle">Laboratorio visual e interactivo en 2D y 3D</p>
+        </div>
+      </a>
+
+      <nav class="landing-nav" aria-label="Secciones y accesos directos">
+        <a class="module-nav-btn accent-blue" href="#seccion-quimica">Química</a>
+        <a class="module-nav-btn accent-emerald" href="#seccion-fisica">Física</a>
+      </nav>
+    </header>
+
+    <!-- Portada principal -->
+    <main class="landing-main">
+      <section class="landing-hero">
+        <span class="branch-badge">
+          <span class="branch-dot"></span>
+          1º de Bachillerato · Laboratorio Interactivo de Ciencias
+        </span>
+        <h2 class="landing-title">
+          Explora Química y Física con simuladores interactivos en 2D y 3D
+        </h2>
+        <p class="landing-lead">
+          Herramientas visuales diseñadas para comprender y practicar los bloques fundamentales de 1º de Bachillerato:
+          moléculas en 3D, formulación, estequiometría de disoluciones y simulaciones de electromagnetismo.
+        </p>
+      </section>
+
+      <!-- ================================================================
+           SECCIÓN 1: QUÍMICA
+           ================================================================ -->
+      <section class="subject-section" id="seccion-quimica" aria-labelledby="heading-quimica">
+        <div class="subject-header">
+          <div class="subject-header-left">
+            <span class="subject-pill chem">Bloque · Química</span>
+            <h2 id="heading-quimica">Química</h2>
+          </div>
+          <p class="subject-subtitle">Formulación inorgánica 3D, geometría molecular TRPECV, disoluciones y reacciones estequiométricas</p>
+        </div>
+
+        <div class="modules-grid">
+          <!-- Química · Módulo 01 -->
+          <article class="module-card module-inorganica">
+            <div class="module-card-top">
+              <span class="module-number">Química · 01</span>
+              <div class="module-icon-badge" aria-hidden="true">
+                <svg viewBox="0 0 44 44" fill="none">
+                  <circle cx="22" cy="22" r="7" fill="#38bdf8" />
+                  <circle cx="10" cy="13" r="4.5" fill="#ef4444" />
+                  <circle cx="34" cy="13" r="4.5" fill="#ef4444" />
+                  <circle cx="22" cy="36" r="4" fill="#f1f5f9" />
+                  <line x1="16.5" y1="18" x2="13.5" y2="15.5" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" />
+                  <line x1="27.5" y1="18" x2="30.5" y2="15.5" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" />
+                  <line x1="22" y1="29" x2="22" y2="32" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" />
+                </svg>
+              </div>
+            </div>
+
+            <h3>Formulación Inorgánica 3D y Tests</h3>
+            <p class="module-desc">
+              Catálogo visual organizado por temas (óxidos, hidruros, hidróxidos, oxoácidos agrupados por estado de
+              oxidación, sales binarias y oxosales) con modelos moleculares girables en 3D.
+            </p>
+
+            <ul class="module-features">
+              <li>Modelos 3D en código de colores CPK (<em>bolas y varillas</em> y <em>espacio lleno</em>).</li>
+              <li>Series completas de oxoácidos (halógenos Cl, Br, I en +1, +3, +5, +7 y resto de familias).</li>
+              <li>Dos tests exigentes con trampas químicas (<em>Nombre → Fórmula</em> y <em>Fórmula → Nombre</em>).</li>
+              <li>Revelación interactiva de la molécula 3D al responder y modo repaso de fallos.</li>
+            </ul>
+
+            <div class="module-card-footer">
+              <span class="module-meta-chip" id="landingCompoundsCount">106 compuestos · 6 temas</span>
+              <a class="module-cta-btn" href="inorganica.html">
+                Entrar en Inorgánica 3D →
+              </a>
+            </div>
+          </article>
+
+          <!-- Química · Módulo 02 -->
+          <article class="module-card module-molaridad">
+            <div class="module-card-top">
+              <span class="module-number purple">Química · 02</span>
+              <div class="module-icon-badge purple" aria-hidden="true">
+                <svg viewBox="0 0 44 44" fill="none">
+                  <path d="M17 7H27M19 7V15.5L10.5 31.5C9.5 33.4 10.8 36 13 36H31C33.2 36 34.5 33.4 33.5 31.5L25 15.5V7" stroke="#c084fc" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M13.2 27.5H30.8L33 31.8C33.6 33 32.7 34.5 31.3 34.5H12.7C11.3 34.5 10.4 33 11 31.8L13.2 27.5Z" fill="rgba(192,132,252,0.35)" />
+                  <circle cx="19" cy="31" r="2.2" fill="#38bdf8" />
+                  <circle cx="25.5" cy="30" r="1.8" fill="#ef4444" />
+                </svg>
+              </div>
+            </div>
+
+            <h3>Disoluciones, Molaridad y Reacciones</h3>
+            <p class="module-desc">
+              Laboratorio interactivo para explorar las distintas formas de expresar la concentración de una disolución
+              y mezclar dos matraces para simular la reacción química resultante.
+            </p>
+
+            <ul class="module-features">
+              <li>Cálculo automático de masa molar usando el catálogo compartido <code>data/compuestos.json</code>.</li>
+              <li>Sliders acoplados: molaridad, % en peso, número de moles, masa de soluto, disolvente y volumen.</li>
+              <li>Matraces Erlenmeyer con nivel de líquido dinámico y la molécula 3D girando en su interior.</li>
+              <li>Mezcla de reactivos con ecuación ajustada, reactivo limitante, sobrante y tabla estequiométrica.</li>
+            </ul>
+
+            <div class="module-card-footer">
+              <span class="module-meta-chip">Concentración · Estequiometría</span>
+              <a class="module-cta-btn purple" href="molaridad.html">
+                Entrar en Disoluciones →
+              </a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           SECCIÓN 2: FÍSICA
+           ================================================================ -->
+      <section class="subject-section" id="seccion-fisica" aria-labelledby="heading-fisica">
+        <div class="subject-header">
+          <div class="subject-header-left">
+            <span class="subject-pill physics">Bloque · Física</span>
+            <h2 id="heading-fisica">Física</h2>
+          </div>
+          <p class="subject-subtitle">Electromagnetismo (electrostática, magnetismo 3D, inducción) y movimiento ondulatorio en 2D</p>
+        </div>
+
+        <div class="modules-grid">
+          <!-- Física · Módulo 01: Electrostática -->
+          <article class="module-card module-electrostatica">
+            <div class="module-card-top">
+              <span class="module-number emerald">Física · 01</span>
+              <div class="module-icon-badge emerald" aria-hidden="true">
+                <svg viewBox="0 0 44 44" fill="none">
+                  <circle cx="14" cy="22" r="6.5" fill="rgba(244,63,94,0.24)" stroke="#f43f5e" stroke-width="2.2" />
+                  <path d="M11 22H17M14 19V25" stroke="#f43f5e" stroke-width="2.1" stroke-linecap="round" />
+                  <circle cx="30" cy="22" r="6.5" fill="rgba(56,189,248,0.24)" stroke="#38bdf8" stroke-width="2.2" />
+                  <path d="M27 22H33" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round" />
+                  <path d="M16 15C20 9 24 9 28 15" stroke="#34d399" stroke-width="1.8" stroke-dasharray="2.5 2.5" stroke-linecap="round" />
+                  <path d="M16 29C20 35 24 35 28 29" stroke="#34d399" stroke-width="1.8" stroke-dasharray="2.5 2.5" stroke-linecap="round" />
+                </svg>
+              </div>
+            </div>
+
+            <h3>Simulador de Electrostática</h3>
+            <p class="module-desc">
+              Coloca cargas eléctricas puntuales en un plano cartesiano 2D y mide en tiempo real la fuerza eléctrica,
+              el vector campo eléctrico y el potencial en múltiples puntos testigo.
+            </p>
+
+            <ul class="module-features">
+              <li>Cargas positivas y negativas arrastrables con cálculo exacto en el Sistema Internacional.</li>
+              <li>Modo <em>Fuerzas por carga + Suma</em> con construcción geométrica (paralelogramo y polígono).</li>
+              <li>Líneas de campo eléctrico (RK4), rejilla vectorial y mapa de curvas equipotenciales.</li>
+              <li>Escenas precargadas: dipolo eléctrico, cuadrupolo, triángulo equilátero y placas paralelas.</li>
+            </ul>
+
+            <div class="module-card-footer">
+              <span class="module-meta-chip">Cargas · Campo E · Fuerza F · Potencial V</span>
+              <a class="module-cta-btn emerald" href="20-fisica/01-electromagnetismo/electroestatica.html">
+                Entrar en Electrostática →
+              </a>
+            </div>
+          </article>
+
+          <!-- Física · Módulo 02: Magnetismo 3D Isométrico -->
+          <article class="module-card module-magnetismo">
+            <div class="module-card-top">
+              <span class="module-number amber">Física · 02</span>
+              <div class="module-icon-badge amber" aria-hidden="true">
+                <svg viewBox="0 0 44 44" fill="none">
+                  <path d="M22 6V38" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round" />
+                  <path d="M19 10L22 6L25 10" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                  <ellipse cx="22" cy="22" rx="14" ry="6.5" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3 2.5" />
+                  <ellipse cx="22" cy="22" rx="9" ry="4" stroke="#f59e0b" stroke-width="1.8" />
+                </svg>
+              </div>
+            </div>
+
+            <h3>Corrientes Eléctricas, Campo Magnético y Dipolo 3D</h3>
+            <p class="module-desc">
+              Simulador en perspectiva isométrica 3D para colocar cables con corriente eléctrica, observar el campo
+              magnético B que generan y medir su interacción con brújulas (dipolos magnéticos).
+            </p>
+
+            <ul class="module-features">
+              <li>Proyección 3D isométrica con órbita libre, vista en planta y conductores en eje Z, X o Y.</li>
+              <li>Regla de la mano derecha: corriente animada, anillos 3D y líneas de campo cerradas (RK4).</li>
+              <li>Brújulas 3D con alineación dinámica, modo manual para medir par motor τ, energía U y fuerza ∇(μ·B).</li>
+              <li>Cargas eléctricas móviles en el plano XY con velocidad v para visualizar la fuerza de Lorentz F = q(v × B) en 3D.</li>
+              <li>Descomposición vectorial <em>Campos por cable + Suma</em> y 6 escenas de ejemplo (Oersted, Lorentz, pares, cuadrupolo).</li>
+            </ul>
+
+            <div class="module-card-footer">
+              <span class="module-meta-chip">3D Isométrico · Biot-Savart · Dipolo</span>
+              <a class="module-cta-btn amber" href="20-fisica/01-electromagnetismo/magnetismo.html">
+                Entrar en Magnetismo 3D →
+              </a>
+            </div>
+          </article>
+
+          <!-- Física · Módulo 03: Inducción Electromagnética 3D -->
+          <article class="module-card module-induccion">
+            <div class="module-card-top">
+              <span class="module-number cyan">Física · 03</span>
+              <div class="module-icon-badge cyan" aria-hidden="true">
+                <svg viewBox="0 0 44 44" fill="none">
+                  <ellipse cx="16" cy="22" rx="4.5" ry="12" stroke="#22d3ee" stroke-width="2.2" />
+                  <ellipse cx="22" cy="22" rx="4.5" ry="12" stroke="#22d3ee" stroke-width="2.2" />
+                  <ellipse cx="28" cy="22" rx="4.5" ry="12" stroke="#22d3ee" stroke-width="2.2" />
+                  <rect x="6" y="19" width="12" height="6" rx="1.5" fill="#f43f5e" />
+                  <rect x="26" y="19" width="12" height="6" rx="1.5" fill="#3b82f6" />
+                </svg>
+              </div>
+            </div>
+
+            <h3>Inducción Electromagnética 3D (Faraday-Lenz)</h3>
+            <p class="module-desc">
+              Simulador 3D interactivo con bobina de N vueltas (desde N = 1) para explorar las leyes de Faraday y Lenz:
+              fija una corriente para generar campo magnético o mueve un dipolo por su eje para medir la corriente inducida.
+            </p>
+
+            <ul class="module-features">
+              <li>Bobina helicoidal 3D configurable (N = 1 a 20 vueltas, radio R y resistencia eléctrica).</li>
+              <li>Modo <em>Medir corriente inducida</em>: galvanómetro analógico, osciloscopio Φ<sub>B</sub>(t) / I<sub>ind</sub>(t) y vector de Lenz.</li>
+              <li>Modo <em>Espira móvil · Electrones (Lorentz)</em>: imán fijo, espira arrastrable y 1 a 16 electrones mostrando v, B y F = q(v × B).</li>
+              <li>Modo <em>Fijar corriente</em>: campo magnético 3D (Biot-Savart / RK4) generado por la espira o solenoide.</li>
+            </ul>
+
+            <div class="module-card-footer">
+              <span class="module-meta-chip">Faraday-Lenz · Bobina N vueltas · Dipolo</span>
+              <a class="module-cta-btn cyan" href="20-fisica/01-electromagnetismo/induccion.html">
+                Entrar en Inducción 3D →
+              </a>
+            </div>
+          </article>
+
+          <!-- Física · Módulo 04: Movimiento Ondulatorio 2D -->
+          <article class="module-card module-ondas">
+            <div class="module-card-top">
+              <span class="module-number rose">Física · 04</span>
+              <div class="module-icon-badge rose" aria-hidden="true">
+                <svg viewBox="0 0 44 44" fill="none">
+                  <path d="M5 22C9 10 13 10 17 22C21 34 25 34 29 22C31.5 14.5 34 12 36 16" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" />
+                  <circle cx="36" cy="16" r="4.5" fill="#f43f5e" stroke="#ffffff" stroke-width="1.5" />
+                </svg>
+              </div>
+            </div>
+
+            <h3>Movimiento Ondulatorio 2D (Ondas y MAS)</h3>
+            <p class="module-desc">
+              Simulador 2D para visualizar cómo una oscilación periódica genera una onda: ajusta frecuencia, amplitud
+              y velocidad de propagación alternando entre foco fijo con estela hacia atrás y punto móvil por el eje X.
+            </p>
+
+            <ul class="module-features">
+              <li><strong>Dos visiones conmutables:</strong> foco en <em>X fija</em> con estela retrocediendo o <em>punto móvil</em> trazando la onda en el eje X.</li>
+              <li>Controles en tiempo real de amplitud A, frecuencia f, velocidad de propagación v y fase inicial φ₀.</li>
+              <li>Cotas dinámicas de amplitud A y longitud de onda λ, vectores MAS (v<sub>y</sub>, a<sub>y</sub>) y círculo fasor opcional.</li>
+              <li>Ecuación instantánea de la onda y magnitudes características (T, ω, λ, k) en el Sistema Internacional.</li>
+            </ul>
+
+            <div class="module-card-footer">
+              <span class="module-meta-chip">2D · MAS · Amplitud A · Longitud λ</span>
+              <a class="module-cta-btn rose" href="20-fisica/02-ondas/ondas.html">
+                Entrar en Ondas 2D →
+              </a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="landing-shared-bar">
+        <div class="shared-item">
+          <span class="shared-label">Datos de Química</span>
+          <strong><code>data/compuestos.json</code></strong>
+        </div>
+        <div class="shared-item">
+          <span class="shared-label">Simuladores</span>
+          <strong>Three.js WebGL 3D · HTML5 Canvas 2D/Isométrico</strong>
+        </div>
+        <div class="shared-item">
+          <span class="shared-label">Currículo</span>
+          <strong>Física y Química · 1º de Bachillerato</strong>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    fetch('data/compuestos.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data || !Array.isArray(data.topics)) return;
+        const total = data.topics.reduce((acc, t) => acc + (t.compounds ? t.compounds.length : 0), 0);
+        const el = document.getElementById('landingCompoundsCount');
+        if (el) el.textContent = `${total} compuestos · ${data.topics.length} temas`;
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>
