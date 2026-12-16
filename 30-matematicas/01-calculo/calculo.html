@@ -172,6 +172,58 @@
       color: #a7f3d0;
     }
 
+    .btn-roots.active {
+      background: rgba(56, 189, 248, 0.20);
+      border-color: rgba(56, 189, 248, 0.62);
+      color: #bae6fd;
+    }
+
+    .root-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .root-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.10);
+      color: #bae6fd;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .root-chip:hover {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: rgba(56, 189, 248, 0.72);
+      color: #ffffff;
+    }
+
+    .root-chip.crit {
+      border-color: rgba(245, 158, 11, 0.38);
+      background: rgba(245, 158, 11, 0.10);
+      color: #fde68a;
+    }
+
+    .root-chip.crit:hover {
+      background: rgba(245, 158, 11, 0.24);
+      border-color: rgba(245, 158, 11, 0.75);
+      color: #ffffff;
+    }
+
+    .root-empty {
+      font-size: 11.5px;
+      color: var(--text-dim);
+      font-style: italic;
+    }
+
     .btn-subtle {
       background: var(--bg-card);
       border-color: var(--border);
@@ -669,12 +721,15 @@
         </div>
       </div>
 
-      <div class="toggle-bar" role="toolbar" aria-label="Mostrar derivada e integral">
+      <div class="toggle-bar" role="toolbar" aria-label="Mostrar derivada, integral y ceros">
         <button class="btn btn-deriv active" id="toggleDerivBtn" title="Mostrar u ocultar la recta tangente y la gráfica de la derivada f'(x)">
           <span class="dot dot-deriv"></span> Derivada f'(x)
         </button>
         <button class="btn btn-integ active" id="toggleIntegBtn" title="Mostrar u ocultar el área sombreada entre 0 y x₀ y la gráfica de la integral F(x)">
           <span class="dot dot-integ"></span> Integral ∫<sub>0</sub><sup>x₀</sup>
+        </button>
+        <button class="btn btn-roots active" id="toggleRootsBtn" title="Mostrar u ocultar los ceros de f(x) y los puntos críticos de f'(x)">
+          <span class="dot dot-fn"></span> Ceros y Extremos
         </button>
       </div>
 
@@ -798,6 +853,30 @@
               <span class="metric-main" id="mInteg">0,00</span>
               <span class="metric-sub">Simpson compuesto</span>
             </div>
+          </div>
+        </div>
+
+        <!-- 2B. Ceros de f(x) y puntos críticos de f'(x) -->
+        <div class="panel-card" id="rootsCard">
+          <div class="panel-title">
+            <span>Ceros de <span style="text-transform:none;">f(x)</span> y <span style="text-transform:none;">f'(x)</span></span>
+            <span class="badge-pill" id="rootsScopeBadge">Clic para ir a x₀</span>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-header">
+              <span style="color: var(--fn); font-weight: 700; font-size: 11px;">RAÍCES: f(x) = 0</span>
+              <span class="badge-pill" id="fnRootsMethod">—</span>
+            </div>
+            <div class="root-list" id="fnRootsList"></div>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-header">
+              <span style="color: var(--deriv); font-weight: 700; font-size: 11px;">EXTREMOS: f'(x) = 0</span>
+              <span class="badge-pill amber" id="derivRootsMethod">—</span>
+            </div>
+            <div class="root-list" id="derivRootsList"></div>
           </div>
         </div>
 
@@ -1476,6 +1555,240 @@
       }
 
       /* ======================================================================
+         3B. Buscador de ceros (Simbólico para polinomios + Numérico general)
+         ====================================================================== */
+      function polyAdd(a, b, sign = 1) {
+        const len = Math.max(a.length, b.length);
+        const out = new Array(len).fill(0);
+        for (let i = 0; i < len; i++) out[i] = (a[i] || 0) + sign * (b[i] || 0);
+        return out;
+      }
+      function polyMul(a, b) {
+        const out = new Array(a.length + b.length - 1).fill(0);
+        for (let i = 0; i < a.length; i++) {
+          for (let j = 0; j < b.length; j++) out[i + j] += a[i] * b[j];
+        }
+        return out;
+      }
+      function trimPoly(p) {
+        const res = p.slice();
+        while (res.length > 1 && Math.abs(res[res.length - 1]) < 1e-10) res.pop();
+        return res;
+      }
+
+      // Extrae coeficientes [c0, c1, ..., cn] si el AST es un polinomio de grado <= 3
+      function extractPoly(node) {
+        if (!node) return null;
+        if (isConstExpr(node)) {
+          const v = evalAST(node, 0);
+          return Number.isFinite(v) ? [v] : null;
+        }
+        if (node.type === 'var') return [0, 1];
+        if (node.type === 'neg') {
+          const p = extractPoly(node.arg);
+          return p ? p.map(c => -c) : null;
+        }
+        if (node.type === 'bin') {
+          if (node.op === '+' || node.op === '-') {
+            const l = extractPoly(node.left);
+            const r = extractPoly(node.right);
+            if (!l || !r) return null;
+            return trimPoly(polyAdd(l, r, node.op === '+' ? 1 : -1));
+          }
+          if (node.op === '*') {
+            const l = extractPoly(node.left);
+            const r = extractPoly(node.right);
+            if (!l || !r) return null;
+            const prod = trimPoly(polyMul(l, r));
+            return prod.length <= 4 ? prod : null;
+          }
+          if (node.op === '/' && isConstExpr(node.right)) {
+            const d = evalAST(node.right, 0);
+            if (!Number.isFinite(d) || Math.abs(d) < 1e-12) return null;
+            const l = extractPoly(node.left);
+            return l ? trimPoly(l.map(c => c / d)) : null;
+          }
+          if (node.op === '^' && isConstExpr(node.right)) {
+            const exp = evalAST(node.right, 0);
+            if (!Number.isFinite(exp) || Math.abs(exp - Math.round(exp)) > 1e-9) return null;
+            const n = Math.round(exp);
+            if (n < 0 || n > 3) return null;
+            const base = extractPoly(node.left);
+            if (!base) return null;
+            let acc = [1];
+            for (let k = 0; k < n; k++) acc = polyMul(acc, base);
+            acc = trimPoly(acc);
+            return acc.length <= 4 ? acc : null;
+          }
+        }
+        return null;
+      }
+
+      function formatRadicalSym(val) {
+        // Si val^2 es un entero o fracción sencilla p/q (q <= 12), formatea como ±√(...)
+        const sq = val * val;
+        if (Math.abs(val) < 1e-10) return '0';
+        if (Math.abs(val - Math.round(val)) < 1e-7) return String(Math.round(val));
+        const sign = val < 0 ? '−' : '';
+        if (Math.abs(sq - Math.round(sq)) < 1e-6 && Math.round(sq) > 1 && Math.round(sq) <= 200) {
+          return `${sign}√${Math.round(sq)}`;
+        }
+        for (let q = 2; q <= 12; q++) {
+          const p = sq * q;
+          if (Math.abs(p - Math.round(p)) < 1e-5 && Math.round(p) >= 1 && Math.round(p) <= 200) {
+            return `${sign}√(${Math.round(p)}/${q})`;
+          }
+        }
+        return null;
+      }
+
+      function solveQuadraticPoly(a, b, c) {
+        const roots = [];
+        if (Math.abs(a) < 1e-10) {
+          if (Math.abs(b) < 1e-10) return roots;
+          const x = -c / b;
+          roots.push({ x, sym: Math.abs(x - Math.round(x)) < 1e-7 ? String(Math.round(x)) : null });
+          return roots;
+        }
+        const disc = b * b - 4 * a * c;
+        if (disc < -1e-9) return roots;
+        if (Math.abs(disc) <= 1e-9) {
+          const x = -b / (2 * a);
+          roots.push({ x, sym: Math.abs(x - Math.round(x)) < 1e-7 ? String(Math.round(x)) : null });
+          return roots;
+        }
+        const s = Math.sqrt(disc);
+        const r1 = (-b - s) / (2 * a);
+        const r2 = (-b + s) / (2 * a);
+        const pure = Math.abs(b) < 1e-10;
+        roots.push({ x: r1, sym: pure ? formatRadicalSym(r1) : null });
+        roots.push({ x: r2, sym: pure ? formatRadicalSym(r2) : null });
+        return roots;
+      }
+
+      function solveSymbolicRoots(ast) {
+        const poly = extractPoly(ast);
+        if (!poly) return null;
+        const deg = poly.length - 1;
+        if (deg === 0) {
+          return { method: 'Simbólico', roots: [] };
+        }
+        if (deg === 1) {
+          const r = solveQuadraticPoly(0, poly[1], poly[0]);
+          return { method: 'Simbólico', roots: r };
+        }
+        if (deg === 2) {
+          const r = solveQuadraticPoly(poly[2], poly[1], poly[0]);
+          r.sort((u, v) => u.x - v.x);
+          return { method: 'Simbólico', roots: r };
+        }
+        // Cúbico factorizable sin término independiente: x*(a*x^2 + b*x + c) = 0
+        if (deg === 3 && Math.abs(poly[0]) < 1e-10) {
+          const r = [{ x: 0, sym: '0' }].concat(solveQuadraticPoly(poly[3], poly[2], poly[1]));
+          r.sort((u, v) => u.x - v.x);
+          const dedup = [];
+          for (const item of r) {
+            if (dedup.length === 0 || Math.abs(item.x - dedup[dedup.length - 1].x) > 1e-5) {
+              dedup.push(item);
+            }
+          }
+          return { method: 'Simbólico', roots: dedup };
+        }
+        return null;
+      }
+
+      function findNumericRoots(ast, minX, maxX) {
+        if (!ast) return [];
+        const samples = 520;
+        const dx = (maxX - minX) / samples;
+        const xs = new Array(samples + 1);
+        const ys = new Array(samples + 1);
+
+        for (let i = 0; i <= samples; i++) {
+          const x = minX + i * dx;
+          xs[i] = x;
+          ys[i] = evalAST(ast, x);
+        }
+
+        const rawRoots = [];
+
+        // 1. Cambios de signo -> bisección de alta precisión
+        for (let i = 0; i < samples; i++) {
+          const y1 = ys[i], y2 = ys[i + 1];
+          if (!Number.isFinite(y1) || !Number.isFinite(y2)) continue;
+          if (Math.abs(y1) < 1e-9) {
+            rawRoots.push(xs[i]);
+            continue;
+          }
+          if (y1 * y2 < 0) {
+            // Rechazar asíntotas verticales donde |y| salta enormemente
+            if (Math.abs(y2 - y1) > 400) continue;
+            let a = xs[i], b = xs[i + 1], fa = y1;
+            for (let it = 0; it < 40; it++) {
+              const mid = 0.5 * (a + b);
+              const fm = evalAST(ast, mid);
+              if (!Number.isFinite(fm)) break;
+              if (fa * fm <= 0) { b = mid; } else { a = mid; fa = fm; }
+            }
+            const r = 0.5 * (a + b);
+            const fr = evalAST(ast, r);
+            if (Number.isFinite(fr) && Math.abs(fr) < 1e-4) {
+              rawRoots.push(r);
+            }
+          }
+        }
+
+        // 2. Raíces tangentes (multiplicidad par, sin cambio de signo): mínimo local de |f(x)|
+        for (let i = 1; i < samples; i++) {
+          const a0 = Math.abs(ys[i - 1]), a1 = Math.abs(ys[i]), a2 = Math.abs(ys[i + 1]);
+          if (!Number.isFinite(a0) || !Number.isFinite(a1) || !Number.isFinite(a2)) continue;
+          if (a1 < 0.08 && a1 <= a0 && a1 <= a2) {
+            // Búsqueda áurea de mínimo de |f(x)| en [xs[i-1], xs[i+1]]
+            let lo = xs[i - 1], hi = xs[i + 1];
+            const gr = 0.61803398875;
+            for (let it = 0; it < 32; it++) {
+              const c = hi - gr * (hi - lo);
+              const d = lo + gr * (hi - lo);
+              if (Math.abs(evalAST(ast, c)) < Math.abs(evalAST(ast, d))) hi = d;
+              else lo = c;
+            }
+            const r = 0.5 * (lo + hi);
+            const fr = evalAST(ast, r);
+            if (Number.isFinite(fr) && Math.abs(fr) < 1e-5) {
+              rawRoots.push(r);
+            }
+          }
+        }
+
+        rawRoots.sort((a, b) => a - b);
+        const dedup = [];
+        for (const r of rawRoots) {
+          const cleanR = Math.abs(r) < 1e-7 ? 0 : r;
+          if (dedup.length === 0 || Math.abs(cleanR - dedup[dedup.length - 1].x) > 1e-3) {
+            dedup.push({ x: cleanR, sym: null });
+          }
+        }
+        return dedup.slice(0, 12);
+      }
+
+      function findAllRoots(ast, minX, maxX) {
+        if (!ast) return { method: '—', roots: [] };
+        const sym = solveSymbolicRoots(ast);
+        if (sym) return sym;
+        return { method: 'Numérico', roots: findNumericRoots(ast, minX, maxX) };
+      }
+
+      function classifyCriticalPoint(derivAst, xc) {
+        const eps = 1e-3;
+        const left = evalAST(derivAst, xc - eps);
+        const right = evalAST(derivAst, xc + eps);
+        if (!Number.isFinite(left) || !Number.isFinite(right)) return 'P. crít.';
+        if (left > 1e-7 && right < -1e-7) return 'Máx';
+        if (left < -1e-7 && right > 1e-7) return 'Mín';
+        return 'Inflex.';
+      }
+
+      /* ======================================================================
          4. Estado global y referencias DOM
          ====================================================================== */
       const state = {
@@ -1488,6 +1801,10 @@
 
         showDeriv: true,
         showInteg: true,
+        showRoots: true,
+
+        fnRoots: { method: '—', roots: [] },
+        derivRoots: { method: '—', roots: [] },
 
         layers: {
           tangent: true,
@@ -1514,6 +1831,7 @@
       const presetSelect = document.getElementById('presetSelect');
       const toggleDerivBtn = document.getElementById('toggleDerivBtn');
       const toggleIntegBtn = document.getElementById('toggleIntegBtn');
+      const toggleRootsBtn = document.getElementById('toggleRootsBtn');
       const x0Slider = document.getElementById('x0Slider');
       const x0SliderVal = document.getElementById('x0SliderVal');
       const x0Badge = document.getElementById('x0Badge');
@@ -1525,6 +1843,11 @@
       const mInteg = document.getElementById('mInteg');
       const derivMetricBox = document.getElementById('derivMetricBox');
       const integMetricBox = document.getElementById('integMetricBox');
+      const rootsCard = document.getElementById('rootsCard');
+      const fnRootsMethod = document.getElementById('fnRootsMethod');
+      const fnRootsList = document.getElementById('fnRootsList');
+      const derivRootsMethod = document.getElementById('derivRootsMethod');
+      const derivRootsList = document.getElementById('derivRootsList');
       const symDerivBox = document.getElementById('symDerivBox');
       const symIntegBox = document.getElementById('symIntegBox');
       const integHintBox = document.getElementById('integHintBox');
@@ -1564,6 +1887,87 @@
       /* ======================================================================
          6. Actualización de expresión y cálculo simbólico
          ====================================================================== */
+      function recomputeRoots() {
+        if (!state.ast) {
+          state.fnRoots = { method: '—', roots: [] };
+          state.derivRoots = { method: '—', roots: [] };
+          renderRootsUI();
+          return;
+        }
+        const minX = screenToWorld(0, 0).x;
+        const maxX = screenToWorld(canvasW, 0).x;
+        state.fnRoots = findAllRoots(state.ast, minX, maxX);
+        const dRes = findAllRoots(state.derivAst, minX, maxX);
+        state.derivRoots = {
+          method: dRes.method,
+          roots: dRes.roots.map(r => ({
+            ...r,
+            kind: classifyCriticalPoint(state.derivAst, r.x),
+            y: evalAST(state.ast, r.x)
+          }))
+        };
+        renderRootsUI();
+      }
+
+      function renderRootsUI() {
+        rootsCard.style.opacity = state.showRoots ? '1' : '0.45';
+        fnRootsMethod.textContent = state.fnRoots.method === 'Numérico' ? 'Numérico (en vista)' : state.fnRoots.method;
+        derivRootsMethod.textContent = state.derivRoots.method === 'Numérico' ? 'Numérico (en vista)' : state.derivRoots.method;
+
+        // Lista de raíces f(x) = 0
+        fnRootsList.innerHTML = '';
+        if (!state.fnRoots.roots.length) {
+          const empty = document.createElement('span');
+          empty.className = 'root-empty';
+          empty.textContent = state.fnRoots.method === 'Simbólico'
+            ? 'Sin raíces reales'
+            : 'Sin raíces en el intervalo visible';
+          fnRootsList.appendChild(empty);
+        } else {
+          for (const r of state.fnRoots.roots) {
+            const btn = document.createElement('button');
+            btn.className = 'root-chip';
+            btn.title = 'Clic para situar x₀ en esta raíz';
+            btn.textContent = r.sym && r.sym !== '0' && Math.abs(r.x - Math.round(r.x)) > 1e-6
+              ? `x = ${r.sym} ≈ ${fmt(r.x, 3)}`
+              : `x = ${fmt(r.x, 3)}`;
+            btn.addEventListener('click', () => {
+              state.x0 = r.x;
+              updateNumericUI();
+              render();
+            });
+            fnRootsList.appendChild(btn);
+          }
+        }
+
+        // Lista de puntos críticos f'(x) = 0
+        derivRootsList.innerHTML = '';
+        if (!state.derivRoots.roots.length) {
+          const empty = document.createElement('span');
+          empty.className = 'root-empty';
+          empty.textContent = state.derivRoots.method === 'Simbólico'
+            ? 'Sin puntos críticos reales'
+            : 'Sin extremos en el intervalo visible';
+          derivRootsList.appendChild(empty);
+        } else {
+          for (const r of state.derivRoots.roots) {
+            const btn = document.createElement('button');
+            btn.className = 'root-chip crit';
+            btn.title = `Clic para situar x₀ en este extremo (f(x) = ${fmt(r.y, 2)})`;
+            const xTxt = r.sym && r.sym !== '0' && Math.abs(r.x - Math.round(r.x)) > 1e-6
+              ? `${r.sym} ≈ ${fmt(r.x, 3)}`
+              : fmt(r.x, 3);
+            btn.textContent = `${r.kind}: x = ${xTxt}`;
+            btn.addEventListener('click', () => {
+              state.x0 = r.x;
+              updateNumericUI();
+              render();
+            });
+            derivRootsList.appendChild(btn);
+          }
+        }
+      }
+
       function compileFunction(raw) {
         state.exprText = raw;
         try {
@@ -1590,6 +1994,7 @@
           parseErrorEl.textContent = err.message;
           parseErrorEl.classList.remove('hidden');
         }
+        recomputeRoots();
         updateNumericUI();
         render();
       }
@@ -1953,6 +2358,57 @@
         ctx.restore();
       }
 
+      function drawRootsAndExtrema() {
+        if (!state.showRoots || !state.ast) return;
+        ctx.save();
+        ctx.font = '700 10.5px ' + getComputedStyle(document.body).fontFamily;
+
+        // 1. Ceros de f(x) = 0 (anillos cian sobre el eje X)
+        for (const r of state.fnRoots.roots) {
+          const p = worldToScreen(r.x, 0);
+          if (p.sx < -20 || p.sx > canvasW + 20) continue;
+
+          ctx.fillStyle = '#090e1a';
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#bae6fd';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(fmt(r.x, 2), p.sx, p.sy - 8);
+        }
+
+        // 2. Puntos críticos f'(x) = 0 (rombos ámbar sobre (x, f(x)))
+        for (const r of state.derivRoots.roots) {
+          if (!Number.isFinite(r.y)) continue;
+          const p = worldToScreen(r.x, r.y);
+          if (p.sx < -20 || p.sx > canvasW + 20 || p.sy < -20 || p.sy > canvasH + 20) continue;
+
+          ctx.fillStyle = '#f59e0b';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(p.sx, p.sy - 6.5);
+          ctx.lineTo(p.sx + 6.5, p.sy);
+          ctx.lineTo(p.sx, p.sy + 6.5);
+          ctx.lineTo(p.sx - 6.5, p.sy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#fde68a';
+          ctx.textAlign = 'center';
+          const above = r.kind === 'Máx';
+          ctx.textBaseline = above ? 'bottom' : 'top';
+          ctx.fillText(`${r.kind} (${fmt(r.x, 2)})`, p.sx, above ? p.sy - 9 : p.sy + 9);
+        }
+        ctx.restore();
+      }
+
       function render() {
         ctx.clearRect(0, 0, canvasW, canvasH);
         drawGridAndAxes();
@@ -1960,6 +2416,7 @@
         drawIntegralAreaAndCurve();
         drawCurve(x => evalAST(state.ast, x), '#38bdf8', 3.0);
         drawDerivativeAndTangent();
+        drawRootsAndExtrema();
         drawPointX0();
       }
 
@@ -2098,6 +2555,13 @@
         render();
       });
 
+      toggleRootsBtn.addEventListener('click', () => {
+        state.showRoots = !state.showRoots;
+        toggleRootsBtn.classList.toggle('active', state.showRoots);
+        renderRootsUI();
+        render();
+      });
+
       x0Slider.addEventListener('input', () => {
         state.x0 = Number(x0Slider.value);
         updateNumericUI();
@@ -2115,16 +2579,19 @@
 
       document.getElementById('zoomInBtn').addEventListener('click', () => {
         state.view.scale = Math.min(200, state.view.scale * 1.18);
+        recomputeRoots();
         render();
       });
       document.getElementById('zoomOutBtn').addEventListener('click', () => {
         state.view.scale = Math.max(18, state.view.scale / 1.18);
+        recomputeRoots();
         render();
       });
       document.getElementById('resetViewBtn').addEventListener('click', () => {
         state.view.panX = 0;
         state.view.panY = 0;
         state.view.scale = 68;
+        recomputeRoots();
         render();
       });
 
@@ -2175,8 +2642,13 @@
       });
 
       canvas.addEventListener('pointerup', () => {
+        const wasPan = state.dragging && state.dragging.type === 'pan';
         state.dragging = null;
         canvas.classList.remove('dragging-point');
+        if (wasPan) {
+          recomputeRoots();
+          render();
+        }
       });
       canvas.addEventListener('pointerleave', () => {
         state.dragging = null;
@@ -2187,6 +2659,7 @@
         e.preventDefault();
         const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
         state.view.scale = Math.max(18, Math.min(200, state.view.scale * factor));
+        recomputeRoots();
         render();
       }, { passive: false });
 
