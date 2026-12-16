@@ -97,50 +97,82 @@
           </div>
 
           <!-- Sliders acoplados de concentración -->
-          <div class="sliders-panel">
-            <div class="slider-row">
+          <div class="sliders-panel" id="slidersPanelA">
+            <div class="sliders-lock-bar">
+              <span class="sliders-lock-hint">Fijar parámetro al mover otros:</span>
+              <span class="sliders-lock-active" id="lockStatusA">Fijo: Soluto (n, m)</span>
+            </div>
+
+            <div class="slider-row" data-lock-group="concentration">
               <div class="slider-head">
-                <label for="sliderMolarityA">Molaridad (<em>M</em> = n / V)</label>
+                <div class="slider-label-wrap">
+                  <label class="lock-radio-pill" title="Mantener fija la concentración (M y % m/m)">
+                    <input type="radio" name="lockGroupA" value="concentration" />
+                    <span class="lock-radio-text">Fijar</span>
+                  </label>
+                  <label for="sliderMolarityA">Molaridad (<em>M</em> = n / V)</label>
+                </div>
                 <span class="slider-value mono accent" id="valMolarityA">1,00 mol/L</span>
               </div>
               <input type="range" id="sliderMolarityA" min="0.05" max="5" step="0.05" value="1" />
             </div>
 
-            <div class="slider-row">
+            <div class="slider-row" data-lock-group="concentration">
               <div class="slider-head">
-                <label for="sliderPercentA">Porcentaje en peso (% m/m)</label>
+                <div class="slider-label-wrap">
+                  <button type="button" class="lock-pair-badge" data-lock-target="concentration" title="Acoplado con Molaridad: pulsa para fijar la concentración">≡ M</button>
+                  <label for="sliderPercentA">Porcentaje en peso (% m/m)</label>
+                </div>
                 <span class="slider-value mono" id="valPercentA">3,52 %</span>
               </div>
               <input type="range" id="sliderPercentA" min="0.2" max="55" step="0.1" value="3.5" />
             </div>
 
-            <div class="slider-row">
+            <div class="slider-row" data-lock-group="solute">
               <div class="slider-head">
-                <label for="sliderMolesA">Número de moles (<em>n</em> = m / M<sub>molar</sub>)</label>
+                <div class="slider-label-wrap">
+                  <label class="lock-radio-pill" title="Mantener fija la cantidad de soluto (n y masa de soluto)">
+                    <input type="radio" name="lockGroupA" value="solute" checked />
+                    <span class="lock-radio-text">Fijar</span>
+                  </label>
+                  <label for="sliderMolesA">Número de moles (<em>n</em> = m / M<sub>molar</sub>)</label>
+                </div>
                 <span class="slider-value mono" id="valMolesA">1,000 mol</span>
               </div>
               <input type="range" id="sliderMolesA" min="0.02" max="12.5" step="0.02" value="1" />
             </div>
 
-            <div class="slider-row">
+            <div class="slider-row" data-lock-group="solute">
               <div class="slider-head">
-                <label for="sliderSoluteA">Masa de soluto (<em>m</em><sub>soluto</sub>)</label>
+                <div class="slider-label-wrap">
+                  <button type="button" class="lock-pair-badge" data-lock-target="solute" title="Acoplado con Número de moles: pulsa para fijar el soluto">≡ n</button>
+                  <label for="sliderSoluteA">Masa de soluto (<em>m</em><sub>soluto</sub>)</label>
+                </div>
                 <span class="slider-value mono" id="valSoluteA">36,5 g</span>
               </div>
               <input type="range" id="sliderSoluteA" min="1" max="500" step="0.5" value="36.5" />
             </div>
 
-            <div class="slider-row">
+            <div class="slider-row" data-lock-group="volume">
               <div class="slider-head">
-                <label for="sliderSolventA">Masa de disolvente (agua)</label>
+                <div class="slider-label-wrap">
+                  <button type="button" class="lock-pair-badge" data-lock-target="volume" title="Acoplado con Volumen: pulsa para fijar volumen y agua">≡ V</button>
+                  <label for="sliderSolventA">Masa de disolvente (agua)</label>
+                </div>
                 <span class="slider-value mono" id="valSolventA">1000 g</span>
               </div>
               <input type="range" id="sliderSolventA" min="100" max="2500" step="25" value="1000" />
             </div>
 
-            <div class="slider-row">
+            <div class="slider-row" data-lock-group="volume">
               <div class="slider-head">
-                <label for="sliderVolumeA">Volumen de disolución (<em>V</em>)</label>
+                <div class="slider-label-wrap">
+                  <label class="lock-radio-pill" title="Mantener fijo el volumen (V y masa de disolvente)">
+                    <input type="radio" name="lockGroupA" value="volume" />
+                    <span class="lock-radio-text">Fijar</span>
+                  </label>
+                  <label for="sliderVolumeA">Volumen de disolución (<em>V</em>)</label>
+                </div>
                 <span class="slider-value mono" id="valVolumeA">1,00 L</span>
               </div>
               <input type="range" id="sliderVolumeA" min="0.1" max="2.5" step="0.05" value="1" />
@@ -221,50 +253,82 @@
             <div class="flask-bottom-label" id="flaskFormulaB">NaOH <span>· Hidróxido de sodio</span></div>
           </div>
 
-          <div class="sliders-panel">
-            <div class="slider-row">
+          <div class="sliders-panel" id="slidersPanelB">
+            <div class="sliders-lock-bar">
+              <span class="sliders-lock-hint">Fijar parámetro al mover otros:</span>
+              <span class="sliders-lock-active" id="lockStatusB">Fijo: Soluto (n, m)</span>
+            </div>
+
+            <div class="slider-row" data-lock-group="concentration">
               <div class="slider-head">
-                <label for="sliderMolarityB">Molaridad (<em>M</em> = n / V)</label>
+                <div class="slider-label-wrap">
+                  <label class="lock-radio-pill" title="Mantener fija la concentración (M y % m/m)">
+                    <input type="radio" name="lockGroupB" value="concentration" />
+                    <span class="lock-radio-text">Fijar</span>
+                  </label>
+                  <label for="sliderMolarityB">Molaridad (<em>M</em> = n / V)</label>
+                </div>
                 <span class="slider-value mono accent-purple" id="valMolarityB">0,60 mol/L</span>
               </div>
               <input type="range" id="sliderMolarityB" min="0.05" max="5" step="0.05" value="0.6" />
             </div>
 
-            <div class="slider-row">
+            <div class="slider-row" data-lock-group="concentration">
               <div class="slider-head">
-                <label for="sliderPercentB">Porcentaje en peso (% m/m)</label>
+                <div class="slider-label-wrap">
+                  <button type="button" class="lock-pair-badge" data-lock-target="concentration" title="Acoplado con Molaridad: pulsa para fijar la concentración">≡ M</button>
+                  <label for="sliderPercentB">Porcentaje en peso (% m/m)</label>
+                </div>
                 <span class="slider-value mono" id="valPercentB">2,34 %</span>
               </div>
               <input type="range" id="sliderPercentB" min="0.2" max="55" step="0.1" value="2.3" />
             </div>
 
-            <div class="slider-row">
+            <div class="slider-row" data-lock-group="solute">
               <div class="slider-head">
-                <label for="sliderMolesB">Número de moles (<em>n</em> = m / M<sub>molar</sub>)</label>
+                <div class="slider-label-wrap">
+                  <label class="lock-radio-pill" title="Mantener fija la cantidad de soluto (n y masa de soluto)">
+                    <input type="radio" name="lockGroupB" value="solute" checked />
+                    <span class="lock-radio-text">Fijar</span>
+                  </label>
+                  <label for="sliderMolesB">Número de moles (<em>n</em> = m / M<sub>molar</sub>)</label>
+                </div>
                 <span class="slider-value mono" id="valMolesB">0,600 mol</span>
               </div>
               <input type="range" id="sliderMolesB" min="0.02" max="12.5" step="0.02" value="0.6" />
             </div>
 
-            <div class="slider-row">
+            <div class="slider-row" data-lock-group="solute">
               <div class="slider-head">
-                <label for="sliderSoluteB">Masa de soluto (<em>m</em><sub>soluto</sub>)</label>
+                <div class="slider-label-wrap">
+                  <button type="button" class="lock-pair-badge" data-lock-target="solute" title="Acoplado con Número de moles: pulsa para fijar el soluto">≡ n</button>
+                  <label for="sliderSoluteB">Masa de soluto (<em>m</em><sub>soluto</sub>)</label>
+                </div>
                 <span class="slider-value mono" id="valSoluteB">24,0 g</span>
               </div>
               <input type="range" id="sliderSoluteB" min="1" max="500" step="0.5" value="24" />
             </div>
 
-            <div class="slider-row">
+            <div class="slider-row" data-lock-group="volume">
               <div class="slider-head">
-                <label for="sliderSolventB">Masa de disolvente (agua)</label>
+                <div class="slider-label-wrap">
+                  <button type="button" class="lock-pair-badge" data-lock-target="volume" title="Acoplado con Volumen: pulsa para fijar volumen y agua">≡ V</button>
+                  <label for="sliderSolventB">Masa de disolvente (agua)</label>
+                </div>
                 <span class="slider-value mono" id="valSolventB">1000 g</span>
               </div>
               <input type="range" id="sliderSolventB" min="100" max="2500" step="25" value="1000" />
             </div>
 
-            <div class="slider-row">
+            <div class="slider-row" data-lock-group="volume">
               <div class="slider-head">
-                <label for="sliderVolumeB">Volumen de disolución (<em>V</em>)</label>
+                <div class="slider-label-wrap">
+                  <label class="lock-radio-pill" title="Mantener fijo el volumen (V y masa de disolvente)">
+                    <input type="radio" name="lockGroupB" value="volume" />
+                    <span class="lock-radio-text">Fijar</span>
+                  </label>
+                  <label for="sliderVolumeB">Volumen de disolución (<em>V</em>)</label>
+                </div>
                 <span class="slider-value mono" id="valVolumeB">1,00 L</span>
               </div>
               <input type="range" id="sliderVolumeB" min="0.1" max="2.5" step="0.05" value="1" />

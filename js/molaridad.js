@@ -52,16 +52,19 @@
       this.soluteGrams = 36.46; // g
       this.solventGrams = 1000; // g (aprox. 1000 g/L de agua)
       this.percentMass = 3.52;  // % m/m
+      this.lockedGroup = 'solute'; // 'concentration' | 'solute' | 'volume'
 
       this._cacheDom();
       this._populateSelect();
       this.viewer = new window.MoleculeViewer3D(this.dom.viewer3d);
       this.viewer.setAutoRotate(true);
       this._bindEvents();
+      this.setLockedGroup(this.lockedGroup);
     }
 
     _cacheDom() {
       const s = this.slot;
+      const slidersPanel = document.getElementById(`slidersPanel${s}`);
       this.dom = {
         select: document.getElementById(`selectCompound${s}`),
         formulaBadge: document.getElementById(`flaskFormula${s}`),
@@ -72,6 +75,12 @@
         liquidWave: document.getElementById(`flaskLiquidWave${s}`),
         volBadge: document.getElementById(`flaskVolBadge${s}`),
         molarityBadge: document.getElementById(`flaskMolarityBadge${s}`),
+
+        slidersPanel,
+        lockStatus: document.getElementById(`lockStatus${s}`),
+        lockRadios: Array.from(document.querySelectorAll(`input[name="lockGroup${s}"]`)),
+        lockPairBtns: slidersPanel ? Array.from(slidersPanel.querySelectorAll('.lock-pair-badge')) : [],
+        sliderRows: slidersPanel ? Array.from(slidersPanel.querySelectorAll('.slider-row[data-lock-group]')) : [],
 
         sliderMolarity: document.getElementById(`sliderMolarity${s}`),
         valMolarity: document.getElementById(`valMolarity${s}`),
@@ -119,6 +128,21 @@
         this.setCompound(e.target.value, { keepMolarityAndVolume: true });
       });
 
+      this.dom.lockRadios.forEach((radio) => {
+        radio.addEventListener('change', (e) => {
+          if (e.target.checked) {
+            this.setLockedGroup(e.target.value);
+          }
+        });
+      });
+
+      this.dom.lockPairBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-lock-target');
+          if (target) this.setLockedGroup(target);
+        });
+      });
+
       this.dom.sliderMolarity.addEventListener('input', (e) => {
         this.updateFromMolarity(parseFloat(e.target.value));
       });
@@ -141,6 +165,36 @@
 
       this.dom.sliderVolume.addEventListener('input', (e) => {
         this.updateFromVolume(parseFloat(e.target.value));
+      });
+    }
+
+    setLockedGroup(group) {
+      if (!['concentration', 'solute', 'volume'].includes(group)) return;
+      this.lockedGroup = group;
+
+      this.dom.lockRadios.forEach((radio) => {
+        radio.checked = radio.value === group;
+      });
+
+      const statusLabels = {
+        concentration: 'Fijo: Concentración (M, %)',
+        solute: 'Fijo: Soluto (n, m)',
+        volume: 'Fijo: Volumen (V, agua)'
+      };
+      if (this.dom.lockStatus) {
+        this.dom.lockStatus.textContent = statusLabels[group];
+      }
+
+      this.dom.sliderRows.forEach((row) => {
+        const isLocked = row.getAttribute('data-lock-group') === group;
+        row.classList.toggle('is-locked', isLocked);
+        const slider = row.querySelector('input[type="range"]');
+        if (slider) {
+          slider.disabled = isLocked;
+          slider.title = isLocked
+            ? 'Parámetro fijado: selecciona otro parámetro para poder modificar este'
+            : '';
+        }
       });
     }
 
@@ -175,62 +229,124 @@
       this.onChange();
     }
 
-    // 1) Cambia Molaridad (M): mantiene V y masa de disolvente, actualiza soluto y %
+    // 1) Cambia Molaridad (M)
     updateFromMolarity(M) {
-      this.molarity = clamp(M, 0.05, 5.0);
-      this.moles = this.molarity * this.volume;
-      this.soluteGrams = this.moles * this.molarMass;
+      if (this.lockedGroup === 'concentration') return;
+      const targetM = clamp(M, 0.05, 5.0);
+      if (this.lockedGroup === 'solute') {
+        // Soluto fijo: ajustar volumen y agua para alcanzar la molaridad deseada
+        this.volume = clamp(this.moles / targetM, 0.1, 2.5);
+        this.solventGrams = this.volume * 1000;
+        this.molarity = this.moles / this.volume;
+      } else {
+        // Volumen fijo: ajustar moles y masa de soluto
+        this.molarity = targetM;
+        this.moles = this.molarity * this.volume;
+        this.soluteGrams = this.moles * this.molarMass;
+      }
       this.percentMass = (this.soluteGrams / (this.soluteGrams + this.solventGrams)) * 100;
       this.render();
       this.onChange();
     }
 
-    // 2) Cambia % en masa: mantiene V y masa de disolvente, calcula m_soluto = m_disolv * p / (100 - p)
+    // 2) Cambia % en masa (% m/m)
     updateFromPercent(pct) {
+      if (this.lockedGroup === 'concentration') return;
       const p = clamp(pct, 0.2, 60);
-      this.percentMass = p;
-      this.soluteGrams = this.solventGrams * (p / (100 - p));
-      this.moles = this.soluteGrams / this.molarMass;
-      this.molarity = this.moles / this.volume;
+      if (this.lockedGroup === 'solute') {
+        // Soluto fijo: m_disolv = m_soluto * (100 - p) / p
+        const targetSolvent = this.soluteGrams * ((100 - p) / p);
+        this.solventGrams = clamp(targetSolvent, 100, 2500);
+        this.volume = this.solventGrams / 1000;
+        this.molarity = this.moles / this.volume;
+        this.percentMass = (this.soluteGrams / (this.soluteGrams + this.solventGrams)) * 100;
+      } else {
+        // Volumen fijo: m_soluto = m_disolv * p / (100 - p)
+        this.percentMass = p;
+        this.soluteGrams = this.solventGrams * (p / (100 - p));
+        this.moles = this.soluteGrams / this.molarMass;
+        this.molarity = this.moles / this.volume;
+      }
       this.render();
       this.onChange();
     }
 
-    // 3) Cambia Número de moles (n): mantiene V y disolvente, actualiza masa soluto, M y %
+    // 3) Cambia Número de moles (n)
     updateFromMoles(moles) {
-      this.moles = Math.max(0.01, moles);
-      this.soluteGrams = this.moles * this.molarMass;
-      this.molarity = this.moles / this.volume;
+      if (this.lockedGroup === 'solute') return;
+      const targetMoles = Math.max(0.01, moles);
+      if (this.lockedGroup === 'concentration') {
+        // Concentración fija: ajustar volumen y agua manteniendo M constante
+        const safeM = Math.max(this.molarity, 0.05);
+        this.volume = clamp(targetMoles / safeM, 0.1, 2.5);
+        this.solventGrams = this.volume * 1000;
+        this.moles = this.molarity * this.volume;
+        this.soluteGrams = this.moles * this.molarMass;
+      } else {
+        // Volumen fijo: ajustar M y %
+        this.moles = targetMoles;
+        this.soluteGrams = this.moles * this.molarMass;
+        this.molarity = this.moles / this.volume;
+      }
       this.percentMass = (this.soluteGrams / (this.soluteGrams + this.solventGrams)) * 100;
       this.render();
       this.onChange();
     }
 
-    // 4) Cambia Masa de soluto (g): mantiene V y disolvente, actualiza moles, M y %
+    // 4) Cambia Masa de soluto (g)
     updateFromSoluteGrams(grams) {
-      this.soluteGrams = Math.max(0.5, grams);
-      this.moles = this.soluteGrams / this.molarMass;
-      this.molarity = this.moles / this.volume;
+      if (this.lockedGroup === 'solute') return;
+      const targetGrams = Math.max(0.5, grams);
+      if (this.lockedGroup === 'concentration') {
+        // Concentración fija: ajustar volumen y agua manteniendo M constante
+        const targetMoles = targetGrams / this.molarMass;
+        const safeM = Math.max(this.molarity, 0.05);
+        this.volume = clamp(targetMoles / safeM, 0.1, 2.5);
+        this.solventGrams = this.volume * 1000;
+        this.moles = this.molarity * this.volume;
+        this.soluteGrams = this.moles * this.molarMass;
+      } else {
+        // Volumen fijo: ajustar moles, M y %
+        this.soluteGrams = targetGrams;
+        this.moles = this.soluteGrams / this.molarMass;
+        this.molarity = this.moles / this.volume;
+      }
       this.percentMass = (this.soluteGrams / (this.soluteGrams + this.solventGrams)) * 100;
       this.render();
       this.onChange();
     }
 
-    // 4) Cambia Masa de disolvente (g): mantiene soluto (dilución/concentración), actualiza V, M y %
+    // 5) Cambia Masa de disolvente (g)
     updateFromSolventGrams(grams) {
+      if (this.lockedGroup === 'volume') return;
       this.solventGrams = clamp(grams, 100, 2500);
       this.volume = this.solventGrams / 1000;
-      this.molarity = this.moles / this.volume;
+      if (this.lockedGroup === 'concentration') {
+        // Concentración fija: ajustar moles y masa de soluto proporcionalmente al volumen
+        this.moles = this.molarity * this.volume;
+        this.soluteGrams = this.moles * this.molarMass;
+      } else {
+        // Soluto fijo (dilución/concentración): recalcular M
+        this.molarity = this.moles / this.volume;
+      }
       this.percentMass = (this.soluteGrams / (this.soluteGrams + this.solventGrams)) * 100;
       this.render();
       this.onChange();
     }
 
-    // 5) Cambia Volumen (L): mantiene soluto (dilución/concentración), actualiza disolvente, M y %
+    // 6) Cambia Volumen (L)
     updateFromVolume(volL) {
+      if (this.lockedGroup === 'volume') return;
       this.volume = clamp(volL, 0.1, 2.5);
       this.solventGrams = this.volume * 1000;
-      this.molarity = this.moles / this.volume;
+      if (this.lockedGroup === 'concentration') {
+        // Concentración fija: ajustar moles y masa de soluto proporcionalmente al volumen
+        this.moles = this.molarity * this.volume;
+        this.soluteGrams = this.moles * this.molarMass;
+      } else {
+        // Soluto fijo (dilución/concentración): recalcular M
+        this.molarity = this.moles / this.volume;
+      }
       this.percentMass = (this.soluteGrams / (this.soluteGrams + this.solventGrams)) * 100;
       this.render();
       this.onChange();
