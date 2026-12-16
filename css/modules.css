@@ -140,6 +140,12 @@
   color: #a7f3d0;
 }
 
+.subject-pill.math {
+  background: rgba(99, 102, 241, 0.16);
+  border: 1px solid rgba(129, 140, 248, 0.44);
+  color: #c7d2fe;
+}
+
 /* ==========================================================================
    Landing Page (index.html)
    ========================================================================== */
@@ -287,6 +293,20 @@
   color: #fb7185;
 }
 
+.module-calculo {
+  background:
+    radial-gradient(circle at 90% 10%, rgba(99, 102, 241, 0.16), transparent 48%),
+    rgba(15, 23, 42, 0.88);
+}
+
+.module-calculo:hover {
+  border-color: rgba(129, 140, 248, 0.54);
+}
+
+.module-calculo .module-features li::before {
+  color: #818cf8;
+}
+
 .module-card-top {
   display: flex;
   align-items: center;
@@ -336,6 +356,12 @@
   color: #fecdd3;
 }
 
+.module-number.indigo {
+  background: rgba(99, 102, 241, 0.16);
+  border-color: rgba(129, 140, 248, 0.44);
+  color: #c7d2fe;
+}
+
 .module-icon-badge {
   width: 52px;
   height: 52px;
@@ -369,6 +395,11 @@
 .module-icon-badge.rose {
   background: rgba(244, 63, 94, 0.14);
   border-color: rgba(251, 113, 133, 0.34);
+}
+
+.module-icon-badge.indigo {
+  background: rgba(99, 102, 241, 0.16);
+  border-color: rgba(129, 140, 248, 0.38);
 }
 
 .module-icon-badge svg {
@@ -488,6 +519,11 @@
 .module-cta-btn.rose {
   background: linear-gradient(135deg, #fb7185, #f43f5e);
   color: #2c0410;
+}
+
+.module-cta-btn.indigo {
+  background: linear-gradient(135deg, #818cf8, #6366f1);
+  color: #0f0d2b;
 }
 
 .module-cta-btn.disabled {
