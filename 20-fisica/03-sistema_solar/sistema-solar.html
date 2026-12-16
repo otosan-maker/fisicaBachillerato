@@ -1,0 +1,4849 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema Solar 3D — Simulador Interactivo</title>
+  <style>
+    :root {
+      --bg-glass: rgba(10, 14, 28, 0.72);
+      --bg-glass-strong: rgba(12, 17, 34, 0.86);
+      --border-glass: rgba(148, 179, 255, 0.22);
+      --border-bright: rgba(148, 195, 255, 0.45);
+      --text-primary: #f1f5ff;
+      --text-secondary: #a4b4d4;
+      --text-muted: #7082a8;
+      --accent: #5da9ff;
+      --accent-glow: rgba(93, 169, 255, 0.35);
+      --gold: #ffbe55;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-pill: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #020308;
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 3D Projected Labels */
+    #labels-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      overflow: hidden;
+    }
+
+    .planet-label {
+      position: absolute;
+      transform: translate(-50%, -140%);
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: rgba(6, 10, 22, 0.65);
+      border: 1px solid rgba(170, 200, 255, 0.25);
+      color: #e6efff;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      backdrop-filter: blur(4px);
+      transition: opacity 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    .planet-label:hover,
+    .planet-label.active {
+      border-color: var(--accent);
+      background: rgba(20, 38, 76, 0.88);
+      color: #ffffff;
+      box-shadow: 0 0 14px var(--accent-glow);
+    }
+
+    .planet-label.asteroid-label {
+      padding: 2px 7px;
+      font-size: 10px;
+      background: rgba(14, 14, 24, 0.66);
+      border-color: rgba(215, 195, 165, 0.30);
+      color: #dfd5c7;
+    }
+
+    .planet-label.asteroid-label:hover,
+    .planet-label.asteroid-label.active {
+      border-color: #e6c28b;
+      background: rgba(58, 45, 28, 0.90);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(230, 194, 139, 0.42);
+    }
+
+    .moon-label {
+      position: absolute;
+      transform: translate(-50%, -135%);
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      background: rgba(8, 13, 28, 0.76);
+      border: 1px solid rgba(165, 190, 255, 0.30);
+      color: #cddcff;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      pointer-events: none;
+      cursor: pointer;
+      font-family: inherit;
+      opacity: 0;
+      transition: opacity 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .moon-label:hover,
+    .moon-label.active {
+      border-color: var(--accent);
+      background: rgba(24, 46, 92, 0.92);
+      color: #ffffff;
+      box-shadow: 0 0 12px var(--accent-glow);
+      z-index: 8;
+    }
+
+    .moon-label.retro {
+      border-color: rgba(255, 180, 120, 0.38);
+      color: #ffe0c2;
+    }
+
+    .moon-label.retro:hover,
+    .moon-label.retro.active {
+      border-color: #ffb870;
+      background: rgba(82, 46, 22, 0.92);
+      color: #fff6ec;
+      box-shadow: 0 0 12px rgba(255, 175, 95, 0.45);
+    }
+
+    /* Hover Tooltip */
+    #hover-tooltip {
+      position: fixed;
+      z-index: 20;
+      pointer-events: none;
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: rgba(8, 12, 26, 0.9);
+      border: 1px solid var(--border-bright);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(10px);
+      opacity: 0;
+      transform: translate(14px, -50%);
+      transition: opacity 0.14s ease;
+      white-space: nowrap;
+    }
+
+    #hover-tooltip.visible {
+      opacity: 1;
+    }
+
+    #hover-tooltip .tip-sub {
+      color: var(--text-secondary);
+      font-size: 11px;
+      margin-left: 6px;
+      font-weight: 400;
+    }
+
+    /* Top Left Header HUD */
+    .hud-header {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 14px 18px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-glass);
+      border: 1px solid var(--border-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.45);
+      max-width: 310px;
+    }
+
+    .hud-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-sun-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff5c0 0%, #ffb238 60%, #ff6a00 100%);
+      box-shadow: 0 0 12px #ffaa2b;
+      flex-shrink: 0;
+    }
+
+    .hud-header h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--text-primary);
+    }
+
+    .hud-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+    }
+
+    .sim-date-display {
+      font-size: 13px;
+      font-weight: 650;
+      color: #e9f2ff;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+    }
+
+    .hud-date-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    #date-picker {
+      flex: 1;
+      min-width: 0;
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 179, 255, 0.25);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+      font-size: 11.5px;
+      font-family: inherit;
+      color-scheme: dark;
+      cursor: pointer;
+    }
+
+    #date-picker:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .btn-mini {
+      padding: 4px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 179, 255, 0.26);
+      background: rgba(93, 169, 255, 0.14);
+      color: #d9eaff;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn-mini:hover {
+      background: rgba(93, 169, 255, 0.28);
+      color: #ffffff;
+    }
+
+    .sim-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(46, 204, 113, 0.16);
+      color: #6ef0a5;
+      border: 1px solid rgba(46, 204, 113, 0.35);
+    }
+
+    .sim-status.paused {
+      background: rgba(255, 179, 71, 0.16);
+      color: #ffc56e;
+      border-color: rgba(255, 179, 71, 0.38);
+    }
+
+    .sim-status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .hud-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    /* Info Panel (Right) */
+    #info-panel {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 18;
+      width: 340px;
+      max-width: calc(100vw - 36px);
+      max-height: calc(100vh - 160px);
+      overflow-y: auto;
+      padding: 20px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-glass-strong);
+      border: 1px solid var(--border-bright);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+      transform: translateX(380px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+
+    #info-panel.open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .info-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .info-identity {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .info-swatch {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: inset -8px -8px 14px rgba(0, 0, 0, 0.45), 0 0 18px rgba(255, 255, 255, 0.14);
+      position: relative;
+    }
+
+    .info-swatch.has-ring::after {
+      content: '';
+      position: absolute;
+      inset: 14px -10px;
+      border: 3px solid rgba(226, 202, 152, 0.8);
+      border-radius: 50%;
+      transform: rotate(-18deg);
+    }
+
+    .info-name {
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+    }
+
+    .info-type {
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 500;
+      margin-top: 3px;
+    }
+
+    .icon-close {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-secondary);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      line-height: 1;
+      transition: all 0.18s ease;
+      flex-shrink: 0;
+    }
+
+    .icon-close:hover {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+    }
+
+    .info-highlights {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat-card {
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(160, 190, 255, 0.14);
+    }
+
+    .stat-card.featured {
+      background: rgba(93, 169, 255, 0.1);
+      border-color: rgba(93, 169, 255, 0.3);
+    }
+
+    .stat-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 14px;
+      font-weight: 650;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .stat-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .info-desc {
+      font-size: 12.8px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      margin: 12px 0 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .sat-list-section {
+      margin: 0 0 14px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .sat-list-title {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sat-list-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      max-height: 140px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .sat-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(160, 190, 255, 0.14);
+      font-size: 11px;
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+    }
+
+    .sat-item:hover {
+      background: rgba(93, 169, 255, 0.18);
+      border-color: rgba(148, 195, 255, 0.48);
+      transform: translateY(-1px);
+    }
+
+    .sat-only-card {
+      display: none;
+    }
+
+    .btn-back-planet {
+      background: rgba(93, 169, 255, 0.14);
+      border-color: rgba(147, 197, 253, 0.35);
+      color: #dbeafe;
+      flex: 1 1 100%;
+    }
+
+    .btn-back-planet:hover {
+      background: rgba(93, 169, 255, 0.26);
+      border-color: rgba(147, 197, 253, 0.6);
+      color: #ffffff;
+    }
+
+    .sat-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .sat-item-name {
+      color: var(--text-primary);
+      font-weight: 550;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sat-item-meta {
+      margin-left: auto;
+      color: var(--text-muted);
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
+    .info-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-sat {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.9), rgba(109, 40, 217, 0.92));
+      border-color: rgba(196, 181, 253, 0.5);
+      color: #ffffff;
+      flex: 1 1 100%;
+    }
+
+    .btn-sat:hover {
+      background: linear-gradient(135deg, rgba(154, 112, 255, 0.95), rgba(124, 58, 237, 0.95));
+      box-shadow: 0 0 16px rgba(139, 92, 246, 0.45);
+    }
+
+    .btn-sat.following {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: rgba(110, 231, 183, 0.55);
+    }
+
+    /* Satellite system quick-follow popover */
+    .sat-menu-wrapper {
+      position: relative;
+      display: inline-flex;
+    }
+
+    .sat-popover {
+      position: absolute;
+      bottom: calc(100% + 10px);
+      right: 0;
+      min-width: 215px;
+      padding: 8px;
+      border-radius: 14px;
+      background: rgba(10, 15, 32, 0.94);
+      border: 1px solid var(--border-bright);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 30;
+    }
+
+    .sat-popover.open {
+      display: flex;
+    }
+
+    .sat-popover-title {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 3px 8px 5px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 2px;
+    }
+
+    .sat-popover-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 550;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+
+    .sat-popover-btn:hover {
+      background: rgba(139, 92, 246, 0.22);
+      border-color: rgba(196, 181, 253, 0.35);
+    }
+
+    .sat-popover-btn.active {
+      background: rgba(139, 92, 246, 0.32);
+      border-color: rgba(196, 181, 253, 0.55);
+    }
+
+    .sat-popover-count {
+      margin-left: auto;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .toggle-btn.sat-active {
+      background: rgba(139, 92, 246, 0.28);
+      border-color: rgba(196, 181, 253, 0.6);
+      color: #ffffff;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border-glass);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-family: inherit;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: var(--border-bright);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      border-color: rgba(147, 197, 253, 0.5);
+      color: #fff;
+      flex: 1;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #4f91ff, #3170f0);
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+
+    .btn-primary.following {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: rgba(110, 231, 183, 0.55);
+    }
+
+    /* Bottom Dock */
+    .bottom-dock {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 16;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: min(1080px, calc(100vw - 24px));
+      pointer-events: none;
+    }
+
+    /* Quick Planet Selector Bar */
+    .planet-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-glass);
+      border: 1px solid var(--border-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+      overflow-x: auto;
+      max-width: 100%;
+      scrollbar-width: none;
+    }
+
+    .planet-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .planet-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 550;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+      font-family: inherit;
+    }
+
+    .planet-chip:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+    }
+
+    .planet-chip.active {
+      background: rgba(93, 169, 255, 0.22);
+      border-color: rgba(93, 169, 255, 0.55);
+      color: #ffffff;
+    }
+
+    .planet-chip.asteroid-chip {
+      padding: 4px 9px;
+      font-size: 11.2px;
+      color: #c2b9ac;
+    }
+
+    .planet-chip.asteroid-chip:hover {
+      background: rgba(220, 196, 158, 0.14);
+      color: #f5ede0;
+    }
+
+    .planet-chip.asteroid-chip.active {
+      background: rgba(220, 186, 132, 0.24);
+      border-color: rgba(232, 198, 145, 0.6);
+      color: #ffffff;
+    }
+
+    .bar-sep {
+      width: 1px;
+      height: 16px;
+      background: rgba(215, 195, 165, 0.25);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    .chip-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Main Time & View Controls */
+    .controls-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      padding: 10px 18px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-glass-strong);
+      border: 1px solid var(--border-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+      width: fit-content;
+      max-width: 100%;
+    }
+
+    .play-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(110, 180, 255, 0.45);
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.9), rgba(37, 99, 235, 0.9));
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      min-width: 108px;
+      justify-content: center;
+      transition: all 0.18s ease;
+      font-family: inherit;
+    }
+
+    .play-btn:hover {
+      box-shadow: 0 0 18px var(--accent-glow);
+      transform: translateY(-1px);
+    }
+
+    .play-btn.paused {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.92), rgba(217, 119, 6, 0.92));
+      border-color: rgba(253, 211, 130, 0.55);
+    }
+
+    .speed-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 6px;
+    }
+
+    .speed-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    #speed-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 170px;
+      height: 5px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, rgba(93, 169, 255, 0.35), rgba(147, 197, 253, 0.75));
+      outline: none;
+      cursor: pointer;
+    }
+
+    #speed-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 10px rgba(93, 169, 255, 0.8);
+      cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+
+    #speed-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.16);
+    }
+
+    #speed-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 10px rgba(93, 169, 255, 0.8);
+      cursor: pointer;
+    }
+
+    .speed-readout {
+      min-width: 118px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .speed-mult {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .speed-days {
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .divider {
+      width: 1px;
+      height: 24px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .toggle-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .toggle-btn {
+      padding: 6px 11px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 550;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      font-family: inherit;
+    }
+
+    .toggle-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text-primary);
+    }
+
+    .toggle-btn.active {
+      background: rgba(93, 169, 255, 0.2);
+      border-color: rgba(93, 169, 255, 0.5);
+      color: #ffffff;
+    }
+
+    .toggle-btn.measure-active {
+      background: rgba(45, 212, 191, 0.24);
+      border-color: rgba(94, 234, 212, 0.65);
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(45, 212, 191, 0.35);
+    }
+
+    /* 3D Midpoint Distance Label on Measurement Line */
+    .measure-label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: rgba(6, 12, 24, 0.88);
+      border: 1.5px solid #38f2d1;
+      color: #f4fbff;
+      font-size: 11px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      pointer-events: none;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+      z-index: 9;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+
+    .measure-label.highlighted {
+      transform: translate(-50%, -50%) scale(1.08);
+      box-shadow: 0 0 18px rgba(56, 242, 209, 0.55);
+      z-index: 12;
+    }
+
+    /* Measure Mode Banner */
+    #measure-banner {
+      pointer-events: auto;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      background: rgba(9, 26, 36, 0.92);
+      border: 1px solid rgba(94, 234, 212, 0.52);
+      color: #d7fff7;
+      font-size: 12px;
+      font-weight: 550;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
+    }
+
+    #measure-banner.open {
+      display: inline-flex;
+    }
+
+    .measure-pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2dd4bf;
+      box-shadow: 0 0 10px #2dd4bf;
+      flex-shrink: 0;
+    }
+
+    /* Distances Table Panel (Left, below HUD Header) */
+    #measure-panel {
+      position: fixed;
+      top: 196px;
+      left: 18px;
+      z-index: 15;
+      width: 318px;
+      max-width: calc(100vw - 36px);
+      max-height: calc(100vh - 355px);
+      display: none;
+      flex-direction: column;
+      padding: 12px 14px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-glass-strong);
+      border: 1px solid var(--border-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+    }
+
+    #measure-panel.open {
+      display: flex;
+    }
+
+    .measure-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .measure-panel-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #9ef5e6;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .measure-panel-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .measure-table-wrap {
+      overflow-y: auto;
+      max-height: 220px;
+      padding-right: 2px;
+    }
+
+    .measure-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+    }
+
+    .measure-table th {
+      text-align: left;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      padding: 0 4px 6px;
+    }
+
+    .measure-table th:nth-child(2) {
+      text-align: right;
+    }
+
+    .measure-table th:last-child {
+      width: 28px;
+      text-align: center;
+    }
+
+    .measure-table tbody tr {
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      transition: background 0.14s ease;
+    }
+
+    .measure-table tbody tr:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .measure-table td {
+      padding: 6px 4px;
+      vertical-align: middle;
+    }
+
+    .measure-pair {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-primary);
+      font-weight: 550;
+      line-height: 1.2;
+    }
+
+    .measure-swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .measure-dist-cell {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+
+    .measure-dist-main {
+      color: var(--text-primary);
+      font-weight: 650;
+      font-size: 11.8px;
+    }
+
+    .measure-dist-sub {
+      color: var(--text-secondary);
+      font-size: 10px;
+    }
+
+    .btn-del-seg {
+      display: inline-grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      padding: 0;
+    }
+
+    .btn-del-seg:hover {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: rgba(248, 113, 113, 0.5);
+      color: #fecaca;
+    }
+
+    .measure-row-flash {
+      animation: rowFlash 0.65s ease;
+    }
+
+    @keyframes rowFlash {
+      0% { background: rgba(45, 212, 191, 0.34); }
+      100% { background: transparent; }
+    }
+
+    @media (max-width: 720px) {
+      .hud-header {
+        top: 10px;
+        left: 10px;
+        padding: 10px 14px;
+      }
+      .hud-hint { display: none; }
+      #measure-panel {
+        top: 124px;
+        left: 10px;
+        width: calc(100vw - 20px);
+        max-height: 30vh;
+      }
+      #info-panel {
+        top: 10px;
+        right: 10px;
+        width: calc(100vw - 20px);
+        max-height: 55vh;
+      }
+      .divider { display: none; }
+      #speed-slider { width: 120px; }
+      .controls-bar {
+        gap: 8px;
+        padding: 9px 12px;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="labels-layer"></div>
+  <div id="hover-tooltip"></div>
+
+  <!-- Top-left HUD -->
+  <header class="hud-header">
+    <div class="hud-title-row" style="justify-content: space-between; width: 100%;">
+      <div style="display:flex; align-items:center; gap:9px;">
+        <span class="hud-sun-dot"></span>
+        <h1>Sistema Solar 3D</h1>
+      </div>
+      <a href="../../index.html" class="btn-mini" style="text-decoration:none; display:inline-flex; align-items:center;" title="Volver a la portada principal">← Inicio</a>
+    </div>
+    <div class="hud-meta">
+      <span id="sim-status" class="sim-status">
+        <span class="sim-status-dot"></span>
+        <span id="sim-status-text">En marcha</span>
+      </span>
+      <span id="sim-date" class="sim-date-display">8 dic 2026</span>
+    </div>
+    <div class="hud-date-controls">
+      <input id="date-picker" type="date" aria-label="Elegir fecha astronómica" title="Posición real aproximada (Efemérides J2000)" />
+      <button id="btn-today" class="btn-mini" type="button" title="Volver a la fecha actual">Hoy</button>
+    </div>
+    <div class="hud-hint">
+      Efemérides J2000 · Arrastra para rotar · Clic en un planeta o satélite para sus datos
+    </div>
+  </header>
+
+  <!-- Right Info Card -->
+  <aside id="info-panel" aria-live="polite">
+    <div class="info-header">
+      <div class="info-identity">
+        <div id="info-swatch" class="info-swatch"></div>
+        <div>
+          <h2 id="info-name" class="info-name">Tierra</h2>
+          <div id="info-type" class="info-type">Planeta rocoso</div>
+        </div>
+      </div>
+      <button id="btn-close-info" class="icon-close" title="Cerrar (Esc)" aria-label="Cerrar panel">&times;</button>
+    </div>
+
+    <div class="info-highlights">
+      <div class="stat-card featured">
+        <div id="info-label-size" class="stat-label">Tamaño (Diámetro)</div>
+        <div id="info-size" class="stat-value">12.742 km</div>
+        <div id="info-size-rel" class="stat-sub">1,00 × Tierra</div>
+      </div>
+      <div class="stat-card featured">
+        <div id="info-label-distance" class="stat-label">Distancia al Sol</div>
+        <div id="info-distance" class="stat-value">149,6 M km</div>
+        <div id="info-distance-au" class="stat-sub">1,00 UA</div>
+      </div>
+      <div class="stat-card">
+        <div id="info-label-period" class="stat-label">Período orbital</div>
+        <div id="info-period" class="stat-value">365,25 días</div>
+        <div id="info-speed" class="stat-sub">29,8 km/s</div>
+      </div>
+      <div class="stat-card">
+        <div id="info-label-fourth" class="stat-label">Temperatura media</div>
+        <div id="info-temp" class="stat-value">15 °C</div>
+        <div id="info-moons" class="stat-sub">1 luna</div>
+      </div>
+      <div id="info-card-sat-temp" class="stat-card sat-only-card">
+        <div class="stat-label">Temperatura media</div>
+        <div id="info-sat-temp" class="stat-value">-171 °C</div>
+        <div id="info-sat-class" class="stat-sub">Satélite regular</div>
+      </div>
+      <div id="info-card-sat-disc" class="stat-card sat-only-card">
+        <div class="stat-label">Descubrimiento</div>
+        <div id="info-sat-disc" class="stat-value">1610</div>
+        <div id="info-sat-discoverer" class="stat-sub">Galileo Galilei</div>
+      </div>
+    </div>
+
+    <p id="info-desc" class="info-desc"></p>
+
+    <div id="sat-list-section" class="sat-list-section" style="display:none;">
+      <div class="sat-list-title">
+        <span id="sat-list-heading">Satélites</span>
+        <span style="font-size:10px;color:var(--text-muted)">Clic para detalles</span>
+      </div>
+      <div id="sat-list-grid" class="sat-list-grid"></div>
+    </div>
+
+    <div class="info-actions">
+      <button id="btn-back-planet" class="btn btn-back-planet" style="display:none;">← Volver al planeta</button>
+      <button id="btn-follow-sats" class="btn btn-sat" style="display:none;">Seguir sistema de satélites</button>
+      <button id="btn-follow" class="btn btn-primary">Seguir cuerpo</button>
+      <button id="btn-overview" class="btn">Vista general</button>
+    </div>
+  </aside>
+
+  <!-- Distances Table Panel (appears automatically when segments are added) -->
+  <section id="measure-panel" aria-label="Tabla de distancias medidas">
+    <div class="measure-panel-header">
+      <div class="measure-panel-title">
+        <span>↔</span>
+        <span>Distancias medidas</span>
+      </div>
+      <div class="measure-panel-actions">
+        <button id="btn-measure-add" class="btn-mini" type="button" title="Añadir otro segmento de distancia">+ Nuevo</button>
+        <button id="btn-measure-clear" class="btn-mini" type="button" title="Borrar todos los segmentos" style="display:none;">Limpiar</button>
+      </div>
+    </div>
+    <div class="measure-table-wrap">
+      <table class="measure-table">
+        <thead>
+          <tr>
+            <th>Segmento</th>
+            <th>Distancia real</th>
+            <th aria-label="Borrar"></th>
+          </tr>
+        </thead>
+        <tbody id="measure-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Bottom Controls & Quick Selector -->
+  <div class="bottom-dock">
+    <div id="measure-banner" role="status" aria-live="polite">
+      <span class="measure-pulse-dot"></span>
+      <span id="measure-banner-text">Selecciona el 1.er objeto (planeta, asteroide o satélite)</span>
+      <button id="btn-measure-cancel" class="btn-mini" type="button">Cancelar</button>
+    </div>
+
+    <nav id="planet-bar" class="planet-bar" aria-label="Selección rápida de planetas"></nav>
+
+    <div class="controls-bar">
+      <button id="btn-pause" class="play-btn" title="Pausar o reanudar (Espacio)">
+        <span id="pause-icon">❚❚</span>
+        <span id="pause-text">Pausar</span>
+      </button>
+
+      <div class="speed-group">
+        <label class="speed-label" for="speed-slider">Velocidad:</label>
+        <input id="speed-slider" type="range" min="-2" max="1.7" step="0.01" value="0" aria-label="Velocidad del tiempo" />
+        <div class="speed-readout">
+          <span id="speed-mult" class="speed-mult">1,0×</span>
+          <span id="speed-days" class="speed-days">30 días/s</span>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="toggle-group">
+        <button id="btn-satellites" class="toggle-btn" title="Mostrar u ocultar satélites de los planetas (hasta los 10 más grandes)">Satélites</button>
+        <div class="sat-menu-wrapper">
+          <button id="btn-sat-menu" class="toggle-btn" title="Seguir el sistema de satélites de un planeta">Seguir satélites ▴</button>
+          <div id="sat-popover" class="sat-popover" role="menu" aria-label="Seguir sistema de satélites"></div>
+        </div>
+        <button id="btn-measure" class="toggle-btn" title="Medir distancia entre dos objetos y trazar línea">↔ Medir</button>
+        <button id="btn-orbits" class="toggle-btn active" title="Mostrar u ocultar órbitas">Órbitas</button>
+        <button id="btn-labels" class="toggle-btn active" title="Mostrar u ocultar etiquetas">Etiquetas</button>
+        <button id="btn-reset-cam" class="toggle-btn" title="Restablecer vista inicial">Centrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    /* ============================================================
+       1. ASTRONOMICAL DATA (J2000.0 Ephemeris + Top 10 Satellites per Planet)
+       ============================================================ */
+    const BASE_DAYS_PER_SEC = 30; // At 1.0x speed, 1 second = 30 Earth days
+    const J2000_JD = 2451545.0;   // 2000-01-01 12:00 UTC
+    const AU_KM = 149597870.7;    // 1 Astronomical Unit in km
+    const LIGHT_SPEED_KMS = 299792.458;
+
+    function msToJulianDate(ms) {
+      return ms / 86400000.0 + 2440587.5;
+    }
+
+    // Solve Kepler's equation from J2000.0 orbital elements -> true heliocentric longitude (rad) & radius (AU)
+    function computeHeliocentricState(data, jd) {
+      if (!data.periodDays) return { lonRad: 0, radiusAU: 0 };
+      const d = jd - J2000_JD;
+      const meanLongDeg = (data.L0 + (360.0 * d) / data.periodDays) % 360.0;
+      const M = THREE.MathUtils.degToRad(((meanLongDeg - data.wbar) % 360 + 360) % 360);
+      const e = data.ecc || 0;
+      let E = M;
+      for (let i = 0; i < 6; i++) {
+        E = E - (E - e * Math.sin(E) - M) / (1.0 - e * Math.cos(E));
+      }
+      const nu = 2.0 * Math.atan2(
+        Math.sqrt(1 + e) * Math.sin(E / 2),
+        Math.sqrt(1 - e) * Math.cos(E / 2)
+      );
+      return {
+        lonRad: nu + THREE.MathUtils.degToRad(data.wbar),
+        radiusAU: (data.semiMajorAU || 0) * (1.0 - e * Math.cos(E))
+      };
+    }
+
+    function computeHeliocentricLongitudeRad(data, jd) {
+      return computeHeliocentricState(data, jd).lonRad;
+    }
+
+    const CELESTIAL_DATA = [
+      {
+        id: 'sol',
+        name: 'Sol',
+        type: 'Estrella enana amarilla (G2V)',
+        color: '#ffb84d',
+        swatchBg: 'radial-gradient(circle at 35% 35%, #fff7cc, #ffb238 55%, #e85d04 100%)',
+        isSun: true,
+        radius: 6.8,
+        orbitRadius: 0,
+        semiMajorAU: 0,
+        periodDays: 0,
+        rotationPeriodDays: 25.4,
+        axialTiltDeg: 7.25,
+        satellites: [],
+        diameterKm: '1.392.700 km',
+        diameterRel: '109 × Tierra',
+        distanceSun: '0 km (Centro)',
+        distanceAU: '0,00 UA',
+        periodLabel: '230 M años (galáctico)',
+        orbitalSpeed: '220 km/s (Vía Láctea)',
+        temp: '5.500 °C (superficie)',
+        moons: '8 planetas orbitando',
+        description: 'Concentra el 99,86 % de toda la masa del Sistema Solar. Su fusión nuclear de hidrógeno en helio genera la luz y el calor que sostienen a todo el sistema planetario.'
+      },
+      {
+        id: 'mercurio',
+        name: 'Mercurio',
+        type: 'Planeta rocoso',
+        color: '#b5ada3',
+        swatchBg: 'radial-gradient(circle at 32% 32%, #d8d1c7, #9c948b 62%, #59524c 100%)',
+        radius: 0.62,
+        orbitRadius: 12.8,
+        semiMajorAU: 0.3871,
+        periodDays: 87.9691,
+        L0: 252.25084,
+        wbar: 77.45645,
+        ecc: 0.20563069,
+        rotationPeriodDays: 58.65,
+        axialTiltDeg: 0.03,
+        satellites: [],
+        diameterKm: '4.879 km',
+        diameterRel: '0,38 × Tierra',
+        distanceSun: '57,9 millones km',
+        distanceAU: '0,39 UA',
+        periodLabel: '88,0 días',
+        orbitalSpeed: '47,4 km/s',
+        temp: '167 °C (-180 a 430 °C)',
+        moons: '0 lunas',
+        description: 'El planeta más pequeño y cercano al Sol. Completa una órbita en apenas 88 días terrestres y presenta una superficie llena de cráteres similar a la de nuestra Luna.'
+      },
+      {
+        id: 'venus',
+        name: 'Venus',
+        type: 'Planeta rocoso',
+        color: '#e6c387',
+        swatchBg: 'radial-gradient(circle at 32% 32%, #f8e4b5, #d9a760 62%, #8e5f2b 100%)',
+        radius: 1.04,
+        orbitRadius: 17.6,
+        semiMajorAU: 0.7233,
+        periodDays: 224.701,
+        L0: 181.97973,
+        wbar: 131.53298,
+        ecc: 0.00677323,
+        rotationPeriodDays: -243.0,
+        axialTiltDeg: 177.36,
+        satellites: [],
+        diameterKm: '12.104 km',
+        diameterRel: '0,95 × Tierra',
+        distanceSun: '108,2 millones km',
+        distanceAU: '0,72 UA',
+        periodLabel: '224,7 días',
+        orbitalSpeed: '35,0 km/s',
+        temp: '464 °C',
+        moons: '0 lunas',
+        description: 'Envuelto en una densa atmósfera de dióxido de carbono y nubes de ácido sulfúrico, es el planeta más caliente del Sistema Solar debido a un efecto invernadero extremo. Además rota en sentido retrógrado.'
+      },
+      {
+        id: 'tierra',
+        name: 'Tierra',
+        type: 'Planeta rocoso',
+        color: '#4ea1ff',
+        swatchBg: 'radial-gradient(circle at 32% 32%, #80c4ff, #2773d9 58%, #10326b 100%)',
+        radius: 1.12,
+        orbitRadius: 23.5,
+        semiMajorAU: 1.0000,
+        periodDays: 365.25636,
+        L0: 100.46435,
+        wbar: 102.94719,
+        ecc: 0.01671022,
+        rotationPeriodDays: 0.9973,
+        axialTiltDeg: 23.44,
+        planetRadiusKm: 6371,
+        satellites: [
+          {
+            name: 'Luna', diameterKm: 3474, meanDistKm: 384400, periodDays: 27.322, orbitalSpeedKms: 1.02,
+            orbitRadius: 2.55, size: 0.30, color: '#cfcfd6', inclDeg: 5.15, visualInclDeg: 5.15,
+            useEcliptic: true, inclRef: 'la eclíptica', useLunaTex: true,
+            temp: '-23 °C (-173 a 127 °C)', discovered: 'Prehistoria', discoverer: 'Conocida desde la antigüedad',
+            description: 'El quinto satélite más grande del Sistema Solar y el mayor en proporción a su planeta. Estabiliza la inclinación axial terrestre y origina las mareas oceánicas.'
+          }
+        ],
+        diameterKm: '12.742 km',
+        diameterRel: '1,00 × Tierra',
+        distanceSun: '149,6 millones km',
+        distanceAU: '1,00 UA',
+        periodLabel: '365,25 días (1 año)',
+        orbitalSpeed: '29,8 km/s',
+        temp: '15 °C',
+        moons: '1 luna (La Luna)',
+        description: 'Nuestro hogar y el único mundo conocido con agua líquida estable en superficie y vida abundante. Su inclinación axial de 23,4° da origen a las estaciones del año.'
+      },
+      {
+        id: 'marte',
+        name: 'Marte',
+        type: 'Planeta rocoso',
+        color: '#e06c44',
+        swatchBg: 'radial-gradient(circle at 32% 32%, #f4956b, #c9522d 60%, #6d2312 100%)',
+        radius: 0.80,
+        orbitRadius: 29.8,
+        semiMajorAU: 1.5237,
+        periodDays: 686.980,
+        L0: 355.45332,
+        wbar: 336.04084,
+        ecc: 0.09341233,
+        rotationPeriodDays: 1.026,
+        axialTiltDeg: 25.19,
+        planetRadiusKm: 3390,
+        satellites: [
+          {
+            name: 'Fobos', diameterKm: 22.5, meanDistKm: 9376, periodDays: 0.319, orbitalSpeedKms: 2.14,
+            orbitRadius: 1.48, size: 0.14, color: '#b8a89a', inclDeg: 1.09, inclRef: 'el ecuador de Marte',
+            temp: '-40 °C', discovered: '1877', discoverer: 'Asaph Hall',
+            description: 'La mayor y más interna de las dos lunas marcianas. Orbita tan cerca de Marte que completa más de tres vueltas por día marciano y se aproxima lentamente al planeta.'
+          },
+          {
+            name: 'Deimos', diameterKm: 12.4, meanDistKm: 23463, periodDays: 1.263, orbitalSpeedKms: 1.35,
+            orbitRadius: 2.25, size: 0.11, color: '#c9bcae', inclDeg: 1.79, inclRef: 'el ecuador de Marte',
+            temp: '-40 °C', discovered: '1877', discoverer: 'Asaph Hall',
+            description: 'Pequeño satélite irregular y muy oscuro, posiblemente un asteroide capturado. Su superficie resulta más suave que la de Fobos debido a una gruesa capa de regolito fino.'
+          }
+        ],
+        diameterKm: '6.779 km',
+        diameterRel: '0,53 × Tierra',
+        distanceSun: '227,9 millones km',
+        distanceAU: '1,52 UA',
+        periodLabel: '687,0 días (1,88 años)',
+        orbitalSpeed: '24,1 km/s',
+        temp: '-65 °C',
+        moons: '2 lunas (Fobos y Deimos)',
+        description: 'Conocido como el planeta rojo por el óxido de hierro de su suelo. Alberga el Monte Olimpo —el volcán más grande del Sistema Solar— y el inmenso cañón Valles Marineris.'
+      },
+      {
+        id: 'vesta',
+        name: 'Vesta',
+        type: 'Asteroide principal (4 Vesta)',
+        isAsteroid: true,
+        color: '#d4cabd',
+        swatchBg: 'radial-gradient(circle at 32% 32%, #efe8dc, #b7ab9c 62%, #635b52 100%)',
+        radius: 0.42,
+        shapeScale: [1.08, 0.88, 1.00],
+        orbitRadius: 35.4,
+        semiMajorAU: 2.3615,
+        periodDays: 1325.75,
+        L0: 19.25,
+        wbar: 255.05,
+        ecc: 0.0887,
+        orbitInclDeg: 7.14,
+        visualOrbitInclDeg: 5.5,
+        orbitNodeDeg: 103.85,
+        rotationPeriodDays: 0.2226,
+        axialTiltDeg: 29.0,
+        satellites: [],
+        diameterKm: '525 km',
+        diameterRel: '0,04 × Tierra (15 % Luna)',
+        distanceSun: '353,4 millones km',
+        distanceAU: '2,36 UA (Cinturón)',
+        periodLabel: '3,63 años (1.326 días)',
+        orbitalSpeed: '19,3 km/s',
+        temp: '-188 °C (-20 a -190 °C)',
+        moons: '0 lunas · Inclinación: 7,1°',
+        description: 'El segundo cuerpo más masivo del cinturón de asteroides y el más brillante visto desde la Tierra. Es un protoplaneta diferenciado con núcleo metálico y el colosal cráter Rheasilvia en su polo sur.'
+      },
+      {
+        id: 'ceres',
+        name: 'Ceres',
+        type: 'Planeta enano · Cinturón de asteroides',
+        isAsteroid: true,
+        color: '#b8b3ab',
+        swatchBg: 'radial-gradient(circle at 32% 32%, #dedad2, #9b958d 62%, #4f4b46 100%)',
+        radius: 0.50,
+        orbitRadius: 37.5,
+        semiMajorAU: 2.7675,
+        periodDays: 1681.63,
+        L0: 249.92,
+        wbar: 153.93,
+        ecc: 0.0758,
+        orbitInclDeg: 10.59,
+        visualOrbitInclDeg: 8.0,
+        orbitNodeDeg: 80.33,
+        rotationPeriodDays: 0.3781,
+        axialTiltDeg: 4.0,
+        satellites: [],
+        diameterKm: '939 km',
+        diameterRel: '0,07 × Tierra (27 % Luna)',
+        distanceSun: '414,0 millones km',
+        distanceAU: '2,77 UA (Cinturón)',
+        periodLabel: '4,60 años (1.682 días)',
+        orbitalSpeed: '17,9 km/s',
+        temp: '-105 °C',
+        moons: '0 lunas · Inclinación: 10,6°',
+        description: 'El mayor objeto del cinturón principal —concentra casi un tercio de su masa total— y el único planeta enano del Sistema Solar interior. Destaca por los brillantes depósitos de sal en el cráter Occator.'
+      },
+      {
+        id: 'palas',
+        name: 'Palas',
+        type: 'Asteroide principal (2 Palas)',
+        isAsteroid: true,
+        color: '#a3a8b5',
+        swatchBg: 'radial-gradient(circle at 32% 32%, #cfd4e0, #8a909e 62%, #474b57 100%)',
+        radius: 0.41,
+        shapeScale: [1.07, 0.90, 0.97],
+        orbitRadius: 38.6,
+        semiMajorAU: 2.7730,
+        periodDays: 1686.0,
+        L0: 11.84,
+        wbar: 123.14,
+        ecc: 0.231,
+        orbitInclDeg: 34.84,
+        visualOrbitInclDeg: 16.5,
+        orbitNodeDeg: 173.09,
+        rotationPeriodDays: 0.3256,
+        axialTiltDeg: 84.0,
+        satellites: [],
+        diameterKm: '512 km',
+        diameterRel: '0,04 × Tierra (15 % Luna)',
+        distanceSun: '414,8 millones km',
+        distanceAU: '2,77 UA (Cinturón)',
+        periodLabel: '4,62 años (1.686 días)',
+        orbitalSpeed: '17,7 km/s',
+        temp: '-109 °C',
+        moons: '0 lunas · Inclinación: 34,8°',
+        description: 'El tercer asteroide más grande y el mayor cuerpo de forma claramente irregular del cinturón principal. Sobresale por su marcada inclinación orbital de casi 35° y su superficie rica en silicatos hidratados.'
+      },
+      {
+        id: 'higia',
+        name: 'Higía',
+        type: 'Asteroide principal (10 Higía)',
+        isAsteroid: true,
+        color: '#8f8983',
+        swatchBg: 'radial-gradient(circle at 32% 32%, #bdb6ae, #7c7670 62%, #3d3935 100%)',
+        radius: 0.38,
+        shapeScale: [1.02, 0.96, 1.00],
+        orbitRadius: 40.2,
+        semiMajorAU: 3.1420,
+        periodDays: 2033.9,
+        L0: 31.3,
+        wbar: 235.5,
+        ecc: 0.112,
+        orbitInclDeg: 3.83,
+        visualOrbitInclDeg: 3.83,
+        orbitNodeDeg: 283.2,
+        rotationPeriodDays: 0.576,
+        axialTiltDeg: 60.0,
+        satellites: [],
+        diameterKm: '434 km',
+        diameterRel: '0,03 × Tierra (12 % Luna)',
+        distanceSun: '470,0 millones km',
+        distanceAU: '3,14 UA (Cinturón)',
+        periodLabel: '5,57 años (2.034 días)',
+        orbitalSpeed: '16,8 km/s',
+        temp: '-109 °C',
+        moons: '0 lunas · Inclinación: 3,8°',
+        description: 'El cuarto objeto más grande del cinturón de asteroides y el mayor de tipo carbonáceo oscuro (tipo C). Observaciones de alta resolución revelaron que es casi esférico, posible candidato a planeta enano.'
+      },
+      {
+        id: 'jupiter',
+        name: 'Júpiter',
+        type: 'Gigante gaseoso',
+        color: '#dfb281',
+        swatchBg: 'radial-gradient(circle at 32% 32%, #f5dcb9, #c88e57 60%, #734829 100%)',
+        radius: 3.35,
+        orbitRadius: 45.5,
+        semiMajorAU: 5.2034,
+        periodDays: 4332.589,
+        L0: 34.40438,
+        wbar: 14.75385,
+        ecc: 0.04839266,
+        rotationPeriodDays: 0.4135,
+        axialTiltDeg: 3.13,
+        planetRadiusKm: 69911,
+        // Los 10 satélites más grandes de Júpiter (ordenados por distancia orbital)
+        satellites: [
+          {
+            name: 'Metis', diameterKm: 43, meanDistKm: 128000, periodDays: 0.295, orbitalSpeedKms: 31.5,
+            orbitRadius: 4.10, size: 0.10, color: '#a89c94', inclDeg: 0.06, inclRef: 'el ecuador de Júpiter',
+            temp: '-150 °C', discovered: '1979', discoverer: 'Stephen Synnott (Voyager 1)',
+            description: 'El satélite conocido más cercano a Júpiter. Orbita dentro del anillo principal del gigante gaseoso y suministra parte del polvo que lo mantiene.'
+          },
+          {
+            name: 'Amaltea', diameterKm: 167, meanDistKm: 181400, periodDays: 0.498, orbitalSpeedKms: 26.6,
+            orbitRadius: 4.65, size: 0.14, color: '#c46a52', inclDeg: 0.37, inclRef: 'el ecuador de Júpiter',
+            temp: '-150 °C', discovered: '1892', discoverer: 'Edward E. Barnard',
+            description: 'Cuerpo rojizo, poroso y muy irregular. Fue el último satélite natural del Sistema Solar descubierto por observación visual directa con telescopio.'
+          },
+          {
+            name: 'Tebe', diameterKm: 99, meanDistKm: 221900, periodDays: 0.675, orbitalSpeedKms: 23.9,
+            orbitRadius: 5.20, size: 0.12, color: '#b58d7a', inclDeg: 1.08, inclRef: 'el ecuador de Júpiter',
+            temp: '-150 °C', discovered: '1979', discoverer: 'Stephen Synnott (Voyager 1)',
+            description: 'Luna interior irregular de tono rojizo que orbita junto al borde exterior del anillo difuso que lleva su nombre, marcada por el gran cráter Zeto.'
+          },
+          {
+            name: 'Ío', diameterKm: 3643, meanDistKm: 421700, periodDays: 1.769, orbitalSpeedKms: 17.33,
+            orbitRadius: 6.05, size: 0.30, color: '#f2d06b', inclDeg: 0.05, inclRef: 'el ecuador de Júpiter',
+            temp: '-143 °C', discovered: '1610', discoverer: 'Galileo Galilei',
+            description: 'El mundo con mayor actividad volcánica del Sistema Solar, con más de 400 volcanes activos alimentados por el intenso calentamiento de marea de Júpiter.'
+          },
+          {
+            name: 'Europa', diameterKm: 3122, meanDistKm: 671034, periodDays: 3.551, orbitalSpeedKms: 13.74,
+            orbitRadius: 6.95, size: 0.27, color: '#dce8f2', inclDeg: 0.47, inclRef: 'el ecuador de Júpiter',
+            temp: '-171 °C', discovered: '1610', discoverer: 'Galileo Galilei',
+            description: 'Cubierta por una corteza de hielo de agua surcada de grietas rojizas, alberga un vasto océano global subterráneo de gran interés astrobiológico.'
+          },
+          {
+            name: 'Ganimedes', diameterKm: 5268, meanDistKm: 1070412, periodDays: 7.155, orbitalSpeedKms: 10.88,
+            orbitRadius: 7.95, size: 0.36, color: '#bfb2a3', inclDeg: 0.20, inclRef: 'el ecuador de Júpiter',
+            temp: '-163 °C', discovered: '1610', discoverer: 'Galileo Galilei',
+            description: 'La luna más grande del Sistema Solar —supera en diámetro a Mercurio— y la única conocida capaz de generar su propia magnetosfera interna.'
+          },
+          {
+            name: 'Calisto', diameterKm: 4821, meanDistKm: 1882709, periodDays: 16.689, orbitalSpeedKms: 8.20,
+            orbitRadius: 9.05, size: 0.34, color: '#8f857b', inclDeg: 0.19, inclRef: 'el ecuador de Júpiter',
+            temp: '-139 °C', discovered: '1610', discoverer: 'Galileo Galilei',
+            description: 'La más externa de las lunas galileanas y uno de los paisajes más antiguos y densamente craterizados del Sistema Solar, compuesto de roca y hielo.'
+          },
+          {
+            name: 'Himalia', diameterKm: 140, meanDistKm: 11461000, periodDays: 250.56, orbitalSpeedKms: 3.31,
+            orbitRadius: 10.10, size: 0.14, color: '#a6a19c', inclDeg: 27.5, visualInclDeg: 11.5, inclRef: 'la eclíptica', irregular: true,
+            temp: '-150 °C', discovered: '1904', discoverer: 'Charles D. Perrine',
+            description: 'El mayor satélite irregular de Júpiter y miembro principal del grupo de Himalia. Probablemente es un asteroide capturado gravitacionalmente.'
+          },
+          {
+            name: 'Elara', diameterKm: 80, meanDistKm: 11741000, periodDays: 259.64, orbitalSpeedKms: 3.29,
+            orbitRadius: 10.85, size: 0.12, color: '#9c9690', inclDeg: 26.6, visualInclDeg: 10.5, inclRef: 'la eclíptica', irregular: true,
+            temp: '-150 °C', discovered: '1905', discoverer: 'Charles D. Perrine',
+            description: 'Satélite irregular prógrado perteneciente al grupo de Himalia, con superficie oscura y una órbita excéntrica a casi 12 millones de km de Júpiter.'
+          },
+          {
+            name: 'Pasífae', diameterKm: 58, meanDistKm: 23624000, periodDays: -743.6, orbitalSpeedKms: 2.30,
+            orbitRadius: 11.70, size: 0.11, color: '#c4a68e', inclDeg: 151.4, visualInclDeg: 14.0, inclRef: 'la eclíptica', irregular: true,
+            temp: '-150 °C', discovered: '1908', discoverer: 'Philibert J. Melotte',
+            description: 'Satélite irregular retrógrado muy lejano que da nombre a su propio grupo orbital. Completa una vuelta en sentido contrario al giro de Júpiter cada dos años.'
+          }
+        ],
+        diameterKm: '139.820 km',
+        diameterRel: '10,97 × Tierra',
+        distanceSun: '778,5 millones km',
+        distanceAU: '5,20 UA',
+        periodLabel: '11,86 años (4.333 días)',
+        orbitalSpeed: '13,1 km/s',
+        temp: '-110 °C',
+        moons: '95 lunas conocidas (10 mayores)',
+        description: 'El gigante del Sistema Solar: tiene más del doble de masa que todos los demás planetas juntos. Destacan sus bandas nubosas turbulentas, la Gran Mancha Roja y sus cuatro grandes lunas galileanas.'
+      },
+      {
+        id: 'saturno',
+        name: 'Saturno',
+        type: 'Gigante gaseoso',
+        color: '#ead39c',
+        swatchBg: 'radial-gradient(circle at 32% 32%, #f7e9c4, #cfa86a 62%, #7d5e31 100%)',
+        hasRings: true,
+        ringInner: 3.7,
+        ringOuter: 6.9,
+        radius: 2.82,
+        orbitRadius: 62.0,
+        semiMajorAU: 9.5371,
+        periodDays: 10759.22,
+        L0: 49.94432,
+        wbar: 92.43194,
+        ecc: 0.05415060,
+        rotationPeriodDays: 0.444,
+        axialTiltDeg: 26.73,
+        planetRadiusKm: 58232,
+        // Los 10 satélites más grandes de Saturno (ordenados por distancia orbital, fuera de los anillos)
+        satellites: [
+          {
+            name: 'Jano', diameterKm: 179, meanDistKm: 151460, periodDays: 0.695, orbitalSpeedKms: 15.87,
+            orbitRadius: 7.25, size: 0.13, color: '#cfc7ba', inclDeg: 0.16, inclRef: 'el ecuador de Saturno',
+            temp: '-197 °C', discovered: '1966', discoverer: 'Audouin Dollfus',
+            description: 'Luna helada coorbital con Epimeteo: ambas intercambian sus órbitas aproximadamente cada cuatro años en una singular danza gravitatoria.'
+          },
+          {
+            name: 'Mimas', diameterKm: 396, meanDistKm: 185539, periodDays: 0.942, orbitalSpeedKms: 14.28,
+            orbitRadius: 7.75, size: 0.16, color: '#d8d8de', inclDeg: 1.57, inclRef: 'el ecuador de Saturno',
+            temp: '-209 °C', discovered: '1789', discoverer: 'William Herschel',
+            description: 'El cuerpo más pequeño conocido redondeado por su propia gravedad. Destaca por el gigantesco cráter Herschel y ayuda a mantener la División de Cassini.'
+          },
+          {
+            name: 'Encélado', diameterKm: 504, meanDistKm: 238042, periodDays: 1.370, orbitalSpeedKms: 12.63,
+            orbitRadius: 8.30, size: 0.18, color: '#f2f8ff', inclDeg: 0.02, inclRef: 'el ecuador de Saturno',
+            temp: '-198 °C', discovered: '1789', discoverer: 'William Herschel',
+            description: 'Uno de los mundos más reflectantes del Sistema Solar. Sus géiseres del polo sur expulsan penachos de vapor de agua desde un océano subterráneo salado.'
+          },
+          {
+            name: 'Tetis', diameterKm: 1062, meanDistKm: 294672, periodDays: 1.888, orbitalSpeedKms: 11.35,
+            orbitRadius: 8.90, size: 0.21, color: '#e2e4ea', inclDeg: 1.12, inclRef: 'el ecuador de Saturno',
+            temp: '-187 °C', discovered: '1684', discoverer: 'Giovanni D. Cassini',
+            description: 'Compuesta casi por completo de hielo de agua puro, alberga el colosal cañón Ithaca Chasma y el inmenso cráter Odiseo, de 450 km de diámetro.'
+          },
+          {
+            name: 'Dione', diameterKm: 1123, meanDistKm: 377415, periodDays: 2.737, orbitalSpeedKms: 10.03,
+            orbitRadius: 9.55, size: 0.22, color: '#d6d4d0', inclDeg: 0.02, inclRef: 'el ecuador de Saturno',
+            temp: '-186 °C', discovered: '1684', discoverer: 'Giovanni D. Cassini',
+            description: 'Luna helada con un núcleo rocoso denso. Su hemisferio posterior está surcado por brillantes acantilados tectónicos de hielo de cientos de metros.'
+          },
+          {
+            name: 'Rea', diameterKm: 1527, meanDistKm: 527068, periodDays: 4.518, orbitalSpeedKms: 8.48,
+            orbitRadius: 10.25, size: 0.24, color: '#ccc9c2', inclDeg: 0.35, inclRef: 'el ecuador de Saturno',
+            temp: '-174 °C', discovered: '1672', discoverer: 'Giovanni D. Cassini',
+            description: 'La segunda luna más grande de Saturno. Presenta una superficie muy antigua repleta de cráteres y una tenue exosfera de oxígeno y dióxido de carbono.'
+          },
+          {
+            name: 'Titán', diameterKm: 5150, meanDistKm: 1221870, periodDays: 15.945, orbitalSpeedKms: 5.57,
+            orbitRadius: 11.15, size: 0.36, color: '#e6a84c', inclDeg: 0.35, inclRef: 'el ecuador de Saturno',
+            temp: '-179 °C', discovered: '1655', discoverer: 'Christiaan Huygens',
+            description: 'La mayor luna de Saturno y la única del Sistema Solar con una densa atmósfera de nitrógeno, además de lluvias, ríos y lagos de metano y etano líquidos.'
+          },
+          {
+            name: 'Hiperión', diameterKm: 270, meanDistKm: 1481009, periodDays: 21.277, orbitalSpeedKms: 5.06,
+            orbitRadius: 11.85, size: 0.15, color: '#bfb2a4', inclDeg: 0.43, inclRef: 'el ecuador de Saturno',
+            temp: '-180 °C', discovered: '1848', discoverer: 'W. Bond, G. Bond y W. Lassell',
+            description: 'Satélite de aspecto esponjoso y baja densidad en resonancia orbital 4:3 con Titán, lo que provoca que gire sobre sí mismo de manera caótica.'
+          },
+          {
+            name: 'Jápeto', diameterKm: 1469, meanDistKm: 3560820, periodDays: 79.322, orbitalSpeedKms: 3.26,
+            orbitRadius: 12.65, size: 0.23, color: '#b5aba0', inclDeg: 15.47, visualInclDeg: 11.5,
+            useEcliptic: true, nodeRad: -Math.PI / 2, inclRef: 'el ecuador (8,3° eclíptica)',
+            temp: '-143 °C', discovered: '1671', discoverer: 'Giovanni D. Cassini',
+            description: 'Célebre por su marcado contraste entre un hemisferio oscuro y otro helado brillante, así como por una gigantesca cordillera ecuatorial de 20 km de altura.'
+          },
+          {
+            name: 'Febe', diameterKm: 213, meanDistKm: 12947680, periodDays: -550.3, orbitalSpeedKms: 1.71,
+            orbitRadius: 13.55, size: 0.14, color: '#9c908a', inclDeg: 175.2, visualInclDeg: 4.8, inclRef: 'la eclíptica', irregular: true,
+            temp: '-198 °C', discovered: '1899', discoverer: 'William H. Pickering',
+            description: 'Gran satélite irregular retrógrado procedente del cinturón de Kuiper. Su polvo oscuro alimenta un gigantesco anillo tenue que oscurece una cara de Jápeto.'
+          }
+        ],
+        diameterKm: '116.460 km',
+        diameterRel: '9,14 × Tierra',
+        distanceSun: '1.434 millones km',
+        distanceAU: '9,58 UA',
+        periodLabel: '29,46 años (10.759 días)',
+        orbitalSpeed: '9,7 km/s',
+        temp: '-140 °C',
+        moons: '146 lunas conocidas (10 mayores)',
+        description: 'Famoso por su espectacular sistema de anillos de hielo y roca, separados por la División de Cassini, y por su luna Titán, única con atmósfera densa y lagos de metano líquido.'
+      },
+      {
+        id: 'urano',
+        name: 'Urano',
+        type: 'Gigante de hielo',
+        color: '#7ee0ea',
+        swatchBg: 'radial-gradient(circle at 32% 32%, #baf5fa, #5ec4d4 62%, #286a7a 100%)',
+        hasSubtleRing: true,
+        ringInner: 2.45,
+        ringOuter: 3.15,
+        radius: 1.85,
+        orbitRadius: 77.5,
+        semiMajorAU: 19.1913,
+        periodDays: 30685.4,
+        L0: 313.23218,
+        wbar: 170.96424,
+        ecc: 0.04716771,
+        rotationPeriodDays: -0.718,
+        axialTiltDeg: 97.77,
+        planetRadiusKm: 25362,
+        // Los 10 satélites más grandes de Urano (en su plano ecuatorial inclinado ~98° salvo Sicorax)
+        satellites: [
+          {
+            name: 'Julieta', diameterKm: 94, meanDistKm: 64358, periodDays: 0.493, orbitalSpeedKms: 9.48,
+            orbitRadius: 3.45, size: 0.10, color: '#a5b8c2', inclDeg: 0.07, inclRef: 'el ecuador de Urano',
+            temp: '-209 °C', discovered: '1986', discoverer: 'Stephen Synnott (Voyager 2)',
+            description: 'Satélite interior oscuro del grupo de Porcia. Su región orbital está tan densamente poblada que las simulaciones prevén posibles colisiones futuras.'
+          },
+          {
+            name: 'Porcia', diameterKm: 135, meanDistKm: 66097, periodDays: 0.513, orbitalSpeedKms: 9.35,
+            orbitRadius: 3.85, size: 0.12, color: '#9eb2bd', inclDeg: 0.06, inclRef: 'el ecuador de Urano',
+            temp: '-209 °C', discovered: '1986', discoverer: 'Stephen Synnott (Voyager 2)',
+            description: 'La segunda luna interior más grande de Urano tras Puck y miembro principal del grupo de Porcia. Orbita por debajo del radio síncrono del planeta.'
+          },
+          {
+            name: 'Belinda', diameterKm: 90, meanDistKm: 75255, periodDays: 0.624, orbitalSpeedKms: 8.76,
+            orbitRadius: 4.25, size: 0.10, color: '#a2b4bf', inclDeg: 0.03, inclRef: 'el ecuador de Urano',
+            temp: '-209 °C', discovered: '1986', discoverer: 'Stephen Synnott (Voyager 2)',
+            description: 'Pequeña luna interior alargada y de superficie gris oscura, descubierta durante el histórico sobrevuelo de la sonda Voyager 2.'
+          },
+          {
+            name: 'Puck', diameterKm: 162, meanDistKm: 86004, periodDays: 0.762, orbitalSpeedKms: 8.20,
+            orbitRadius: 4.70, size: 0.13, color: '#9ca8b0', inclDeg: 0.32, inclRef: 'el ecuador de Urano',
+            temp: '-209 °C', discovered: '1985', discoverer: 'Stephen Synnott (Voyager 2)',
+            description: 'El mayor de los satélites interiores de Urano, de forma casi esférica y superficie oscura rica en carbono y hielo marcada por varios cráteres.'
+          },
+          {
+            name: 'Miranda', diameterKm: 472, meanDistKm: 129390, periodDays: 1.413, orbitalSpeedKms: 6.68,
+            orbitRadius: 5.30, size: 0.17, color: '#d2dce3', inclDeg: 4.23, inclRef: 'el ecuador de Urano',
+            temp: '-187 °C', discovered: '1948', discoverer: 'Gerard Kuiper',
+            description: 'La menor de las cinco grandes lunas de Urano, con una geología extrema que incluye Verona Rupes, un acantilado de casi 20 km de altura.'
+          },
+          {
+            name: 'Ariel', diameterKm: 1158, meanDistKm: 191020, periodDays: 2.520, orbitalSpeedKms: 5.51,
+            orbitRadius: 5.95, size: 0.22, color: '#dce6ed', inclDeg: 0.26, inclRef: 'el ecuador de Urano',
+            temp: '-213 °C', discovered: '1851', discoverer: 'William Lassell',
+            description: 'La luna más brillante y geológicamente joven de Urano, cruzada por extensos cañones tectónicos y llanuras remodeladas por antiguo criovulcanismo.'
+          },
+          {
+            name: 'Umbriel', diameterKm: 1169, meanDistKm: 266000, periodDays: 4.144, orbitalSpeedKms: 4.67,
+            orbitRadius: 6.60, size: 0.22, color: '#8f99a3', inclDeg: 0.13, inclRef: 'el ecuador de Urano',
+            temp: '-198 °C', discovered: '1851', discoverer: 'William Lassell',
+            description: 'La más oscura de las grandes lunas uranianas. Su superficie antigua y muy craterizada refleja poca luz, salvo el brillante anillo del cráter Wunda.'
+          },
+          {
+            name: 'Titania', diameterKm: 1578, meanDistKm: 435910, periodDays: 8.706, orbitalSpeedKms: 3.64,
+            orbitRadius: 7.35, size: 0.25, color: '#cfd4d8', inclDeg: 0.34, inclRef: 'el ecuador de Urano',
+            temp: '-203 °C', discovered: '1787', discoverer: 'William Herschel',
+            description: 'El mayor satélite de Urano y el octavo del Sistema Solar. Su corteza de hielo y roca está fracturada por el gigantesco sistema de fallas Messina Chasmata.'
+          },
+          {
+            name: 'Oberón', diameterKm: 1523, meanDistKm: 583520, periodDays: 13.463, orbitalSpeedKms: 3.15,
+            orbitRadius: 8.15, size: 0.24, color: '#b8b4b2', inclDeg: 0.06, inclRef: 'el ecuador de Urano',
+            temp: '-200 °C', discovered: '1787', discoverer: 'William Herschel',
+            description: 'La más externa de las grandes lunas de Urano. Posee una superficie rojiza muy antigua salpicada de grandes cráteres con fondos oscuros.'
+          },
+          {
+            name: 'Sicorax', diameterKm: 157, meanDistKm: 12179000, periodDays: -1288.3, orbitalSpeedKms: 0.69,
+            orbitRadius: 9.10, size: 0.13, color: '#c29992', inclDeg: 159.4, visualInclDeg: 13.5, inclRef: 'la eclíptica', irregular: true,
+            temp: '-209 °C', discovered: '1997', discoverer: 'B. Gladman, P. Nicholson et al.',
+            description: 'El mayor satélite irregular retrógrado de Urano. Su tono rojizo sugiere que se originó en el cinturón de Kuiper antes de ser capturado.'
+          }
+        ],
+        diameterKm: '50.724 km',
+        diameterRel: '3,98 × Tierra',
+        distanceSun: '2.871 millones km',
+        distanceAU: '19,20 UA',
+        periodLabel: '84,02 años (30.685 días)',
+        orbitalSpeed: '6,8 km/s',
+        temp: '-195 °C',
+        moons: '28 lunas conocidas (10 mayores)',
+        description: 'Un gigante helado de tono cian gracias al metano atmosférico. Su eje está inclinado casi 98°, por lo que tanto sus anillos como sus lunas regulares orbitan prácticamente en vertical.'
+      },
+      {
+        id: 'neptuno',
+        name: 'Neptuno',
+        type: 'Gigante de hielo',
+        color: '#4674f5',
+        swatchBg: 'radial-gradient(circle at 32% 32%, #7da4ff, #3258d4 60%, #142466 100%)',
+        radius: 1.80,
+        orbitRadius: 91.5,
+        semiMajorAU: 30.0690,
+        periodDays: 60189.0,
+        L0: 304.88003,
+        wbar: 44.97135,
+        ecc: 0.00858587,
+        rotationPeriodDays: 0.671,
+        axialTiltDeg: 28.32,
+        planetRadiusKm: 24622,
+        // Los 10 satélites más grandes de Neptuno (ordenados por distancia orbital)
+        satellites: [
+          {
+            name: 'Náyade', diameterKm: 60, meanDistKm: 48224, periodDays: 0.294, orbitalSpeedKms: 11.87,
+            orbitRadius: 2.55, size: 0.10, color: '#9eb2cc', inclDeg: 4.74, inclRef: 'el ecuador de Neptuno',
+            temp: '-220 °C', discovered: '1989', discoverer: 'Richard Terrile (Voyager 2)',
+            description: 'El satélite más interno de Neptuno. Ejecuta una singular órbita ondulante en resonancia 73:69 con su vecina Talasa para evitar acercamientos peligrosos.'
+          },
+          {
+            name: 'Talasa', diameterKm: 81, meanDistKm: 50074, periodDays: 0.311, orbitalSpeedKms: 11.65,
+            orbitRadius: 2.95, size: 0.11, color: '#a5b7cf', inclDeg: 0.21, inclRef: 'el ecuador de Neptuno',
+            temp: '-220 °C', discovered: '1989', discoverer: 'Richard Terrile (Voyager 2)',
+            description: 'Pequeña luna interior irregular con forma achatada de disco, formada probablemente a partir de escombros tras la captura de Tritón.'
+          },
+          {
+            name: 'Despina', diameterKm: 150, meanDistKm: 52526, periodDays: 0.335, orbitalSpeedKms: 11.37,
+            orbitRadius: 3.35, size: 0.12, color: '#b0bed1', inclDeg: 0.07, inclRef: 'el ecuador de Neptuno',
+            temp: '-220 °C', discovered: '1989', discoverer: 'Stephen Synnott (Voyager 2)',
+            description: 'Tercer satélite más cercano a Neptuno. Actúa como luna pastora en el borde interior del anillo Le Verrier.'
+          },
+          {
+            name: 'Galatea', diameterKm: 175, meanDistKm: 61953, periodDays: 0.429, orbitalSpeedKms: 10.47,
+            orbitRadius: 3.80, size: 0.13, color: '#b5c3d6', inclDeg: 0.05, inclRef: 'el ecuador de Neptuno',
+            temp: '-220 °C', discovered: '1989', discoverer: 'Stephen Synnott (Voyager 2)',
+            description: 'Luna interior irregular que confina gravitacionalmente los arcos brillantes del anillo Adams de Neptuno.'
+          },
+          {
+            name: 'Larisa', diameterKm: 194, meanDistKm: 73548, periodDays: 0.555, orbitalSpeedKms: 9.61,
+            orbitRadius: 4.25, size: 0.14, color: '#aeb8c7', inclDeg: 0.21, inclRef: 'el ecuador de Neptuno',
+            temp: '-220 °C', discovered: '1981 / 1989', discoverer: 'H. Reitsema et al. / Voyager 2',
+            description: 'Cuerpo oscuro, alargado y fuertemente craterizado que orbita por debajo del radio síncrono de Neptuno, por lo que su órbita decae lentamente.'
+          },
+          {
+            name: 'Proteo', diameterKm: 420, meanDistKm: 117647, periodDays: 1.122, orbitalSpeedKms: 7.62,
+            orbitRadius: 4.85, size: 0.18, color: '#9ba3ad', inclDeg: 0.07, inclRef: 'el ecuador de Neptuno',
+            temp: '-222 °C', discovered: '1989', discoverer: 'Stephen Synnott (Voyager 2)',
+            description: 'El segundo satélite más grande de Neptuno y uno de los cuerpos más oscuros del Sistema Solar. Es el objeto irregular más grande que no llegó a ser esférico.'
+          },
+          {
+            name: 'Tritón', diameterKm: 2707, meanDistKm: 354759, periodDays: -5.877, orbitalSpeedKms: 4.39,
+            orbitRadius: 5.85, size: 0.30, color: '#e6cfc8', inclDeg: 156.9, visualInclDeg: 14.5,
+            useEcliptic: true, nodeRad: -Math.PI / 2, inclRef: 'el ecuador de Neptuno',
+            temp: '-235 °C', discovered: '1846', discoverer: 'William Lassell',
+            description: 'La única gran luna del Sistema Solar con órbita retrógrada. Es un objeto capturado del cinturón de Kuiper, con corteza de nitrógeno helado y criovolcanes activos.'
+          },
+          {
+            name: 'Nereida', diameterKm: 340, meanDistKm: 5513818, periodDays: 360.14, orbitalSpeedKms: 1.11,
+            orbitRadius: 6.95, size: 0.16, color: '#b8c0cc', inclDeg: 7.09, visualInclDeg: 7.1, inclRef: 'la eclíptica', irregular: true,
+            temp: '-223 °C', discovered: '1949', discoverer: 'Gerard Kuiper',
+            description: 'Posee una de las órbitas más excéntricas de cualquier satélite natural (e = 0,75), probablemente perturbada cuando Neptuno capturó a Tritón.'
+          },
+          {
+            name: 'Halimede', diameterKm: 62, meanDistKm: 16611000, periodDays: -1879.7, orbitalSpeedKms: 0.64,
+            orbitRadius: 7.75, size: 0.11, color: '#a0a8b8', inclDeg: 134.1, visualInclDeg: 14.0, inclRef: 'la eclíptica', irregular: true,
+            temp: '-223 °C', discovered: '2002', discoverer: 'Matthew Holman et al.',
+            description: 'Satélite irregular retrógrado de color gris neutro muy similar al de Nereida, lo que apunta a que pudo desprenderse de ella tras un impacto antiguo.'
+          },
+          {
+            name: 'Neso', diameterKm: 60, meanDistKm: 49285000, periodDays: -9740.7, orbitalSpeedKms: 0.37,
+            orbitRadius: 8.55, size: 0.10, color: '#98a0b0', inclDeg: 132.6, visualInclDeg: 15.0, inclRef: 'la eclíptica', irregular: true,
+            temp: '-223 °C', discovered: '2002', discoverer: 'Matthew Holman et al.',
+            description: 'Uno de los satélites naturales más lejanos conocidos: tarda casi 27 años terrestres en completar una sola órbita retrógrada alrededor de Neptuno.'
+          }
+        ],
+        diameterKm: '49.244 km',
+        diameterRel: '3,86 × Tierra',
+        distanceSun: '4.495 millones km',
+        distanceAU: '30,05 UA',
+        periodLabel: '164,8 años (60.189 días)',
+        orbitalSpeed: '5,4 km/s',
+        temp: '-200 °C',
+        moons: '16 lunas conocidas (10 mayores)',
+        description: 'El planeta más lejano del Sistema Solar y el primero descubierto mediante predicciones matemáticas. Su mayor luna, Tritón, orbita en sentido retrógrado y posee géiseres de nitrógeno.'
+      },
+      {
+        id: 'pluton',
+        name: 'Plutón',
+        type: 'Planeta enano · Cinturón de Kuiper',
+        isDwarfPlanet: true,
+        color: '#d9c0a8',
+        swatchBg: 'radial-gradient(circle at 32% 32%, #f4e6d8, #c49f80 58%, #5e3f2d 100%)',
+        radius: 0.56,
+        orbitRadius: 105.5,
+        semiMajorAU: 39.4820,
+        periodDays: 90560.0,
+        L0: 238.92881,
+        wbar: 224.06676,
+        ecc: 0.24880766,
+        orbitInclDeg: 17.16,
+        visualOrbitInclDeg: 13.5,
+        orbitNodeDeg: 110.30,
+        rotationPeriodDays: -6.387,
+        axialTiltDeg: 122.53,
+        planetRadiusKm: 1188,
+        // Las 5 lunas conocidas de Plutón (en su plano ecuatorial inclinado ~122,5°)
+        satellites: [
+          {
+            name: 'Caronte', diameterKm: 1212, meanDistKm: 19591, periodDays: 6.387, orbitalSpeedKms: 0.21,
+            orbitRadius: 1.45, size: 0.24, color: '#bfb7b0', inclDeg: 0.08, inclRef: 'el ecuador de Plutón',
+            temp: '-220 °C', discovered: '1978', discoverer: 'James W. Christy',
+            description: 'Mide más de la mitad que Plutón, formando con él un sistema binario en rotación síncrona mutua. Destaca por su casquete polar rojizo (Mordor Macula) y profundos cañones.'
+          },
+          {
+            name: 'Estigia', diameterKm: 16, meanDistKm: 42656, periodDays: 20.162, orbitalSpeedKms: 0.14,
+            orbitRadius: 2.05, size: 0.08, color: '#d4cfc9', inclDeg: 0.81, inclRef: 'el ecuador de Plutón',
+            temp: '-230 °C', discovered: '2012', discoverer: 'Mark Showalter (Hubble)',
+            description: 'La luna más pequeña y la segunda más cercana a Plutón. Tiene forma muy alargada y gira de forma caótica bajo la gravedad combinada de Plutón y Caronte.'
+          },
+          {
+            name: 'Nix', diameterKm: 50, meanDistKm: 48694, periodDays: 24.855, orbitalSpeedKms: 0.13,
+            orbitRadius: 2.50, size: 0.11, color: '#e0dad2', inclDeg: 0.13, inclRef: 'el ecuador de Plutón',
+            temp: '-230 °C', discovered: '2005', discoverer: 'Hal Weaver, Alan Stern et al.',
+            description: 'Satélite helado y muy reflectante con forma alargada. La sonda New Horizons descubrió una notable mancha rojiza asociada a uno de sus mayores cráteres.'
+          },
+          {
+            name: 'Cerbero', diameterKm: 19, meanDistKm: 57783, periodDays: 32.168, orbitalSpeedKms: 0.12,
+            orbitRadius: 2.95, size: 0.09, color: '#dbd6d0', inclDeg: 0.39, inclRef: 'el ecuador de Plutón',
+            temp: '-230 °C', discovered: '2011', discoverer: 'Mark Showalter (Hubble)',
+            description: 'Pequeño satélite bilobulado formado probablemente por la suave fusión de dos cuerpos helados menores en las afueras del sistema Plutón-Caronte.'
+          },
+          {
+            name: 'Hidra', diameterKm: 51, meanDistKm: 64738, periodDays: 38.202, orbitalSpeedKms: 0.11,
+            orbitRadius: 3.45, size: 0.11, color: '#e8e4de', inclDeg: 0.24, inclRef: 'el ecuador de Plutón',
+            temp: '-230 °C', discovered: '2005', discoverer: 'Hal Weaver, Alan Stern et al.',
+            description: 'La luna más externa y brillante de Plutón, recubierta casi por completo de hielo de agua cristalino extremadamente reflectante.'
+          }
+        ],
+        diameterKm: '2.377 km',
+        diameterRel: '0,19 × Tierra (0,68 × Luna)',
+        distanceSun: '5.906 millones km',
+        distanceAU: '39,48 UA (29,7–49,3 UA)',
+        periodLabel: '247,9 años (90.560 días)',
+        orbitalSpeed: '4,7 km/s',
+        temp: '-229 °C',
+        moons: '5 lunas conocidas (Caronte y 4 menores)',
+        description: 'El planeta enano más célebre del cinturón de Kuiper, explorado por New Horizons en 2015. Su superficie helada exhibe la gran planicie en forma de corazón Tombaugh Regio y forma un sistema binario con Caronte.'
+      }
+    ];
+
+    /* ============================================================
+       2. PROCEDURAL TEXTURE GENERATORS (Zero external image deps)
+       ============================================================ */
+    function seededRandom(seed) {
+      let s = seed % 2147483647;
+      if (s <= 0) s += 2147483646;
+      return () => {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
+    }
+
+    function createGlowSpriteTexture(innerColor, midColor, outerColor = 'rgba(0,0,0,0)') {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      grad.addColorStop(0.0, innerColor);
+      grad.addColorStop(0.28, midColor);
+      grad.addColorStop(0.68, outerColor);
+      grad.addColorStop(1.0, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createStarTexture() {
+      const size = 64;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.22, 'rgba(255,255,255,0.85)');
+      g.addColorStop(0.55, 'rgba(210,230,255,0.2)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, size, size);
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    function createPlanetTexture(id) {
+      const w = 512;
+      const h = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      const rand = seededRandom(id.split('').reduce((a, c) => a + c.charCodeAt(0) * 31, 17));
+
+      const drawSoftBlob = (x, y, rx, ry, color, alpha = 0.25) => {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
+        for (const ox of [-w, 0, w]) {
+          ctx.beginPath();
+          ctx.ellipse(x + ox, y, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      };
+
+      if (id === 'mercurio') {
+        ctx.fillStyle = '#8f887f';
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 160; i++) {
+          const shade = Math.floor(110 + rand() * 70);
+          drawSoftBlob(rand() * w, rand() * h, 6 + rand() * 28, 4 + rand() * 18, `rgb(${shade},${shade - 4},${shade - 10})`, 0.35);
+        }
+        // Craters
+        for (let i = 0; i < 95; i++) {
+          const x = rand() * w, y = 14 + rand() * (h - 28), r = 2 + rand() * 9;
+          ctx.strokeStyle = 'rgba(225,220,210,0.35)';
+          ctx.lineWidth = 1.2;
+          ctx.fillStyle = 'rgba(55,50,46,0.45)';
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else if (id === 'venus') {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#d8b577');
+        g.addColorStop(0.35, '#e8c98e');
+        g.addColorStop(0.55, '#d4a35d');
+        g.addColorStop(0.8, '#e3be7c');
+        g.addColorStop(1, '#c89b5a');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 65; i++) {
+          const y = rand() * h;
+          const col = rand() > 0.5 ? '#f7e4b6' : '#b77f3c';
+          drawSoftBlob(rand() * w, y, 50 + rand() * 95, 5 + rand() * 14, col, 0.24);
+        }
+      } else if (id === 'tierra') {
+        // Deep oceans
+        const ocean = ctx.createLinearGradient(0, 0, 0, h);
+        ocean.addColorStop(0, '#16427a');
+        ocean.addColorStop(0.5, '#1b5da8');
+        ocean.addColorStop(1, '#12396b');
+        ctx.fillStyle = ocean;
+        ctx.fillRect(0, 0, w, h);
+
+        // Stylized continents
+        const continents = [
+          { x: 110, y: 95, rx: 46, ry: 34, c: '#3f8a4c' },  // N. America
+          { x: 148, y: 162, rx: 24, ry: 38, c: '#439148' }, // S. America
+          { x: 265, y: 84, rx: 36, ry: 22, c: '#4c8e4b' },  // Europe
+          { x: 274, y: 142, rx: 34, ry: 40, c: '#9e8c52' }, // Africa
+          { x: 356, y: 92, rx: 64, ry: 36, c: '#4d8d4a' },  // Asia
+          { x: 408, y: 175, rx: 25, ry: 18, c: '#b8834d' }  // Australia
+        ];
+        continents.forEach(ct => {
+          drawSoftBlob(ct.x, ct.y, ct.rx, ct.ry, ct.c, 0.92);
+          for (let k = 0; k < 10; k++) {
+            const dx = (rand() - 0.5) * ct.rx * 1.4;
+            const dy = (rand() - 0.5) * ct.ry * 1.2;
+            const shade = rand() > 0.45 ? '#2f723c' : '#9c935b';
+            drawSoftBlob(ct.x + dx, ct.y + dy, ct.rx * (0.25 + rand() * 0.35), ct.ry * (0.25 + rand() * 0.35), shade, 0.55);
+          }
+        });
+
+        // Polar ice caps
+        ctx.fillStyle = 'rgba(240, 248, 255, 0.92)';
+        ctx.fillRect(0, 0, w, 17);
+        ctx.fillRect(0, h - 18, w, 18);
+        for (let i = 0; i < 30; i++) {
+          drawSoftBlob(rand() * w, 16, 18 + rand() * 24, 5 + rand() * 6, '#eef6ff', 0.75);
+          drawSoftBlob(rand() * w, h - 17, 18 + rand() * 24, 5 + rand() * 6, '#eef6ff', 0.75);
+        }
+      } else if (id === 'tierra-nubes') {
+        ctx.clearRect(0, 0, w, h);
+        for (let i = 0; i < 95; i++) {
+          drawSoftBlob(rand() * w, 18 + rand() * (h - 36), 16 + rand() * 52, 4 + rand() * 14, '#ffffff', 0.24 + rand() * 0.26);
+        }
+      } else if (id === 'marte') {
+        ctx.fillStyle = '#bd5231';
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 110; i++) {
+          const col = rand() > 0.45 ? '#87331d' : '#df7b4f';
+          drawSoftBlob(rand() * w, rand() * h, 14 + rand() * 44, 8 + rand() * 24, col, 0.32);
+        }
+        // Valles Marineris scar
+        drawSoftBlob(220, 134, 48, 5, '#591d10', 0.6);
+        // Polar caps
+        ctx.fillStyle = 'rgba(245, 240, 236, 0.85)';
+        ctx.fillRect(0, 0, w, 10);
+        ctx.fillRect(0, h - 9, w, 9);
+      } else if (id === 'jupiter') {
+        const bands = [
+          [0.00, '#8d745d'], [0.10, '#c8a882'], [0.18, '#a46e48'],
+          [0.27, '#e7d5bc'], [0.36, '#c17d4b'], [0.46, '#efe0c8'],
+          [0.55, '#b6693d'], [0.64, '#e3ccb0'], [0.74, '#9b6745'],
+          [0.84, '#d8be9b'], [0.92, '#a78667'], [1.00, '#7c6551']
+        ];
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        bands.forEach(([stop, col]) => g.addColorStop(stop, col));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        // Swirling atmospheric streaks
+        for (let i = 0; i < 95; i++) {
+          const y = rand() * h;
+          const col = rand() > 0.5 ? '#f7ead6' : '#8d4c2a';
+          drawSoftBlob(rand() * w, y, 36 + rand() * 90, 2.5 + rand() * 6, col, 0.28);
+        }
+        // Great Red Spot
+        drawSoftBlob(310, 162, 29, 17, '#c74c2c', 0.92);
+        drawSoftBlob(310, 162, 20, 11, '#e07246', 0.72);
+        drawSoftBlob(310, 162, 10, 5, '#f2a172', 0.55);
+      } else if (id === 'saturno') {
+        const bands = [
+          [0.00, '#a6936f'], [0.15, '#d6c192'], [0.30, '#e8d7ad'],
+          [0.45, '#d1b57e'], [0.58, '#efe1bc'], [0.72, '#c8a972'],
+          [0.86, '#dfd0a6'], [1.00, '#9d8a67']
+        ];
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        bands.forEach(([stop, col]) => g.addColorStop(stop, col));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        for (let i = 0; i < 65; i++) {
+          const col = rand() > 0.5 ? '#f8edd2' : '#b2935e';
+          drawSoftBlob(rand() * w, rand() * h, 45 + rand() * 100, 2 + rand() * 5.5, col, 0.22);
+        }
+      } else if (id === 'urano') {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#9aeef2');
+        g.addColorStop(0.3, '#72d8e3');
+        g.addColorStop(0.6, '#5ec4d4');
+        g.addColorStop(1, '#85e4ec');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 30; i++) {
+          drawSoftBlob(rand() * w, rand() * h, 60 + rand() * 90, 4 + rand() * 9, '#c7fbff', 0.16);
+        }
+      } else if (id === 'neptuno') {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#2a4ec4');
+        g.addColorStop(0.28, '#3b68e8');
+        g.addColorStop(0.55, '#2950cf');
+        g.addColorStop(0.8, '#4674f5');
+        g.addColorStop(1, '#1d3799');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 45; i++) {
+          const col = rand() > 0.4 ? '#7ea9ff' : '#1b318a';
+          drawSoftBlob(rand() * w, rand() * h, 42 + rand() * 80, 3 + rand() * 7, col, 0.26);
+        }
+        // Great Dark Spot
+        drawSoftBlob(185, 146, 22, 12, '#142369', 0.75);
+        drawSoftBlob(192, 136, 18, 3, '#c8deff', 0.55);
+      } else if (id === 'luna') {
+        ctx.fillStyle = '#a7a7ab';
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 80; i++) {
+          const v = Math.floor(110 + rand() * 80);
+          drawSoftBlob(rand() * w, rand() * h, 5 + rand() * 20, 4 + rand() * 14, `rgb(${v},${v},${v})`, 0.35);
+        }
+      } else if (id === 'ceres') {
+        ctx.fillStyle = '#7e7a74';
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 140; i++) {
+          const v = Math.floor(88 + rand() * 68);
+          drawSoftBlob(rand() * w, rand() * h, 5 + rand() * 24, 4 + rand() * 16, `rgb(${v},${v - 2},${v - 5})`, 0.36);
+        }
+        for (let i = 0; i < 95; i++) {
+          const x = rand() * w, y = 12 + rand() * (h - 24), r = 2 + rand() * 8;
+          ctx.strokeStyle = 'rgba(205,200,192,0.30)';
+          ctx.lineWidth = 1.1;
+          ctx.fillStyle = 'rgba(48,45,42,0.42)';
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        // Occator crater bright sodium carbonate faculae (Cerealia & Vinalia)
+        drawSoftBlob(295, 108, 7, 7, '#f8fbff', 0.92);
+        drawSoftBlob(306, 111, 3.5, 3.5, '#eef6ff', 0.8);
+      } else if (id === 'vesta') {
+        ctx.fillStyle = '#aba195';
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 120; i++) {
+          const col = rand() > 0.48 ? '#cfc5b8' : '#7b7166';
+          drawSoftBlob(rand() * w, rand() * h, 8 + rand() * 32, 5 + rand() * 18, col, 0.32);
+        }
+        // Equatorial troughs (Divalia Fossae) & dark albedo streaks
+        for (let i = 0; i < 16; i++) {
+          drawSoftBlob(rand() * w, h * 0.48 + (rand() - 0.5) * 32, 26 + rand() * 44, 2.5, '#5e554d', 0.28);
+        }
+        // South polar Rheasilvia basin
+        drawSoftBlob(256, h - 22, 95, 22, '#70675e', 0.52);
+        for (let i = 0; i < 75; i++) {
+          const x = rand() * w, y = 14 + rand() * (h - 28), r = 2 + rand() * 7;
+          ctx.strokeStyle = 'rgba(235,228,216,0.34)';
+          ctx.fillStyle = 'rgba(72,65,58,0.38)';
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else if (id === 'palas') {
+        ctx.fillStyle = '#828794';
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 130; i++) {
+          const v = Math.floor(96 + rand() * 64);
+          drawSoftBlob(rand() * w, rand() * h, 6 + rand() * 24, 4 + rand() * 15, `rgb(${v - 4},${v},${v + 10})`, 0.34);
+        }
+        for (let i = 0; i < 110; i++) {
+          const x = rand() * w, y = 12 + rand() * (h - 24), r = 2 + rand() * 9;
+          ctx.strokeStyle = 'rgba(206,214,230,0.32)';
+          ctx.fillStyle = 'rgba(46,50,62,0.48)';
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else if (id === 'higia') {
+        ctx.fillStyle = '#635e59';
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 120; i++) {
+          const v = Math.floor(68 + rand() * 58);
+          drawSoftBlob(rand() * w, rand() * h, 6 + rand() * 24, 4 + rand() * 16, `rgb(${v + 3},${v},${v - 3})`, 0.36);
+        }
+        for (let i = 0; i < 85; i++) {
+          const x = rand() * w, y = 14 + rand() * (h - 28), r = 1.8 + rand() * 6.5;
+          ctx.strokeStyle = 'rgba(170,162,152,0.26)';
+          ctx.fillStyle = 'rgba(34,31,28,0.44)';
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else if (id === 'pluton') {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#e5d6c6');
+        g.addColorStop(0.28, '#d4b89f');
+        g.addColorStop(0.55, '#c29c7e');
+        g.addColorStop(0.82, '#cfb49c');
+        g.addColorStop(1, '#dfd0c0');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 95; i++) {
+          const col = rand() > 0.45 ? '#e9dccd' : '#9c7359';
+          drawSoftBlob(rand() * w, rand() * h, 10 + rand() * 34, 6 + rand() * 18, col, 0.28);
+        }
+        // Cthulhu Macula dark reddish-brown equatorial band
+        drawSoftBlob(160, 140, 78, 22, '#5a2e1f', 0.72);
+        drawSoftBlob(220, 146, 46, 18, '#6e3b28', 0.62);
+        // Tombaugh Regio / Sputnik Planitia bright nitrogen-ice "heart"
+        drawSoftBlob(298, 122, 28, 26, '#f7f1e8', 0.94);
+        drawSoftBlob(326, 126, 22, 20, '#f2e9dc', 0.88);
+        drawSoftBlob(312, 144, 18, 14, '#f5eee4', 0.85);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      return tex;
+    }
+
+    function createSaturnRingTexture() {
+      const width = 512;
+      const height = 16;
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+
+      for (let x = 0; x < width; x++) {
+        const t = x / (width - 1); // 0 = inner edge, 1 = outer edge
+        let alpha = 0;
+        let r = 218, g = 198, b = 158;
+
+        if (t < 0.08) {
+          // Inner tenuous D ring
+          alpha = t / 0.08 * 0.18;
+          r = 165; g = 150; b = 128;
+        } else if (t < 0.24) {
+          // C ring (translucent dusty)
+          alpha = 0.24 + Math.sin(t * 140) * 0.06;
+          r = 182; g = 166; b = 140;
+        } else if (t < 0.58) {
+          // B ring (brightest, densest)
+          const ripple = Math.sin(t * 210) * 0.08 + Math.cos(t * 85) * 0.06;
+          alpha = 0.82 + ripple;
+          r = 236 - (t - 0.24) * 35;
+          g = 216 - (t - 0.24) * 38;
+          b = 175 - (t - 0.24) * 35;
+        } else if (t < 0.655) {
+          // Cassini Division (prominent dark gap!)
+          alpha = 0.05;
+          r = 90; g = 82; b = 70;
+        } else if (t < 0.90) {
+          // A ring with Encke gap around 0.84
+          if (t > 0.835 && t < 0.852) {
+            alpha = 0.08;
+          } else {
+            alpha = 0.62 + Math.sin(t * 240) * 0.08;
+            r = 212; g = 196; b = 164;
+          }
+        } else if (t < 0.96) {
+          // F ring fade
+          alpha = (1 - (t - 0.90) / 0.06) * 0.25;
+          r = 195; g = 180; b = 152;
+        } else {
+          alpha = 0;
+        }
+
+        ctx.fillStyle = `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${Math.max(0, Math.min(1, alpha))})`;
+        ctx.fillRect(x, 0, 1, height);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createUranusRingTexture() {
+      const width = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = 8;
+      const ctx = canvas.getContext('2d');
+      for (let x = 0; x < width; x++) {
+        const t = x / (width - 1);
+        const band = Math.pow(Math.sin(t * Math.PI), 1.4) * (0.22 + 0.14 * Math.sin(t * 48));
+        ctx.fillStyle = `rgba(170, 232, 245, ${Math.max(0, band)})`;
+        ctx.fillRect(x, 0, 1, 8);
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /* Helper: Create RingGeometry with radial UVs (0 inner -> 1 outer) */
+    function createRadialRingGeometry(innerRadius, outerRadius, segments = 128) {
+      const geom = new THREE.RingGeometry(innerRadius, outerRadius, segments, 1);
+      const pos = geom.attributes.position;
+      const uv = geom.attributes.uv;
+      const v3 = new THREE.Vector3();
+      for (let i = 0; i < pos.count; i++) {
+        v3.fromBufferAttribute(pos, i);
+        const dist = v3.length();
+        const u = (dist - innerRadius) / (outerRadius - innerRadius);
+        uv.setXY(i, u, 0.5);
+      }
+      return geom;
+    }
+
+    /* ============================================================
+       3. SCENE, CAMERA, RENDERER & CONTROLS
+       ============================================================ */
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.05, 3500);
+    const DEFAULT_CAM_POS = new THREE.Vector3(0, 80, 174);
+    const DEFAULT_CAM_TARGET = new THREE.Vector3(0, 0, 0);
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 0.55;
+    controls.maxDistance = 460;
+    controls.target.copy(DEFAULT_CAM_TARGET);
+
+    /* Lighting */
+    const sunLight = new THREE.PointLight(0xfff4e0, 3.1, 0, 0);
+    sunLight.position.set(0, 0, 0);
+    scene.add(sunLight);
+
+    const ambientLight = new THREE.AmbientLight(0x4b5f8c, 0.92);
+    scene.add(ambientLight);
+
+    const hemiLight = new THREE.HemisphereLight(0x8bb4ff, 0x262d47, 0.42);
+    scene.add(hemiLight);
+
+    /* ============================================================
+       4. STARRY BACKGROUND & MILKY WAY
+       ============================================================ */
+    function buildStarfield() {
+      const starTex = createStarTexture();
+      const rand = seededRandom(4242);
+      const palette = [
+        new THREE.Color('#bcd4ff'), // O/B blue-white
+        new THREE.Color('#eaf2ff'), // A white
+        new THREE.Color('#ffffff'), // F pure white
+        new THREE.Color('#fff0d1'), // G warm white
+        new THREE.Color('#ffcf99')  // K/M pale orange
+      ];
+
+      function addStarLayer(count, pixelSize, minR, maxR, opacity) {
+        const positions = new Float32Array(count * 3);
+        const colors = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+          const u = rand();
+          const v = rand();
+          const theta = 2 * Math.PI * u;
+          const phi = Math.acos(2 * v - 1);
+          const r = minR + rand() * (maxR - minR);
+          positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+          positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+          positions[i * 3 + 2] = r * Math.cos(phi);
+
+          const col = palette[Math.floor(rand() * palette.length)];
+          const brightness = 0.52 + Math.pow(rand(), 1.35) * 0.48;
+          colors[i * 3] = col.r * brightness;
+          colors[i * 3 + 1] = col.g * brightness;
+          colors[i * 3 + 2] = col.b * brightness;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        const mat = new THREE.PointsMaterial({
+          size: pixelSize,
+          sizeAttenuation: false,
+          map: starTex,
+          vertexColors: true,
+          transparent: true,
+          opacity,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        });
+        scene.add(new THREE.Points(geo, mat));
+      }
+
+      // Three crisp star magnitude tiers (visible at every zoom level)
+      addStarLayer(4600, 1.8, 750, 1500, 0.85);
+      addStarLayer(1400, 3.0, 720, 1450, 0.95);
+      addStarLayer(280,  4.8, 700, 1300, 1.00);
+
+      // Subtle tilted Milky Way galactic dust & star band
+      const mwCount = 3400;
+      const mwPos = new Float32Array(mwCount * 3);
+      const mwCol = new Float32Array(mwCount * 3);
+      const tiltQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.85, 0.35, 0.28));
+      const tmp = new THREE.Vector3();
+
+      for (let i = 0; i < mwCount; i++) {
+        const angle = rand() * Math.PI * 2;
+        const spread = (rand() - 0.5) + (rand() - 0.5);
+        const lat = spread * 0.21;
+        const r = 820 + rand() * 350;
+        tmp.set(
+          r * Math.cos(lat) * Math.cos(angle),
+          r * Math.sin(lat),
+          r * Math.cos(lat) * Math.sin(angle)
+        ).applyQuaternion(tiltQuat);
+
+        mwPos[i * 3] = tmp.x;
+        mwPos[i * 3 + 1] = tmp.y;
+        mwPos[i * 3 + 2] = tmp.z;
+
+        const c = rand() > 0.45 ? new THREE.Color('#7ca8f0') : new THREE.Color('#b692e0');
+        const b = 0.2 + rand() * 0.35;
+        mwCol[i * 3] = c.r * b;
+        mwCol[i * 3 + 1] = c.g * b;
+        mwCol[i * 3 + 2] = c.b * b;
+      }
+
+      const mwGeo = new THREE.BufferGeometry();
+      mwGeo.setAttribute('position', new THREE.BufferAttribute(mwPos, 3));
+      mwGeo.setAttribute('color', new THREE.BufferAttribute(mwCol, 3));
+      const mwMat = new THREE.PointsMaterial({
+        size: 3.6,
+        sizeAttenuation: false,
+        map: starTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.48,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      scene.add(new THREE.Points(mwGeo, mwMat));
+    }
+
+    buildStarfield();
+
+    /* ============================================================
+       5. SUN (Animated GLSL Solar Plasma Shader + Corona Glow)
+       ============================================================ */
+    const sunUniforms = {
+      uTime: { value: 0 }
+    };
+
+    const sunMaterial = new THREE.ShaderMaterial({
+      uniforms: sunUniforms,
+      vertexShader: `
+        varying vec3 vNormal;
+        varying vec3 vPos;
+        varying vec3 vViewDir;
+        void main() {
+          vPos = position;
+          vNormal = normalize(normalMatrix * normal);
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          vViewDir = normalize(-mvPos.xyz);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        varying vec3 vNormal;
+        varying vec3 vPos;
+        varying vec3 vViewDir;
+
+        float hash(vec3 p) {
+          p = fract(p * 0.3183099 + 0.1);
+          p *= 17.0;
+          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+
+        float noise(vec3 x) {
+          vec3 i = floor(x);
+          vec3 f = fract(x);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+                mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+            mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+                mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
+            f.z
+          );
+        }
+
+        float fbm(vec3 p) {
+          float v = 0.0;
+          float a = 0.5;
+          for (int i = 0; i < 4; i++) {
+            v += a * noise(p);
+            p = p * 2.08 + vec3(1.7, 9.2, 4.3);
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        void main() {
+          vec3 p = normalize(vPos) * 4.5;
+          float n1 = fbm(p + vec3(uTime * 0.16, -uTime * 0.11, uTime * 0.09));
+          float n2 = fbm(p * 2.1 - vec3(uTime * 0.22, uTime * 0.14, -uTime * 0.18));
+          float plasma = clamp(n1 * 0.65 + n2 * 0.55, 0.0, 1.0);
+
+          vec3 darkSpot = vec3(0.86, 0.24, 0.02);
+          vec3 midOrange = vec3(1.0, 0.56, 0.08);
+          vec3 brightGold = vec3(1.0, 0.90, 0.52);
+          vec3 hotCore = vec3(1.0, 0.99, 0.88);
+
+          vec3 col = mix(darkSpot, midOrange, smoothstep(0.18, 0.52, plasma));
+          col = mix(col, brightGold, smoothstep(0.48, 0.78, plasma));
+          col = mix(col, hotCore, smoothstep(0.76, 0.96, plasma));
+
+          // Subtle edge limb brightening
+          float fresnel = 1.0 - max(dot(vNormal, vViewDir), 0.0);
+          col += vec3(1.0, 0.48, 0.10) * pow(fresnel, 2.6) * 0.65;
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+
+    /* ============================================================
+       6. BUILD CELESTIAL BODIES, SATELLITE SYSTEMS, ORBITS & ASTEROIDS
+       ============================================================ */
+    const bodyEntries = [];
+    const clickableMeshes = [];
+    const planetVisualMeshes = [];
+    const moonHitMeshes = [];
+    const orbitLines = [];
+    const labelsLayer = document.getElementById('labels-layer');
+    const sharedMoonTexture = createPlanetTexture('luna');
+    const initialSimMs = Date.now();
+    const initialJd = msToJulianDate(initialSimMs);
+
+    // Real NASA/USGS equirectangular planetary & asteroid surface maps (CORS-enabled jsDelivr CDN,
+    // with automatic instant fallback to procedural textures while loading or if offline)
+    const STELLARIUM_TEX = 'https://cdn.jsdelivr.net/gh/Stellarium/stellarium@v24.3/textures/';
+    const CELESTIA_MED = 'https://cdn.jsdelivr.net/gh/CelestiaProject/CelestiaContent@master/textures/medres/';
+    const CELESTIA_LO = 'https://cdn.jsdelivr.net/gh/CelestiaProject/CelestiaContent@master/textures/lores/';
+
+    const REAL_PLANET_TEXTURES = {
+      mercurio: {
+        map: 'https://cdn.jsdelivr.net/gh/jeromeetienne/threex.planets@master/images/mercurymap.jpg',
+        bumpMap: 'https://cdn.jsdelivr.net/gh/jeromeetienne/threex.planets@master/images/mercurybump.jpg',
+        bumpScale: 0.024
+      },
+      venus: {
+        map: 'https://cdn.jsdelivr.net/gh/jeromeetienne/threex.planets@master/images/venusmap.jpg',
+        bumpMap: 'https://cdn.jsdelivr.net/gh/jeromeetienne/threex.planets@master/images/venusbump.jpg',
+        bumpScale: 0.018
+      },
+      tierra: {
+        map: 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/textures/planets/earth_atmos_2048.jpg',
+        normalMap: 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/textures/planets/earth_normal_2048.jpg',
+        normalScale: 0.75,
+        cloudsMap: 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/textures/planets/earth_clouds_1024.png'
+      },
+      marte: {
+        map: 'https://cdn.jsdelivr.net/gh/jeromeetienne/threex.planets@master/images/marsmap1k.jpg',
+        bumpMap: 'https://cdn.jsdelivr.net/gh/jeromeetienne/threex.planets@master/images/marsbump1k.jpg',
+        bumpScale: 0.032
+      },
+      vesta: {
+        map: STELLARIUM_TEX + 'vesta.png'
+      },
+      ceres: {
+        map: STELLARIUM_TEX + 'ceres.png'
+      },
+      jupiter: {
+        map: 'https://cdn.jsdelivr.net/gh/jeromeetienne/threex.planets@master/images/jupitermap.jpg'
+      },
+      saturno: {
+        map: 'https://cdn.jsdelivr.net/gh/jeromeetienne/threex.planets@master/images/saturnmap.jpg'
+      },
+      urano: {
+        map: 'https://cdn.jsdelivr.net/gh/jeromeetienne/threex.planets@master/images/uranusmap.jpg'
+      },
+      neptuno: {
+        map: 'https://cdn.jsdelivr.net/gh/jeromeetienne/threex.planets@master/images/neptunemap.jpg'
+      },
+      pluton: {
+        map: STELLARIUM_TEX + 'pluto.png'
+      }
+    };
+
+    // Real equirectangular maps for 33 major satellites (loaded lazily on first satellite display)
+    const REAL_SATELLITE_TEXTURES = {
+      // Tierra (1/1)
+      'Luna': 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/textures/planets/moon_1024.jpg',
+      // Marte (2/2)
+      'Fobos': STELLARIUM_TEX + 'phobos.png',
+      'Deimos': STELLARIUM_TEX + 'deimos.png',
+      // Júpiter (7/10)
+      'Metis': CELESTIA_LO + 'metis.jpg',
+      'Amaltea': STELLARIUM_TEX + 'amalthea.png',
+      'Tebe': CELESTIA_LO + 'thebe.jpg',
+      'Ío': STELLARIUM_TEX + 'io.png',
+      'Europa': STELLARIUM_TEX + 'europa.png',
+      'Ganimedes': STELLARIUM_TEX + 'ganymede.png',
+      'Calisto': STELLARIUM_TEX + 'callisto.png',
+      // Saturno (10/10)
+      'Jano': STELLARIUM_TEX + 'janus.png',
+      'Mimas': STELLARIUM_TEX + 'mimas.png',
+      'Encélado': STELLARIUM_TEX + 'enceladus.png',
+      'Tetis': STELLARIUM_TEX + 'tethys.png',
+      'Dione': STELLARIUM_TEX + 'dione.png',
+      'Rea': STELLARIUM_TEX + 'rhea.png',
+      'Titán': STELLARIUM_TEX + 'titan.png',
+      'Hiperión': STELLARIUM_TEX + 'hyperion.png',
+      'Jápeto': STELLARIUM_TEX + 'iapetus.png',
+      'Febe': STELLARIUM_TEX + 'phoebe.png',
+      // Urano (6/10)
+      'Puck': CELESTIA_MED + 'puck.jpg',
+      'Miranda': STELLARIUM_TEX + 'miranda.png',
+      'Ariel': STELLARIUM_TEX + 'ariel.png',
+      'Umbriel': STELLARIUM_TEX + 'umbriel.png',
+      'Titania': STELLARIUM_TEX + 'titania.png',
+      'Oberón': STELLARIUM_TEX + 'oberon.png',
+      // Neptuno (4/10)
+      'Larisa': CELESTIA_LO + 'larissa.jpg',
+      'Proteo': STELLARIUM_TEX + 'proteus.png',
+      'Tritón': STELLARIUM_TEX + 'triton.png',
+      'Nereida': STELLARIUM_TEX + 'nereid.png',
+      // Plutón (3/5)
+      'Caronte': STELLARIUM_TEX + 'charon.png',
+      'Nix': CELESTIA_MED + 'nix.jpg',
+      'Hidra': CELESTIA_LO + 'hydra.jpg'
+    };
+
+    const textureLoader = new THREE.TextureLoader();
+    textureLoader.setCrossOrigin('anonymous');
+    const maxTexAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+    const pendingSatTextureTargets = [];
+    let satTexturesRequested = false;
+
+    function loadRealSatelliteTextures() {
+      if (satTexturesRequested) return;
+      satTexturesRequested = true;
+      pendingSatTextureTargets.forEach(({ url, mat }) => {
+        textureLoader.load(url, (loadedTex) => {
+          loadedTex.colorSpace = THREE.SRGBColorSpace;
+          loadedTex.anisotropy = maxTexAnisotropy;
+          mat.map = loadedTex;
+          mat.color.set('#ffffff');
+          mat.emissive.set('#ffffff');
+          mat.emissiveMap = loadedTex;
+          mat.emissiveIntensity = 0.16;
+          mat.needsUpdate = true;
+        });
+      });
+    }
+
+    function applyRealPlanetTextures(id, mat, cloudsMeshRef) {
+      const cfg = REAL_PLANET_TEXTURES[id];
+      if (!cfg) return;
+
+      if (cfg.map) {
+        textureLoader.load(cfg.map, (loadedTex) => {
+          loadedTex.colorSpace = THREE.SRGBColorSpace;
+          loadedTex.anisotropy = maxTexAnisotropy;
+          const prevMap = mat.map;
+          mat.map = loadedTex;
+          if (mat.emissiveIntensity > 0) {
+            mat.emissive.set('#ffffff');
+            mat.emissiveMap = loadedTex;
+          }
+          mat.needsUpdate = true;
+          if (prevMap && prevMap !== sharedMoonTexture) prevMap.dispose();
+        });
+      }
+
+      if (cfg.normalMap) {
+        textureLoader.load(cfg.normalMap, (loadedNorm) => {
+          loadedNorm.anisotropy = maxTexAnisotropy;
+          mat.normalMap = loadedNorm;
+          const s = cfg.normalScale ?? 0.75;
+          mat.normalScale = new THREE.Vector2(s, s);
+          mat.needsUpdate = true;
+        });
+      }
+
+      if (cfg.bumpMap) {
+        textureLoader.load(cfg.bumpMap, (loadedBump) => {
+          loadedBump.anisotropy = maxTexAnisotropy;
+          mat.bumpMap = loadedBump;
+          mat.bumpScale = cfg.bumpScale ?? 0.03;
+          mat.needsUpdate = true;
+        });
+      }
+
+      if (cfg.cloudsMap && cloudsMeshRef) {
+        textureLoader.load(cfg.cloudsMap, (loadedClouds) => {
+          loadedClouds.colorSpace = THREE.SRGBColorSpace;
+          loadedClouds.anisotropy = maxTexAnisotropy;
+          const prevCloudMap = cloudsMeshRef.material.map;
+          cloudsMeshRef.material.map = loadedClouds;
+          cloudsMeshRef.material.opacity = 0.72;
+          cloudsMeshRef.material.needsUpdate = true;
+          if (prevCloudMap) prevCloudMap.dispose();
+        });
+      }
+    }
+
+    // Shared 3D selection ring for highlighted satellite
+    const satSelectRing = new THREE.Mesh(
+      new THREE.RingGeometry(1.42, 1.62, 48),
+      new THREE.MeshBasicMaterial({
+        color: 0x7dd3fc,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false
+      })
+    );
+    satSelectRing.visible = false;
+    scene.add(satSelectRing);
+
+    function createOrbitRing(radius, colorHex, parentGroup = scene, opacity = 0.24) {
+      const segments = 180;
+      const pts = [];
+      for (let i = 0; i <= segments; i++) {
+        const theta = (i / segments) * Math.PI * 2;
+        pts.push(new THREE.Vector3(Math.cos(theta) * radius, 0, -Math.sin(theta) * radius));
+      }
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity
+      });
+      const line = new THREE.LineLoop(geo, mat);
+      parentGroup.add(line);
+      return line;
+    }
+
+    function createLocalOrbitRing(radius, colorHex, opacity = 0.28) {
+      const segments = 96;
+      const pts = [];
+      for (let i = 0; i <= segments; i++) {
+        const theta = (i / segments) * Math.PI * 2;
+        pts.push(new THREE.Vector3(Math.cos(theta) * radius, 0, -Math.sin(theta) * radius));
+      }
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity
+      });
+      return new THREE.LineLoop(geo, mat);
+    }
+
+    CELESTIAL_DATA.forEach((data) => {
+      const orbitGroup = new THREE.Group();
+      const orbitNodeRad = THREE.MathUtils.degToRad(data.orbitNodeDeg || 0);
+      if (data.visualOrbitInclDeg) {
+        orbitGroup.rotation.y = orbitNodeRad;
+        orbitGroup.rotation.x = THREE.MathUtils.degToRad(data.visualOrbitInclDeg);
+      }
+      scene.add(orbitGroup);
+
+      // Planet / Asteroid pivot (positioned along orbit)
+      const bodyGroup = new THREE.Group();
+      orbitGroup.add(bodyGroup);
+
+      // Tilt group for axial obliquity
+      const tiltGroup = new THREE.Group();
+      tiltGroup.rotation.z = THREE.MathUtils.degToRad(data.axialTiltDeg || 0);
+      bodyGroup.add(tiltGroup);
+
+      let mesh;
+      let cloudsMesh = null;
+      let orbitLine = null;
+      const baseOrbitOpacity = data.isAsteroid ? 0.17 : 0.24;
+
+      if (data.isSun) {
+        const sunGeo = new THREE.SphereGeometry(data.radius, 64, 64);
+        mesh = new THREE.Mesh(sunGeo, sunMaterial);
+        tiltGroup.add(mesh);
+
+        // Multi-layered additive solar corona sprites
+        const innerGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: createGlowSpriteTexture('rgba(255,245,200,0.95)', 'rgba(255,168,48,0.45)', 'rgba(255,95,0,0.06)'),
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        }));
+        innerGlow.scale.set(data.radius * 3.8, data.radius * 3.8, 1);
+        bodyGroup.add(innerGlow);
+
+        const outerGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: createGlowSpriteTexture('rgba(255,190,85,0.35)', 'rgba(255,120,20,0.14)', 'rgba(255,70,0,0.0)'),
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        }));
+        outerGlow.scale.set(data.radius * 7.2, data.radius * 7.2, 1);
+        bodyGroup.add(outerGlow);
+      } else {
+        const segs = data.isAsteroid ? 32 : (REAL_PLANET_TEXTURES[data.id] ? 64 : 48);
+        const sphereGeo = new THREE.SphereGeometry(data.radius, segs, segs);
+        const tex = createPlanetTexture(data.id);
+        const matOptions = {
+          map: tex,
+          roughness: data.id === 'tierra' ? 0.62 : (data.isAsteroid ? 0.90 : 0.82),
+          metalness: 0.04
+        };
+        if (data.isAsteroid) {
+          matOptions.emissive = new THREE.Color(data.color);
+          matOptions.emissiveIntensity = 0.14;
+        }
+        const mat = new THREE.MeshStandardMaterial(matOptions);
+        mesh = new THREE.Mesh(sphereGeo, mat);
+        if (data.shapeScale) {
+          mesh.scale.set(data.shapeScale[0], data.shapeScale[1], data.shapeScale[2]);
+        }
+        tiltGroup.add(mesh);
+
+        // Earth clouds + subtle atmosphere
+        if (data.id === 'tierra') {
+          const cloudGeo = new THREE.SphereGeometry(data.radius * 1.018, 56, 56);
+          const cloudMat = new THREE.MeshStandardMaterial({
+            map: createPlanetTexture('tierra-nubes'),
+            transparent: true,
+            opacity: 0.82,
+            depthWrite: false
+          });
+          cloudsMesh = new THREE.Mesh(cloudGeo, cloudMat);
+          tiltGroup.add(cloudsMesh);
+
+          const atmoGeo = new THREE.SphereGeometry(data.radius * 1.075, 48, 48);
+          const atmoMat = new THREE.ShaderMaterial({
+            transparent: true,
+            blending: THREE.AdditiveBlending,
+            side: THREE.BackSide,
+            depthWrite: false,
+            vertexShader: `
+              varying vec3 vNormal;
+              varying vec3 vView;
+              void main() {
+                vNormal = normalize(normalMatrix * normal);
+                vec4 mv = modelViewMatrix * vec4(position, 1.0);
+                vView = normalize(-mv.xyz);
+                gl_Position = projectionMatrix * mv;
+              }
+            `,
+            fragmentShader: `
+              varying vec3 vNormal;
+              varying vec3 vView;
+              void main() {
+                float intensity = pow(0.65 - dot(vNormal, vView), 3.0);
+                gl_FragColor = vec4(0.32, 0.68, 1.0, 0.7) * clamp(intensity, 0.0, 1.0);
+              }
+            `
+          });
+          tiltGroup.add(new THREE.Mesh(atmoGeo, atmoMat));
+        }
+
+        // Load real equirectangular surface maps (Earth, Mars, Jupiter, Saturn) over procedural fallback
+        applyRealPlanetTextures(data.id, mat, cloudsMesh);
+
+        // Saturn's iconic multi-band rings (self-lit icy particles so sunlight illuminates them brightly)
+        if (data.hasRings) {
+          const ringGeo = createRadialRingGeometry(data.ringInner, data.ringOuter, 128);
+          const ringMat = new THREE.MeshBasicMaterial({
+            map: createSaturnRingTexture(),
+            color: 0xf7eed8,
+            transparent: true,
+            opacity: 0.94,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          });
+          const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+          ringMesh.rotation.x = Math.PI / 2;
+          tiltGroup.add(ringMesh);
+        }
+
+        // Uranus subtle tilted rings
+        if (data.hasSubtleRing) {
+          const uRingGeo = createRadialRingGeometry(data.ringInner, data.ringOuter, 96);
+          const uRingMat = new THREE.MeshBasicMaterial({
+            map: createUranusRingTexture(),
+            color: 0xd4f7ff,
+            transparent: true,
+            opacity: 0.65,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          });
+          const uRing = new THREE.Mesh(uRingGeo, uRingMat);
+          uRing.rotation.x = Math.PI / 2;
+          tiltGroup.add(uRing);
+        }
+
+        // Orbit circle (attached to orbitGroup so inclined asteroid orbits tilt in 3D)
+        orbitLine = createOrbitRing(data.orbitRadius, data.color, orbitGroup, baseOrbitOpacity);
+        orbitLines.push({ line: orbitLine, id: data.id });
+      }
+
+      // Selection highlight ring around selected body
+      const selectRingGeo = new THREE.RingGeometry(data.radius * 1.38, data.radius * 1.48, 64);
+      const selectRingMat = new THREE.MeshBasicMaterial({
+        color: data.isAsteroid ? 0xe6c28b : 0x66b8ff,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.0,
+        depthWrite: false
+      });
+      const selectRing = new THREE.Mesh(selectRingGeo, selectRingMat);
+      bodyGroup.add(selectRing);
+
+      // Invisible generous hit-sphere so small planets & asteroids are super easy to click
+      const hitRadius = data.isAsteroid
+        ? Math.max(data.radius * 2.4, 1.25)
+        : Math.max(data.radius * 1.35, 2.2);
+      const hitMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(hitRadius, 16, 16),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitMesh.userData.bodyId = data.id;
+      bodyGroup.add(hitMesh);
+      clickableMeshes.push(hitMesh);
+
+      // Build Satellite System (up to 10 largest moons)
+      const satellitesGroup = new THREE.Group();
+      satellitesGroup.visible = false; // Toggled via "Satélites" button or "Seguir satélites"
+      bodyGroup.add(satellitesGroup);
+
+      // Equatorial plane matches planet obliquity (so Saturn's & Uranus's moons align with rings)
+      const satEquatorialGroup = new THREE.Group();
+      satEquatorialGroup.rotation.z = THREE.MathUtils.degToRad(data.axialTiltDeg || 0);
+      satellitesGroup.add(satEquatorialGroup);
+
+      const satelliteEntries = [];
+      let maxMoonOrbit = 0;
+
+      // Track real surface mesh for occlusion testing during moon picking
+      planetVisualMeshes.push(mesh);
+
+      if (data.satellites && data.satellites.length > 0) {
+        const satRand = seededRandom(data.id.split('').reduce((a, c) => a + c.charCodeAt(0) * 19, 101));
+        data.satellites.forEach((sat, idx) => {
+          maxMoonOrbit = Math.max(maxMoonOrbit, sat.orbitRadius);
+
+          // Plane group for individual orbital inclination / ascending node
+          // Uses real reference plane (ecliptic for Luna, irregular moons & Laplace-plane moons;
+          // equatorial for regular moons so they align with planet obliquity and rings)
+          const planeGroup = new THREE.Group();
+          const visualIncl = sat.visualInclDeg !== undefined ? sat.visualInclDeg : (sat.inclDeg || 0);
+          const inclRad = THREE.MathUtils.degToRad(visualIncl);
+          const nodeRad = sat.nodeRad !== undefined
+            ? sat.nodeRad
+            : (sat.irregular ? satRand() * Math.PI * 2 : idx * 1.1);
+          planeGroup.rotation.y = nodeRad;
+          planeGroup.rotation.x = inclRad;
+
+          if (sat.irregular || sat.useEcliptic) {
+            satellitesGroup.add(planeGroup);
+          } else {
+            satEquatorialGroup.add(planeGroup);
+          }
+
+          // Moon orbit ring
+          const isRetro = sat.periodDays < 0;
+          const ringColor = isRetro ? '#ffb885' : '#96c2ff';
+          const baseOrbitOpacity = isRetro ? 0.24 : 0.30;
+          const moonOrbitLine = createLocalOrbitRing(sat.orbitRadius, ringColor, baseOrbitOpacity);
+          planeGroup.add(moonOrbitLine);
+
+          // Moon sphere mesh (real NASA/USGS map queued when available, with subtle procedural fallback)
+          const realSatUrl = REAL_SATELLITE_TEXTURES[sat.name];
+          const moonColor = new THREE.Color(sat.color);
+          const moonMat = new THREE.MeshStandardMaterial({
+            map: sharedMoonTexture,
+            color: moonColor,
+            emissive: moonColor,
+            emissiveIntensity: 0.22,
+            roughness: 0.84,
+            metalness: 0.04
+          });
+          if (realSatUrl) {
+            pendingSatTextureTargets.push({ url: realSatUrl, mat: moonMat });
+          }
+          const moonSegs = realSatUrl ? 36 : 24;
+          const moonMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(sat.size, moonSegs, moonSegs),
+            moonMat
+          );
+          const initAngle = satRand() * Math.PI * 2;
+          moonMesh.position.set(
+            Math.cos(initAngle) * sat.orbitRadius,
+            0,
+            -Math.sin(initAngle) * sat.orbitRadius
+          );
+          planeGroup.add(moonMesh);
+
+          // Floating clickable mini-label for satellite
+          const moonLabelEl = document.createElement('button');
+          moonLabelEl.type = 'button';
+          moonLabelEl.className = 'moon-label' + (isRetro ? ' retro' : '');
+          moonLabelEl.textContent = isRetro ? `${sat.name} (R)` : sat.name;
+          labelsLayer.appendChild(moonLabelEl);
+
+          const satEntry = {
+            sat,
+            planetId: data.id,
+            mesh: moonMesh,
+            orbitLine: moonOrbitLine,
+            baseOrbitColor: new THREE.Color(ringColor),
+            baseOrbitOpacity,
+            labelEl: moonLabelEl,
+            angle: initAngle
+          };
+
+          // Generous invisible hit sphere for easy hover/click on moons
+          const moonHit = new THREE.Mesh(
+            new THREE.SphereGeometry(Math.max(sat.size * 2.6, 0.42), 10, 10),
+            new THREE.MeshBasicMaterial({ visible: false })
+          );
+          moonHit.userData.planetId = data.id;
+          moonHit.userData.satData = sat;
+          moonHit.userData.satEntry = satEntry;
+          moonHit.userData.planetName = data.name;
+          moonMesh.add(moonHit);
+          moonHitMeshes.push(moonHit);
+
+          moonLabelEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const parentEntry = bodyEntries.find(b => b.data.id === data.id);
+            if (parentEntry) {
+              if (handleMeasurePick(parentEntry, satEntry)) return;
+              selectSatellite(parentEntry, satEntry, false);
+            }
+          });
+
+          satelliteEntries.push(satEntry);
+        });
+      }
+
+      // Create floating 3D HTML label
+      const labelEl = document.createElement('button');
+      labelEl.className = 'planet-label' + (data.isAsteroid ? ' asteroid-label' : '');
+      labelEl.type = 'button';
+      labelEl.textContent = data.name;
+      labelEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const entry = bodyEntries.find(b => b.data.id === data.id);
+        if (entry && handleMeasurePick(entry)) return;
+        selectBody(data.id, false);
+      });
+      labelsLayer.appendChild(labelEl);
+
+      // Initial orbital position from real J2000 ephemeris for today's date
+      let angle = 0;
+      if (data.orbitRadius > 0) {
+        angle = computeHeliocentricLongitudeRad(data, initialJd) - orbitNodeRad;
+        bodyGroup.position.set(
+          Math.cos(angle) * data.orbitRadius,
+          0,
+          -Math.sin(angle) * data.orbitRadius
+        );
+      }
+
+      bodyEntries.push({
+        data,
+        orbitNodeRad,
+        baseOrbitOpacity,
+        bodyGroup,
+        tiltGroup,
+        mesh,
+        cloudsMesh,
+        orbitLine,
+        selectRing,
+        labelEl,
+        angle,
+        satellitesGroup,
+        satelliteEntries,
+        maxMoonOrbit
+      });
+    });
+
+    /* Asteroid Belt (InstancedMesh between Mars and Jupiter) */
+    let asteroidBelt;
+    function buildAsteroidBelt() {
+      const count = 1100;
+      const rand = seededRandom(777);
+      const geo = new THREE.DodecahedronGeometry(0.14, 0);
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0x8f8880,
+        roughness: 0.92,
+        metalness: 0.08
+      });
+      asteroidBelt = new THREE.InstancedMesh(geo, mat, count);
+      const dummy = new THREE.Object3D();
+      const col = new THREE.Color();
+
+      for (let i = 0; i < count; i++) {
+        const angle = rand() * Math.PI * 2;
+        const radius = 34.8 + rand() * 5.8 + (rand() - 0.5) * 1.8;
+        const y = (rand() - 0.5) * 1.4;
+        dummy.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+        dummy.rotation.set(rand() * 6, rand() * 6, rand() * 6);
+        const s = 0.45 + rand() * 1.45;
+        dummy.scale.set(s, s * (0.6 + rand() * 0.6), s);
+        dummy.updateMatrix();
+        asteroidBelt.setMatrixAt(i, dummy.matrix);
+
+        const shade = 0.48 + rand() * 0.35;
+        col.setRGB(shade, shade * 0.96, shade * 0.9);
+        asteroidBelt.setColorAt(i, col);
+      }
+      asteroidBelt.instanceMatrix.needsUpdate = true;
+      asteroidBelt.instanceColor.needsUpdate = true;
+      scene.add(asteroidBelt);
+    }
+    buildAsteroidBelt();
+
+    /* ============================================================
+       7. SIMULATION STATE & UI WIRING
+       ============================================================ */
+    let isPaused = false;
+    let timeMultiplier = 1.0; // Controlled by logarithmic slider
+    let simTimeMs = initialSimMs; // Real epoch timestamp in ms
+    let lastPickerDateKey = '';
+    let showOrbits = true;
+    let showLabels = true;
+    let showSatellites = false;
+    let selectedEntry = null;
+    let selectedSatEntry = null;
+    let isFollowing = false;
+    let followMode = 'planet'; // 'planet' | 'satellites' | 'satellite'
+
+    // Smooth camera transition state
+    let camTransition = null;
+    const prevFollowedPos = new THREE.Vector3();
+
+    // DOM references
+    const btnPause = document.getElementById('btn-pause');
+    const pauseIcon = document.getElementById('pause-icon');
+    const pauseText = document.getElementById('pause-text');
+    const simStatus = document.getElementById('sim-status');
+    const simStatusText = document.getElementById('sim-status-text');
+    const simDateEl = document.getElementById('sim-date');
+    const datePicker = document.getElementById('date-picker');
+    const btnToday = document.getElementById('btn-today');
+    const speedSlider = document.getElementById('speed-slider');
+    const speedMultEl = document.getElementById('speed-mult');
+    const speedDaysEl = document.getElementById('speed-days');
+    const btnSatellites = document.getElementById('btn-satellites');
+    const btnSatMenu = document.getElementById('btn-sat-menu');
+    const satPopover = document.getElementById('sat-popover');
+    const btnMeasure = document.getElementById('btn-measure');
+    const measureBanner = document.getElementById('measure-banner');
+    const measureBannerText = document.getElementById('measure-banner-text');
+    const btnMeasureCancel = document.getElementById('btn-measure-cancel');
+    const measurePanel = document.getElementById('measure-panel');
+    const measureTbody = document.getElementById('measure-tbody');
+    const btnMeasureAdd = document.getElementById('btn-measure-add');
+    const btnMeasureClear = document.getElementById('btn-measure-clear');
+    const btnOrbits = document.getElementById('btn-orbits');
+
+    // Dedicated overlay for 3D midpoint distance labels (stays visible even if planet labels are hidden)
+    const measureLabelsLayer = document.createElement('div');
+    measureLabelsLayer.id = 'measure-labels-layer';
+    measureLabelsLayer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:7;overflow:hidden;';
+    document.body.appendChild(measureLabelsLayer);
+    const btnLabels = document.getElementById('btn-labels');
+    const btnResetCam = document.getElementById('btn-reset-cam');
+    const planetBar = document.getElementById('planet-bar');
+    const hoverTooltip = document.getElementById('hover-tooltip');
+
+    // Info Panel DOM
+    const infoPanel = document.getElementById('info-panel');
+    const infoSwatch = document.getElementById('info-swatch');
+    const infoName = document.getElementById('info-name');
+    const infoType = document.getElementById('info-type');
+    const infoLabelSize = document.getElementById('info-label-size');
+    const infoLabelDistance = document.getElementById('info-label-distance');
+    const infoLabelPeriod = document.getElementById('info-label-period');
+    const infoLabelFourth = document.getElementById('info-label-fourth');
+    const infoSize = document.getElementById('info-size');
+    const infoSizeRel = document.getElementById('info-size-rel');
+    const infoDistance = document.getElementById('info-distance');
+    const infoDistanceAU = document.getElementById('info-distance-au');
+    const infoPeriod = document.getElementById('info-period');
+    const infoSpeed = document.getElementById('info-speed');
+    const infoTemp = document.getElementById('info-temp');
+    const infoMoons = document.getElementById('info-moons');
+    const infoCardSatTemp = document.getElementById('info-card-sat-temp');
+    const infoSatTemp = document.getElementById('info-sat-temp');
+    const infoSatClass = document.getElementById('info-sat-class');
+    const infoCardSatDisc = document.getElementById('info-card-sat-disc');
+    const infoSatDisc = document.getElementById('info-sat-disc');
+    const infoSatDiscoverer = document.getElementById('info-sat-discoverer');
+    const infoDesc = document.getElementById('info-desc');
+    const satListSection = document.getElementById('sat-list-section');
+    const satListHeading = document.getElementById('sat-list-heading');
+    const satListGrid = document.getElementById('sat-list-grid');
+    const btnCloseInfo = document.getElementById('btn-close-info');
+    const btnBackPlanet = document.getElementById('btn-back-planet');
+    const btnFollowSats = document.getElementById('btn-follow-sats');
+    const btnFollow = document.getElementById('btn-follow');
+    const btnOverview = document.getElementById('btn-overview');
+
+    const dateFormatter = new Intl.DateTimeFormat('es-ES', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC'
+    });
+
+    function formatIsoDateUTC(ms) {
+      const d = new Date(ms);
+      const y = String(d.getUTCFullYear()).padStart(4, '0');
+      const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const day = String(d.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function updateDateDisplay(forcePickerSync = false) {
+      simDateEl.textContent = dateFormatter.format(new Date(simTimeMs));
+      const isoKey = formatIsoDateUTC(simTimeMs);
+      if (forcePickerSync || (isoKey !== lastPickerDateKey && document.activeElement !== datePicker)) {
+        lastPickerDateKey = isoKey;
+        // Clamp value to valid HTML date input year range (1000-9999)
+        const yr = new Date(simTimeMs).getUTCFullYear();
+        if (yr >= 1000 && yr <= 9999) {
+          datePicker.value = isoKey;
+        }
+      }
+    }
+
+    function applyPlanetaryPositionsForCurrentDate() {
+      const jd = msToJulianDate(simTimeMs);
+      bodyEntries.forEach((entry) => {
+        const d = entry.data;
+        if (d.orbitRadius > 0) {
+          entry.angle = computeHeliocentricLongitudeRad(d, jd) - entry.orbitNodeRad;
+          entry.bodyGroup.position.set(
+            Math.cos(entry.angle) * d.orbitRadius,
+            0,
+            -Math.sin(entry.angle) * d.orbitRadius
+          );
+        }
+      });
+    }
+
+    function getFollowedWorldPosition(outVec) {
+      if (followMode === 'satellite' && selectedSatEntry) {
+        selectedSatEntry.mesh.getWorldPosition(outVec);
+        return true;
+      }
+      if (selectedEntry) {
+        selectedEntry.bodyGroup.getWorldPosition(outVec);
+        return true;
+      }
+      return false;
+    }
+
+    function setSimulationDateMs(targetMs) {
+      let oldPos = null;
+      if (isFollowing) {
+        oldPos = new THREE.Vector3();
+        if (!getFollowedWorldPosition(oldPos)) oldPos = null;
+      }
+
+      simTimeMs = targetMs;
+      applyPlanetaryPositionsForCurrentDate();
+      scene.updateMatrixWorld(true);
+      updateDateDisplay(true);
+
+      if (isFollowing && oldPos) {
+        const newPos = new THREE.Vector3();
+        if (getFollowedWorldPosition(newPos)) {
+          const shift = newPos.clone().sub(oldPos);
+          camera.position.add(shift);
+          controls.target.add(shift);
+          prevFollowedPos.copy(newPos);
+          camTransition = null;
+        }
+      }
+    }
+
+    datePicker.addEventListener('change', () => {
+      if (!datePicker.value) return;
+      const parsed = Date.parse(`${datePicker.value}T12:00:00Z`);
+      if (!Number.isNaN(parsed)) {
+        setSimulationDateMs(parsed);
+      }
+    });
+
+    btnToday.addEventListener('click', () => {
+      setSimulationDateMs(Date.now());
+    });
+
+    updateDateDisplay(true);
+
+      // Build quick-select planet, asteroid belt & Kuiper dwarf planet bar
+    const chipMap = new Map();
+    let prevGroup = 'main';
+    bodyEntries.forEach(({ data }, idx) => {
+      const group = data.isAsteroid ? 'asteroid' : (data.isDwarfPlanet ? 'dwarf' : 'main');
+      if (idx > 0 && group !== prevGroup) {
+        const sep = document.createElement('span');
+        sep.className = 'bar-sep';
+        sep.setAttribute('aria-hidden', 'true');
+        planetBar.appendChild(sep);
+      }
+      prevGroup = group;
+
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'planet-chip' + ((data.isAsteroid || data.isDwarfPlanet) ? ' asteroid-chip' : '');
+      chip.title = (data.isAsteroid || data.isDwarfPlanet) ? `${data.name} — ${data.type}` : data.name;
+      chip.innerHTML = `<span class="chip-dot" style="background:${data.color};box-shadow:0 0 8px ${data.color}88"></span>${data.name}`;
+      chip.addEventListener('click', () => {
+        const entry = bodyEntries.find(b => b.data.id === data.id);
+        if (entry && handleMeasurePick(entry)) return;
+        selectBody(data.id, true);
+      });
+      planetBar.appendChild(chip);
+      chipMap.set(data.id, chip);
+    });
+
+    // Build Satellite System Follow Popover
+    const satPopoverBtnMap = new Map();
+    const popTitle = document.createElement('div');
+    popTitle.className = 'sat-popover-title';
+    popTitle.textContent = 'Seguir sistema de satélites';
+    satPopover.appendChild(popTitle);
+
+    bodyEntries.forEach((entry) => {
+      if (entry.satelliteEntries.length === 0) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sat-popover-btn';
+      const count = entry.satelliteEntries.length;
+      const countText = count === 1 ? '1 luna' : `${count} lunas`;
+      btn.innerHTML = `<span class="chip-dot" style="background:${entry.data.color};box-shadow:0 0 7px ${entry.data.color}88"></span><span>${entry.data.name}</span><span class="sat-popover-count">${countText}</span>`;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        satPopover.classList.remove('open');
+        focusOnSatelliteSystem(entry);
+      });
+      satPopover.appendChild(btn);
+      satPopoverBtnMap.set(entry.data.id, btn);
+    });
+
+    function setSatellitesVisible(visible) {
+      showSatellites = visible;
+      if (showSatellites) {
+        loadRealSatelliteTextures();
+      }
+      btnSatellites.classList.toggle('sat-active', showSatellites);
+      bodyEntries.forEach((entry) => {
+        entry.satellitesGroup.visible = showSatellites;
+        if (!showSatellites) {
+          entry.satelliteEntries.forEach((se) => {
+            se.labelEl.style.opacity = '0';
+            se.labelEl.style.pointerEvents = 'none';
+          });
+        }
+      });
+      if (!showSatellites) {
+        satSelectRing.visible = false;
+        if (isFollowing && (followMode === 'satellite' || followMode === 'satellites')) {
+          isFollowing = false;
+          followMode = 'planet';
+          updateFollowButton();
+        }
+      } else if (selectedSatEntry) {
+        satSelectRing.visible = true;
+      }
+    }
+
+    btnSatellites.addEventListener('click', () => {
+      setSatellitesVisible(!showSatellites);
+    });
+
+    btnSatMenu.addEventListener('click', (e) => {
+      e.stopPropagation();
+      satPopover.classList.toggle('open');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!satPopover.contains(e.target) && e.target !== btnSatMenu) {
+        satPopover.classList.remove('open');
+      }
+    });
+
+    function formatSpanishNumber(num, decimals = 1) {
+      return num.toLocaleString('es-ES', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function formatSatDiameter(km) {
+      return km >= 100
+        ? `${Math.round(km).toLocaleString('es-ES')} km`
+        : `${formatSpanishNumber(km, 1)} km`;
+    }
+
+    function formatSatSizeRel(sat) {
+      if (sat.name === 'Luna') return '0,27 × Tierra';
+      const ratio = sat.diameterKm / 3474;
+      if (ratio >= 0.1) {
+        return `${formatSpanishNumber(ratio, 2)} × Luna`;
+      }
+      return `${formatSpanishNumber(ratio * 100, 1)} % de la Luna`;
+    }
+
+    function formatDistanceKm(km) {
+      if (km >= 1000000) {
+        return `${formatSpanishNumber(km / 1e6, 2)} M km`;
+      }
+      return `${Math.round(km).toLocaleString('es-ES')} km`;
+    }
+
+    function formatSatPeriod(periodDays) {
+      const abs = Math.abs(periodDays);
+      if (abs < 1) {
+        const totalMin = Math.round(abs * 24 * 60);
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        return `${h} h ${m} min`;
+      }
+      if (abs < 10) {
+        return `${formatSpanishNumber(abs, 2)} días`;
+      }
+      if (abs < 365.25) {
+        return `${formatSpanishNumber(abs, 1)} días`;
+      }
+      return `${formatSpanishNumber(abs / 365.25, 2)} años`;
+    }
+
+    function formatRotationPeriod(rotDays) {
+      if (!rotDays) return '';
+      const isRetro = rotDays < 0;
+      const abs = Math.abs(rotDays);
+      let label;
+      if (abs < 2) {
+        const totalMin = Math.round(abs * 24 * 60);
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        label = m > 0 ? `${h} h ${m} min` : `${h} h`;
+      } else {
+        label = `${formatSpanishNumber(abs, abs < 10 ? 2 : 1)} d`;
+      }
+      return isRetro ? `${label} (R)` : label;
+    }
+
+    function clearSatelliteHighlight() {
+      if (selectedSatEntry) {
+        selectedSatEntry.labelEl.classList.remove('active');
+        selectedSatEntry.orbitLine.material.opacity = selectedSatEntry.baseOrbitOpacity;
+        selectedSatEntry.orbitLine.material.color.copy(selectedSatEntry.baseOrbitColor);
+      }
+      selectedSatEntry = null;
+      satSelectRing.visible = false;
+    }
+
+    function updateSpeedFromSlider() {
+      const exp = parseFloat(speedSlider.value); // -2 (0.01x) to 1.7 (~50x)
+      timeMultiplier = Math.pow(10, exp);
+      const daysPerSec = BASE_DAYS_PER_SEC * timeMultiplier;
+      let multStr;
+      if (timeMultiplier < 0.1) {
+        multStr = `${formatSpanishNumber(timeMultiplier, 2)}×`;
+      } else if (timeMultiplier < 10) {
+        multStr = `${formatSpanishNumber(timeMultiplier, 1)}×`;
+      } else {
+        multStr = `${Math.round(timeMultiplier)}×`;
+      }
+      speedMultEl.textContent = multStr;
+
+      if (daysPerSec >= 365.25) {
+        speedDaysEl.textContent = `${formatSpanishNumber(daysPerSec / 365.25, 1)} años/s`;
+      } else if (daysPerSec < 1) {
+        speedDaysEl.textContent = `${formatSpanishNumber(daysPerSec * 24, 1)} h/s`;
+      } else {
+        speedDaysEl.textContent = `${formatSpanishNumber(daysPerSec, daysPerSec < 10 ? 1 : 0)} días/s`;
+      }
+    }
+    speedSlider.addEventListener('input', updateSpeedFromSlider);
+    updateSpeedFromSlider();
+
+    function setPaused(paused) {
+      isPaused = paused;
+      btnPause.classList.toggle('paused', isPaused);
+      pauseIcon.textContent = isPaused ? '▶' : '❚❚';
+      pauseText.textContent = isPaused ? 'Reanudar' : 'Pausar';
+      simStatus.classList.toggle('paused', isPaused);
+      simStatusText.textContent = isPaused ? 'Pausado' : 'En marcha';
+    }
+    btnPause.addEventListener('click', () => setPaused(!isPaused));
+
+    btnOrbits.addEventListener('click', () => {
+      showOrbits = !showOrbits;
+      btnOrbits.classList.toggle('active', showOrbits);
+      orbitLines.forEach(({ line }) => { line.visible = showOrbits; });
+      bodyEntries.forEach((entry) => {
+        entry.satelliteEntries.forEach((se) => {
+          se.orbitLine.visible = showOrbits;
+        });
+      });
+    });
+
+    btnLabels.addEventListener('click', () => {
+      showLabels = !showLabels;
+      btnLabels.classList.toggle('active', showLabels);
+      labelsLayer.style.display = showLabels ? 'block' : 'none';
+    });
+
+    function resetCameraOverview() {
+      isFollowing = false;
+      followMode = 'planet';
+      updateFollowButton();
+      camTransition = {
+        startPos: camera.position.clone(),
+        endPos: DEFAULT_CAM_POS.clone(),
+        startTarget: controls.target.clone(),
+        endTarget: DEFAULT_CAM_TARGET.clone(),
+        progress: 0,
+        duration: 0.9
+      };
+    }
+
+    btnResetCam.addEventListener('click', resetCameraOverview);
+    btnOverview.addEventListener('click', resetCameraOverview);
+
+    function updateFollowButton() {
+      const followingPlanet = isFollowing && selectedEntry && !selectedSatEntry && followMode === 'planet';
+      const followingSat = isFollowing && selectedSatEntry && followMode === 'satellite';
+      const followingSats = isFollowing && selectedEntry && followMode === 'satellites';
+
+      if (selectedSatEntry) {
+        if (followingSat) {
+          btnFollow.classList.add('following');
+          btnFollow.textContent = 'Siguiendo satélite ✓';
+        } else {
+          btnFollow.classList.remove('following');
+          btnFollow.textContent = 'Enfocar satélite';
+        }
+      } else {
+        const bodyNoun = selectedEntry?.data.isSun
+          ? 'Sol'
+          : ((selectedEntry?.data.isDwarfPlanet || selectedEntry?.data.id === 'ceres')
+            ? 'planeta enano'
+            : (selectedEntry?.data.isAsteroid ? 'asteroide' : 'planeta'));
+        if (followingPlanet) {
+          btnFollow.classList.add('following');
+          btnFollow.textContent = `Siguiendo ${bodyNoun} ✓`;
+        } else {
+          btnFollow.classList.remove('following');
+          btnFollow.textContent = `Enfocar ${bodyNoun}`;
+        }
+      }
+
+      if (followingSats) {
+        btnFollowSats.classList.add('following');
+        btnFollowSats.textContent = 'Siguiendo satélites ✓';
+      } else {
+        btnFollowSats.classList.remove('following');
+        btnFollowSats.textContent = 'Seguir sistema de satélites';
+      }
+
+      btnSatMenu.classList.toggle('sat-active', Boolean(followingSats));
+      satPopoverBtnMap.forEach((btn, id) => {
+        btn.classList.toggle('active', Boolean(followingSats && selectedEntry.data.id === id));
+      });
+    }
+
+    function focusOnEntry(entry) {
+      const targetPos = new THREE.Vector3();
+      entry.bodyGroup.getWorldPosition(targetPos);
+
+      const distFactor = entry.data.isSun
+        ? 3.8
+        : (entry.data.isAsteroid ? 7.2 : (entry.data.isDwarfPlanet ? 6.8 : (entry.data.hasRings ? 5.2 : 6.2)));
+      const offsetDist = entry.data.isAsteroid
+        ? Math.max(entry.data.radius * distFactor, 2.4)
+        : (entry.data.isDwarfPlanet
+          ? Math.max(entry.data.radius * distFactor, 3.4)
+          : Math.max(entry.data.radius * distFactor, 6.5));
+
+      // Approach from Sun-ward side (3/4 sunlit gibbous phase)
+      const radialDir = targetPos.lengthSq() > 0.1
+        ? targetPos.clone().normalize()
+        : new THREE.Vector3(0, 0, 1);
+      const sideDir = new THREE.Vector3(-radialDir.z, 0, radialDir.x);
+      const camEnd = targetPos.clone()
+        .addScaledVector(radialDir, -offsetDist * 0.45)
+        .addScaledVector(sideDir, offsetDist * 0.82)
+        .add(new THREE.Vector3(0, offsetDist * 0.42, 0));
+
+      prevFollowedPos.copy(targetPos);
+      isFollowing = true;
+      followMode = 'planet';
+      updateFollowButton();
+
+      camTransition = {
+        startPos: camera.position.clone(),
+        endPos: camEnd,
+        startTarget: controls.target.clone(),
+        endTarget: targetPos.clone(),
+        progress: 0,
+        duration: 0.85,
+        trackEntry: entry
+      };
+    }
+
+    function focusOnSatellite(planetEntry, satEntry) {
+      if (!planetEntry || !satEntry) return;
+      if (!showSatellites) {
+        setSatellitesVisible(true);
+      }
+
+      scene.updateMatrixWorld(true);
+      const targetPos = new THREE.Vector3();
+      satEntry.mesh.getWorldPosition(targetPos);
+
+      const offsetDist = Math.max(satEntry.sat.size * 9.2, 1.85);
+      const radialDir = targetPos.lengthSq() > 0.1
+        ? targetPos.clone().normalize()
+        : new THREE.Vector3(0, 0, 1);
+      const sideDir = new THREE.Vector3(-radialDir.z, 0, radialDir.x);
+      const camEnd = targetPos.clone()
+        .addScaledVector(radialDir, -offsetDist * 0.52)
+        .addScaledVector(sideDir, offsetDist * 0.78)
+        .add(new THREE.Vector3(0, offsetDist * 0.40, 0));
+
+      prevFollowedPos.copy(targetPos);
+      isFollowing = true;
+      followMode = 'satellite';
+      updateFollowButton();
+
+      camTransition = {
+        startPos: camera.position.clone(),
+        endPos: camEnd,
+        startTarget: controls.target.clone(),
+        endTarget: targetPos.clone(),
+        progress: 0,
+        duration: 0.8,
+        trackSat: satEntry
+      };
+    }
+
+    function focusOnSatelliteSystem(entry) {
+      if (!entry || entry.satelliteEntries.length === 0) return;
+
+      // Ensure satellites are visible when tracking a satellite system
+      if (!showSatellites) {
+        setSatellitesVisible(true);
+      }
+
+      // Select planet first (without auto-focusing tight planet view)
+      if (selectedEntry !== entry || selectedSatEntry) {
+        selectBody(entry.data.id, false);
+      }
+
+      const targetPos = new THREE.Vector3();
+      entry.bodyGroup.getWorldPosition(targetPos);
+
+      // Frame the entire outermost satellite orbit clearly
+      const outerR = Math.max(entry.maxMoonOrbit, entry.data.radius * 3.0);
+      const offsetDist = Math.max(outerR * 2.55, 7.8);
+
+      const radialDir = targetPos.lengthSq() > 0.1
+        ? targetPos.clone().normalize()
+        : new THREE.Vector3(0, 0, 1);
+      const sideDir = new THREE.Vector3(-radialDir.z, 0, radialDir.x);
+
+      let camEnd;
+      if (entry.data.id === 'urano' || entry.data.id === 'pluton') {
+        // Side-facing sunlit elevated view to showcase nearly vertical satellite planes (Uranus & Pluto)
+        camEnd = targetPos.clone()
+          .addScaledVector(radialDir, -offsetDist * 0.35)
+          .addScaledVector(sideDir, offsetDist * 0.92)
+          .add(new THREE.Vector3(0, offsetDist * 0.32, 0));
+      } else {
+        // Sun-ward elevated 3/4 view so planet + all satellites are brightly lit
+        camEnd = targetPos.clone()
+          .addScaledVector(radialDir, -offsetDist * 0.45)
+          .addScaledVector(sideDir, offsetDist * 0.72)
+          .add(new THREE.Vector3(0, offsetDist * 0.58, 0));
+      }
+
+      prevFollowedPos.copy(targetPos);
+      isFollowing = true;
+      followMode = 'satellites';
+      updateFollowButton();
+
+      camTransition = {
+        startPos: camera.position.clone(),
+        endPos: camEnd,
+        startTarget: controls.target.clone(),
+        endTarget: targetPos.clone(),
+        progress: 0,
+        duration: 0.9,
+        trackEntry: entry
+      };
+    }
+
+    function selectSatellite(planetEntry, satEntry, autoFocus = false) {
+      if (!planetEntry || !satEntry) return;
+
+      if (!showSatellites) {
+        setSatellitesVisible(true);
+      }
+
+      // Clear previous planet & satellite highlight
+      clearSatelliteHighlight();
+      bodyEntries.forEach(e => {
+        e.selectRing.material.opacity = 0;
+        e.labelEl.classList.remove('active');
+        if (e.orbitLine) e.orbitLine.material.opacity = e.baseOrbitOpacity;
+      });
+      chipMap.forEach(ch => ch.classList.remove('active'));
+
+      selectedEntry = planetEntry;
+      selectedSatEntry = satEntry;
+      chipMap.get(planetEntry.data.id)?.classList.add('active');
+      if (planetEntry.orbitLine) planetEntry.orbitLine.material.opacity = 0.45;
+
+      // Highlight selected satellite orbit, label & 3D halo ring
+      const s = satEntry.sat;
+      const d = planetEntry.data;
+      const isRetro = s.periodDays < 0;
+      satEntry.labelEl.classList.add('active');
+      satEntry.orbitLine.material.opacity = 0.92;
+      satEntry.orbitLine.material.color.set(isRetro ? '#ffd199' : '#bae6fd');
+
+      satSelectRing.visible = true;
+      satSelectRing.scale.setScalar(Math.max(s.size, 0.14));
+      satSelectRing.material.color.set(isRetro ? 0xffbe76 : 0x7dd3fc);
+
+      // Populate info panel in Satellite Mode
+      infoSwatch.style.background = `radial-gradient(circle at 32% 32%, #ffffff, ${s.color} 52%, #1b2236 100%)`;
+      infoSwatch.classList.remove('has-ring');
+      infoName.textContent = s.name;
+      infoType.textContent = `${s.irregular ? 'Satélite irregular' : 'Satélite natural'} de ${d.name}${isRetro ? ' · Retrógrado' : ''}`;
+
+      infoLabelSize.textContent = 'Tamaño (Diámetro)';
+      infoSize.textContent = formatSatDiameter(s.diameterKm);
+      infoSizeRel.textContent = formatSatSizeRel(s);
+
+      infoLabelDistance.textContent = `Distancia media a ${d.name}`;
+      infoDistance.textContent = formatDistanceKm(s.meanDistKm);
+      const planetRadii = d.planetRadiusKm ? s.meanDistKm / d.planetRadiusKm : 0;
+      infoDistanceAU.textContent = planetRadii > 0
+        ? `${formatSpanishNumber(planetRadii, planetRadii >= 100 ? 0 : 1)} × radio de ${d.name}`
+        : `Órbita alrededor de ${d.name}`;
+
+      infoLabelPeriod.textContent = 'Período orbital';
+      infoPeriod.textContent = formatSatPeriod(s.periodDays);
+      const speedDecimals = s.orbitalSpeedKms >= 10 ? 1 : 2;
+      infoSpeed.textContent = `${formatSpanishNumber(s.orbitalSpeedKms, speedDecimals)} km/s · ${isRetro ? 'Retrógrado' : 'Prógrado'}`;
+
+      infoLabelFourth.textContent = 'Inclinación orbital';
+      infoTemp.textContent = `${formatSpanishNumber(s.inclDeg, s.inclDeg < 1 ? 2 : 1)}°`;
+      infoMoons.textContent = `Respecto a ${s.inclRef || 'el ecuador'}`;
+
+      infoCardSatTemp.style.display = 'block';
+      infoSatTemp.textContent = s.temp || '—';
+      infoSatClass.textContent = `${s.irregular ? 'Órbita irregular' : 'Órbita regular'}${isRetro ? ' · Retrógrada' : ''}`;
+
+      infoCardSatDisc.style.display = 'block';
+      infoSatDisc.textContent = s.discovered || '—';
+      infoSatDiscoverer.textContent = s.discoverer || '';
+
+      infoDesc.textContent = s.description || '';
+
+      satListSection.style.display = 'none';
+      btnBackPlanet.style.display = 'inline-flex';
+      btnBackPlanet.textContent = `← Volver a ${d.name}`;
+      btnFollowSats.style.display = 'inline-flex';
+
+      infoPanel.classList.add('open');
+
+      if (autoFocus || (isFollowing && followMode === 'satellite')) {
+        focusOnSatellite(planetEntry, satEntry);
+      } else {
+        updateFollowButton();
+      }
+    }
+
+    function selectBody(id, autoFocus = false) {
+      const entry = bodyEntries.find(e => e.data.id === id);
+      if (!entry) return;
+
+      // Clear previous selection highlight (including any selected satellite)
+      clearSatelliteHighlight();
+      if (followMode === 'satellite') {
+        followMode = 'planet';
+      }
+      bodyEntries.forEach(e => {
+        e.selectRing.material.opacity = 0;
+        e.labelEl.classList.remove('active');
+        if (e.orbitLine) e.orbitLine.material.opacity = e.baseOrbitOpacity;
+      });
+      chipMap.forEach(ch => ch.classList.remove('active'));
+
+      selectedEntry = entry;
+      entry.selectRing.material.opacity = 0.85;
+      entry.labelEl.classList.add('active');
+      if (entry.orbitLine) entry.orbitLine.material.opacity = 0.72;
+      chipMap.get(id)?.classList.add('active');
+
+      // Populate info panel in Planet / Sun Mode
+      const d = entry.data;
+      infoSwatch.style.background = d.swatchBg;
+      infoSwatch.classList.toggle('has-ring', Boolean(d.hasRings));
+      infoName.textContent = d.name;
+      infoType.textContent = d.type;
+
+      infoLabelSize.textContent = 'Tamaño (Diámetro)';
+      infoSize.textContent = d.diameterKm;
+      infoSizeRel.textContent = d.diameterRel;
+
+      infoLabelDistance.textContent = 'Distancia al Sol';
+      infoDistance.textContent = d.distanceSun;
+      infoDistanceAU.textContent = d.distanceAU;
+
+      infoLabelPeriod.textContent = 'Período orbital';
+      infoPeriod.textContent = d.periodLabel;
+      const rotStr = formatRotationPeriod(d.rotationPeriodDays);
+      infoSpeed.textContent = rotStr ? `${d.orbitalSpeed} · Día: ${rotStr}` : d.orbitalSpeed;
+
+      infoLabelFourth.textContent = 'Temperatura media';
+      infoTemp.textContent = d.temp;
+      infoMoons.textContent = d.moons;
+
+      infoCardSatTemp.style.display = 'none';
+      infoCardSatDisc.style.display = 'none';
+      btnBackPlanet.style.display = 'none';
+
+      infoDesc.textContent = d.description;
+
+      // Populate clickable satellites list & toggle "Seguir sistema de satélites" button
+      const satEntries = entry.satelliteEntries || [];
+      if (satEntries.length > 0) {
+        satListSection.style.display = 'block';
+        btnFollowSats.style.display = 'inline-flex';
+        satListHeading.textContent = satEntries.length === 1
+          ? 'Satélite natural (1)'
+          : (satEntries.length >= 10 ? '10 satélites más grandes' : `Satélites naturales (${satEntries.length})`);
+
+        // Sort display list by real diameter descending so largest appear first
+        const sortedEntries = [...satEntries].sort((a, b) => b.sat.diameterKm - a.sat.diameterKm);
+        satListGrid.innerHTML = '';
+        sortedEntries.forEach((se) => {
+          const s = se.sat;
+          const diamLabel = formatSatDiameter(s.diameterKm);
+          const retroTag = s.periodDays < 0 ? ' (R)' : '';
+          const itemBtn = document.createElement('button');
+          itemBtn.type = 'button';
+          itemBtn.className = 'sat-item';
+          itemBtn.title = `${s.name} · Distancia: ${formatDistanceKm(s.meanDistKm)} · Período: ${formatSatPeriod(s.periodDays)}${s.periodDays < 0 ? ' (retrógrado)' : ''}`;
+          itemBtn.innerHTML = `<span class="sat-dot" style="background:${s.color}"></span><span class="sat-item-name">${s.name}${retroTag}</span><span class="sat-item-meta">${diamLabel}</span>`;
+          itemBtn.addEventListener('click', () => {
+            if (handleMeasurePick(entry, se)) return;
+            selectSatellite(entry, se, true);
+          });
+          satListGrid.appendChild(itemBtn);
+        });
+      } else {
+        satListSection.style.display = 'none';
+        btnFollowSats.style.display = 'none';
+        satListGrid.innerHTML = '';
+      }
+
+      infoPanel.classList.add('open');
+
+      if (autoFocus || isFollowing) {
+        if (followMode === 'satellites' && satEntries.length > 0 && !autoFocus) {
+          focusOnSatelliteSystem(entry);
+        } else {
+          focusOnEntry(entry);
+        }
+      } else {
+        updateFollowButton();
+      }
+    }
+
+    function closeInfoPanel() {
+      infoPanel.classList.remove('open');
+      clearSatelliteHighlight();
+      if (selectedEntry) {
+        selectedEntry.selectRing.material.opacity = 0;
+        selectedEntry.labelEl.classList.remove('active');
+        if (selectedEntry.orbitLine) selectedEntry.orbitLine.material.opacity = selectedEntry.baseOrbitOpacity;
+      }
+      chipMap.forEach(ch => ch.classList.remove('active'));
+      selectedEntry = null;
+      isFollowing = false;
+      followMode = 'planet';
+      updateFollowButton();
+    }
+
+    btnCloseInfo.addEventListener('click', closeInfoPanel);
+
+    btnBackPlanet.addEventListener('click', () => {
+      if (!selectedEntry) return;
+      const parentEntry = selectedEntry;
+      const wasFollowingSat = isFollowing && followMode === 'satellite';
+      if (wasFollowingSat) {
+        focusOnSatelliteSystem(parentEntry);
+      } else {
+        selectBody(parentEntry.data.id, false);
+      }
+    });
+
+    btnFollow.addEventListener('click', () => {
+      if (selectedSatEntry && selectedEntry) {
+        if (isFollowing && followMode === 'satellite') {
+          isFollowing = false;
+          updateFollowButton();
+        } else {
+          focusOnSatellite(selectedEntry, selectedSatEntry);
+        }
+        return;
+      }
+      if (!selectedEntry) return;
+      if (isFollowing && followMode === 'planet') {
+        isFollowing = false;
+        updateFollowButton();
+      } else {
+        focusOnEntry(selectedEntry);
+      }
+    });
+
+    btnFollowSats.addEventListener('click', () => {
+      if (!selectedEntry || selectedEntry.satelliteEntries.length === 0) return;
+      if (isFollowing && followMode === 'satellites') {
+        isFollowing = false;
+        followMode = 'planet';
+        updateFollowButton();
+      } else {
+        focusOnSatelliteSystem(selectedEntry);
+      }
+    });
+
+    /* ============================================================
+       7B. INTERACTIVE DISTANCE MEASUREMENT TOOL (3D Line + Table)
+       ============================================================ */
+    let isMeasureMode = false;
+    let measureFirstTarget = null;
+    let measureNextId = 1;
+    let measureColorIdx = 0;
+    const measurements = [];
+    const MEASURE_COLORS = ['#38f2d1', '#ffcf5c', '#ff7e9d', '#b993ff', '#9ef06c', '#60b8ff'];
+
+    const tmpMeasWorldA = new THREE.Vector3();
+    const tmpMeasWorldB = new THREE.Vector3();
+    const tmpMeasMid = new THREE.Vector3();
+    const tmpMeasParentWorld = new THREE.Vector3();
+    const tmpMeasDir = new THREE.Vector3();
+    const tmpRealA = new THREE.Vector3();
+    const tmpRealB = new THREE.Vector3();
+
+    function makeMeasureTarget(entry, satEntry = null) {
+      if (satEntry) {
+        return {
+          key: `sat:${entry.data.id}:${satEntry.sat.name}`,
+          label: satEntry.sat.name,
+          kind: 'sat',
+          entry,
+          satEntry
+        };
+      }
+      return {
+        key: `body:${entry.data.id}`,
+        label: entry.data.name,
+        kind: 'body',
+        entry,
+        satEntry: null
+      };
+    }
+
+    function setMeasureMode(active) {
+      isMeasureMode = active;
+      measureFirstTarget = null;
+      btnMeasure.classList.toggle('measure-active', isMeasureMode);
+      measureBanner.classList.toggle('open', isMeasureMode);
+      if (isMeasureMode) {
+        satPopover.classList.remove('open');
+        measureBannerText.textContent = 'Selecciona el 1.er objeto (planeta, asteroide o satélite)';
+      }
+    }
+
+    function syncMeasurePanelVisibility() {
+      const hasAny = measurements.length > 0;
+      measurePanel.classList.toggle('open', hasAny);
+      btnMeasureClear.style.display = measurements.length > 1 ? 'inline-block' : 'none';
+    }
+
+    function formatLightTime(distKm) {
+      const sec = distKm / LIGHT_SPEED_KMS;
+      if (sec < 90) return `${formatSpanishNumber(sec, sec < 10 ? 2 : 1)} s luz`;
+      const min = sec / 60;
+      if (min < 120) return `${formatSpanishNumber(min, 1)} min luz`;
+      return `${formatSpanishNumber(min / 60, 2)} h luz`;
+    }
+
+    function formatMeasuredDistance(distKm) {
+      if (distKm < 1000000) {
+        const kmStr = `${Math.round(distKm).toLocaleString('es-ES')} km`;
+        return {
+          inline: kmStr,
+          main: kmStr,
+          sub: formatLightTime(distKm)
+        };
+      }
+      if (distKm < 30000000) {
+        const mStr = `${formatSpanishNumber(distKm / 1e6, 2)} M km`;
+        const auStr = `${formatSpanishNumber(distKm / AU_KM, 3)} UA`;
+        return {
+          inline: mStr,
+          main: mStr,
+          sub: `${auStr} · ${formatLightTime(distKm)}`
+        };
+      }
+      const mKm = distKm / 1e6;
+      const au = distKm / AU_KM;
+      const mStr = `${formatSpanishNumber(mKm, mKm >= 1000 ? 0 : 1)} M km`;
+      const auStr = `${formatSpanishNumber(au, 2)} UA`;
+      return {
+        inline: `${auStr} · ${mStr}`,
+        main: mStr,
+        sub: `${auStr} · ${formatLightTime(distKm)}`
+      };
+    }
+
+    function getMeasureTargetWorldPos(target, outVec) {
+      if (target.kind === 'sat') {
+        target.satEntry.mesh.getWorldPosition(outVec);
+      } else {
+        target.entry.bodyGroup.getWorldPosition(outVec);
+      }
+      return outVec;
+    }
+
+    function computeRealHeliocentricPosKm(entry, jd, outVec) {
+      const d = entry.data;
+      if (d.isSun || !d.semiMajorAU) {
+        return outVec.set(0, 0, 0);
+      }
+      const state = computeHeliocentricState(d, jd);
+      const rKm = state.radiusAU * AU_KM;
+      const node = THREE.MathUtils.degToRad(d.orbitNodeDeg || 0);
+      const incl = THREE.MathUtils.degToRad(d.orbitInclDeg || 0);
+      const u = state.lonRad - node;
+      const cosN = Math.cos(node), sinN = Math.sin(node);
+      const cosU = Math.cos(u), sinU = Math.sin(u);
+      const cosI = Math.cos(incl), sinI = Math.sin(incl);
+      return outVec.set(
+        rKm * (cosN * cosU - sinN * sinU * cosI),
+        rKm * (sinU * sinI),
+        -rKm * (sinN * cosU + cosN * sinU * cosI)
+      );
+    }
+
+    function computeMeasureTargetRealPosKm(target, jd, outVec) {
+      computeRealHeliocentricPosKm(target.entry, jd, outVec);
+      if (target.kind === 'sat') {
+        target.entry.bodyGroup.getWorldPosition(tmpMeasParentWorld);
+        target.satEntry.mesh.getWorldPosition(tmpMeasDir);
+        tmpMeasDir.sub(tmpMeasParentWorld);
+        if (tmpMeasDir.lengthSq() > 1e-8) {
+          tmpMeasDir.normalize();
+          outVec.addScaledVector(tmpMeasDir, target.satEntry.sat.meanDistKm);
+        }
+      }
+      return outVec;
+    }
+
+    function removeMeasurementSegment(id) {
+      const idx = measurements.findIndex(m => m.id === id);
+      if (idx === -1) return;
+      const seg = measurements[idx];
+      scene.remove(seg.line);
+      seg.line.geometry.dispose();
+      seg.line.material.dispose();
+      seg.labelEl.remove();
+      seg.rowEl.remove();
+      measurements.splice(idx, 1);
+      syncMeasurePanelVisibility();
+    }
+
+    function addMeasurementSegment(targetA, targetB) {
+      const pairKey = [targetA.key, targetB.key].sort().join('|');
+      const existing = measurements.find(m => m.pairKey === pairKey);
+      if (existing) {
+        existing.rowEl.classList.remove('measure-row-flash');
+        void existing.rowEl.offsetWidth;
+        existing.rowEl.classList.add('measure-row-flash');
+        return;
+      }
+
+      const id = measureNextId++;
+      const color = MEASURE_COLORS[measureColorIdx % MEASURE_COLORS.length];
+      measureColorIdx++;
+
+      // 3D Line connecting object A and object B
+      const positions = new Float32Array(6);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.LineBasicMaterial({
+        color: new THREE.Color(color),
+        transparent: true,
+        opacity: 0.90
+      });
+      const line = new THREE.Line(geo, mat);
+      line.frustumCulled = false;
+      scene.add(line);
+
+      // 3D Midpoint inline distance label
+      const labelEl = document.createElement('div');
+      labelEl.className = 'measure-label';
+      labelEl.style.borderColor = color;
+      measureLabelsLayer.appendChild(labelEl);
+
+      // Table row with delete trash icon
+      const rowEl = document.createElement('tr');
+      rowEl.innerHTML = `
+        <td>
+          <div class="measure-pair">
+            <span class="measure-swatch" style="background:${color};box-shadow:0 0 7px ${color}aa"></span>
+            <span>${targetA.label} ↔ ${targetB.label}</span>
+          </div>
+        </td>
+        <td class="measure-dist-cell">
+          <div class="measure-dist-main">—</div>
+          <div class="measure-dist-sub">—</div>
+        </td>
+        <td style="text-align:center;">
+          <button type="button" class="btn-del-seg" title="Borrar segmento" aria-label="Borrar segmento ${targetA.label} a ${targetB.label}">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              <path d="M10 11v6"></path>
+              <path d="M14 11v6"></path>
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+            </svg>
+          </button>
+        </td>
+      `;
+
+      const distMainEl = rowEl.querySelector('.measure-dist-main');
+      const distSubEl = rowEl.querySelector('.measure-dist-sub');
+      const delBtn = rowEl.querySelector('.btn-del-seg');
+
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        removeMeasurementSegment(id);
+      });
+
+      rowEl.addEventListener('mouseenter', () => {
+        mat.opacity = 1.0;
+        labelEl.classList.add('highlighted');
+      });
+      rowEl.addEventListener('mouseleave', () => {
+        mat.opacity = 0.90;
+        labelEl.classList.remove('highlighted');
+      });
+
+      measureTbody.appendChild(rowEl);
+
+      measurements.push({
+        id,
+        pairKey,
+        color,
+        a: targetA,
+        b: targetB,
+        line,
+        labelEl,
+        rowEl,
+        distMainEl,
+        distSubEl,
+        lastInlineText: '',
+        lastMainText: '',
+        lastSubText: ''
+      });
+
+      syncMeasurePanelVisibility();
+      updateMeasurements();
+    }
+
+    function handleMeasurePick(entry, satEntry = null) {
+      if (!isMeasureMode) return false;
+      const target = makeMeasureTarget(entry, satEntry);
+      if (!measureFirstTarget) {
+        measureFirstTarget = target;
+        measureBannerText.textContent = `Origen: ${target.label} — haz clic en el 2.º objeto`;
+      } else if (measureFirstTarget.key === target.key) {
+        measureBannerText.textContent = `Elige un 2.º objeto distinto a ${target.label}`;
+      } else {
+        addMeasurementSegment(measureFirstTarget, target);
+        setMeasureMode(false);
+      }
+      return true;
+    }
+
+    function updateMeasurements() {
+      if (measurements.length === 0) return;
+      const jd = msToJulianDate(simTimeMs);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+
+      measurements.forEach((seg) => {
+        const needsSat = seg.a.kind === 'sat' || seg.b.kind === 'sat';
+        const visible3D = !needsSat || showSatellites;
+        seg.line.visible = visible3D;
+
+        // Real astronomical distance (always updated in table)
+        computeMeasureTargetRealPosKm(seg.a, jd, tmpRealA);
+        computeMeasureTargetRealPosKm(seg.b, jd, tmpRealB);
+        const distKm = tmpRealA.distanceTo(tmpRealB);
+        const formatted = formatMeasuredDistance(distKm);
+
+        if (formatted.main !== seg.lastMainText) {
+          seg.distMainEl.textContent = formatted.main;
+          seg.lastMainText = formatted.main;
+        }
+        if (formatted.sub !== seg.lastSubText) {
+          seg.distSubEl.textContent = formatted.sub;
+          seg.lastSubText = formatted.sub;
+        }
+        if (formatted.inline !== seg.lastInlineText) {
+          seg.labelEl.textContent = formatted.inline;
+          seg.lastInlineText = formatted.inline;
+        }
+
+        if (!visible3D) {
+          seg.labelEl.style.opacity = '0';
+          return;
+        }
+
+        // Update 3D line segment vertices
+        getMeasureTargetWorldPos(seg.a, tmpMeasWorldA);
+        getMeasureTargetWorldPos(seg.b, tmpMeasWorldB);
+        const posAttr = seg.line.geometry.attributes.position;
+        posAttr.setXYZ(0, tmpMeasWorldA.x, tmpMeasWorldA.y, tmpMeasWorldA.z);
+        posAttr.setXYZ(1, tmpMeasWorldB.x, tmpMeasWorldB.y, tmpMeasWorldB.z);
+        posAttr.needsUpdate = true;
+
+        // Project 3D midpoint for inline label on the line
+        tmpMeasMid.addVectors(tmpMeasWorldA, tmpMeasWorldB).multiplyScalar(0.5);
+        tmpMeasMid.project(camera);
+        if (tmpMeasMid.z > 1) {
+          seg.labelEl.style.opacity = '0';
+          return;
+        }
+        const mx = (tmpMeasMid.x * 0.5 + 0.5) * w;
+        const my = (-tmpMeasMid.y * 0.5 + 0.5) * h;
+        if (mx < -60 || mx > w + 60 || my < -30 || my > h + 30) {
+          seg.labelEl.style.opacity = '0';
+        } else {
+          seg.labelEl.style.opacity = '1';
+          seg.labelEl.style.left = `${mx}px`;
+          seg.labelEl.style.top = `${my}px`;
+        }
+      });
+    }
+
+    btnMeasure.addEventListener('click', () => {
+      setMeasureMode(!isMeasureMode);
+    });
+
+    btnMeasureCancel.addEventListener('click', () => {
+      setMeasureMode(false);
+    });
+
+    btnMeasureAdd.addEventListener('click', () => {
+      setMeasureMode(true);
+    });
+
+    btnMeasureClear.addEventListener('click', () => {
+      while (measurements.length > 0) {
+        removeMeasurementSegment(measurements[0].id);
+      }
+    });
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        setPaused(!isPaused);
+      } else if (e.code === 'Escape') {
+        if (isMeasureMode) {
+          setMeasureMode(false);
+          return;
+        }
+        satPopover.classList.remove('open');
+        closeInfoPanel();
+      }
+    });
+
+    /* ============================================================
+       8. RAYCASTING (Click & Hover Detection without Drag Conflicts)
+       ============================================================ */
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    function getIntersectedTarget(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+
+      // Check moons first when satellites are visible & not occluded behind a planet's surface
+      if (showSatellites && moonHitMeshes.length > 0) {
+        const moonHits = raycaster.intersectObjects(moonHitMeshes, false);
+        if (moonHits.length > 0 && moonHits[0].distance < 160) {
+          const surfaceHits = raycaster.intersectObjects(planetVisualMeshes, false);
+          const occludedByPlanet = surfaceHits.length > 0 && surfaceHits[0].distance < moonHits[0].distance;
+          if (!occludedByPlanet) {
+            const ud = moonHits[0].object.userData;
+            const planetEntry = bodyEntries.find(e => e.data.id === ud.planetId);
+            if (planetEntry && ud.satEntry) {
+              return {
+                kind: 'moon',
+                planetEntry,
+                satEntry: ud.satEntry,
+                planetId: ud.planetId,
+                planetName: ud.planetName,
+                sat: ud.satData
+              };
+            }
+          }
+        }
+      }
+
+      const hits = raycaster.intersectObjects(clickableMeshes, false);
+      if (hits.length === 0) return null;
+      const bodyId = hits[0].object.userData.bodyId;
+      const entry = bodyEntries.find(e => e.data.id === bodyId);
+      return entry ? { kind: 'planet', entry } : null;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      if (camTransition) camTransition = null;
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - pointerDownPos.x;
+      const dy = e.clientY - pointerDownPos.y;
+      if (Math.hypot(dx, dy) > 6) return; // Ignore drags
+
+      const hit = getIntersectedTarget(e.clientX, e.clientY);
+      if (!hit) return;
+      if (hit.kind === 'planet') {
+        if (handleMeasurePick(hit.entry)) return;
+        selectBody(hit.entry.data.id, false);
+      } else if (hit.kind === 'moon') {
+        if (handleMeasurePick(hit.planetEntry, hit.satEntry)) return;
+        selectSatellite(hit.planetEntry, hit.satEntry, false);
+      }
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      const hit = getIntersectedTarget(e.clientX, e.clientY);
+      if (hit && hit.kind === 'moon') {
+        renderer.domElement.style.cursor = 'pointer';
+        const s = hit.sat;
+        if (isMeasureMode) {
+          const actionHint = measureFirstTarget
+            ? `Medir desde ${measureFirstTarget.label}`
+            : 'Clic como 1.er objeto';
+          hoverTooltip.innerHTML = `${s.name} (${hit.planetName})<span class="tip-sub">${actionHint}</span>`;
+        } else {
+          const dist = formatDistanceKm(s.meanDistKm);
+          const per = formatSatPeriod(s.periodDays);
+          hoverTooltip.innerHTML = `${s.name} (${hit.planetName})<span class="tip-sub">${dist} · ${per} · Clic para detalles</span>`;
+        }
+        hoverTooltip.style.left = `${e.clientX}px`;
+        hoverTooltip.style.top = `${e.clientY}px`;
+        hoverTooltip.classList.add('visible');
+      } else if (hit && hit.kind === 'planet') {
+        renderer.domElement.style.cursor = 'pointer';
+        const actionHint = isMeasureMode
+          ? (measureFirstTarget ? `Medir desde ${measureFirstTarget.label}` : 'Clic como 1.er objeto')
+          : 'Clic para detalles';
+        hoverTooltip.innerHTML = `${hit.entry.data.name}<span class="tip-sub">${actionHint}</span>`;
+        hoverTooltip.style.left = `${e.clientX}px`;
+        hoverTooltip.style.top = `${e.clientY}px`;
+        hoverTooltip.classList.add('visible');
+      } else {
+        renderer.domElement.style.cursor = isMeasureMode ? 'crosshair' : 'grab';
+        hoverTooltip.classList.remove('visible');
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerleave', () => {
+      hoverTooltip.classList.remove('visible');
+    });
+
+    /* ============================================================
+       9. ANIMATION LOOP (J2000 Ephemeris + Smooth Satellite Orbits)
+       ============================================================ */
+    const clock = new THREE.Clock();
+    const tmpProj = new THREE.Vector3();
+    const tmpWorldPos = new THREE.Vector3();
+    const tmpMoonPos = new THREE.Vector3();
+
+    function updateLabels() {
+      if (!showLabels) return;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+
+      bodyEntries.forEach((entry) => {
+        entry.bodyGroup.getWorldPosition(tmpWorldPos);
+        const camDist = camera.position.distanceTo(tmpWorldPos);
+
+        tmpProj.copy(tmpWorldPos);
+        tmpProj.y += entry.data.radius * 1.15 + 0.65;
+        tmpProj.project(camera);
+
+        const isBehind = tmpProj.z > 1;
+        if (isBehind) {
+          entry.labelEl.style.opacity = '0';
+          entry.labelEl.style.pointerEvents = 'none';
+        } else {
+          const x = (tmpProj.x * 0.5 + 0.5) * w;
+          const y = (-tmpProj.y * 0.5 + 0.5) * h;
+
+          if (x < -40 || x > w + 40 || y < -30 || y > h + 30) {
+            entry.labelEl.style.opacity = '0';
+            entry.labelEl.style.pointerEvents = 'none';
+          } else {
+            entry.labelEl.style.opacity = '1';
+            entry.labelEl.style.pointerEvents = 'auto';
+            entry.labelEl.style.left = `${x}px`;
+            entry.labelEl.style.top = `${y}px`;
+          }
+        }
+
+        // Show clickable satellite mini-labels when satellites are ON and either focused or camera is near
+        if (entry.satelliteEntries.length > 0) {
+          const showPlanetMoonLabels = showSatellites && (
+            (selectedEntry === entry && (followMode === 'satellites' || followMode === 'satellite' || selectedSatEntry || camDist < entry.maxMoonOrbit * 6.5)) ||
+            camDist < Math.max(entry.maxMoonOrbit * 4.5, 18)
+          );
+
+          entry.satelliteEntries.forEach((se) => {
+            if (!showPlanetMoonLabels) {
+              se.labelEl.style.opacity = '0';
+              se.labelEl.style.pointerEvents = 'none';
+              return;
+            }
+            se.mesh.getWorldPosition(tmpMoonPos);
+            tmpMoonPos.y += se.sat.size + 0.22;
+            tmpMoonPos.project(camera);
+            if (tmpMoonPos.z > 1) {
+              se.labelEl.style.opacity = '0';
+              se.labelEl.style.pointerEvents = 'none';
+              return;
+            }
+            const mx = (tmpMoonPos.x * 0.5 + 0.5) * w;
+            const my = (-tmpMoonPos.y * 0.5 + 0.5) * h;
+            if (mx < -20 || mx > w + 20 || my < -20 || my > h + 20) {
+              se.labelEl.style.opacity = '0';
+              se.labelEl.style.pointerEvents = 'none';
+            } else {
+              se.labelEl.style.opacity = se === selectedSatEntry ? '1' : '0.92';
+              se.labelEl.style.pointerEvents = 'auto';
+              se.labelEl.style.left = `${mx}px`;
+              se.labelEl.style.top = `${my}px`;
+            }
+          });
+        }
+      });
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      // Animate solar plasma shader gently even when paused
+      sunUniforms.uTime.value += dt * (isPaused ? 0.18 : 1.0);
+
+      if (!isPaused) {
+        const deltaDays = dt * BASE_DAYS_PER_SEC * timeMultiplier;
+        simTimeMs += deltaDays * 86400000.0;
+
+        // Update real calendar date HUD
+        updateDateDisplay(false);
+
+        // Compute exact J2000 heliocentric longitudes for current simulated date
+        const jd = msToJulianDate(simTimeMs);
+
+        bodyEntries.forEach((entry) => {
+          const d = entry.data;
+          if (d.orbitRadius > 0) {
+            entry.angle = computeHeliocentricLongitudeRad(d, jd) - entry.orbitNodeRad;
+            entry.bodyGroup.position.set(
+              Math.cos(entry.angle) * d.orbitRadius,
+              0,
+              -Math.sin(entry.angle) * d.orbitRadius
+            );
+          }
+
+          // Axial self-rotation (preserves real relative speeds: gas giants fastest, Earth/Mars ~24h,
+          // Pluto slower, Mercury & retrograde Venus very slow; smooth cap prevents strobing at 50x)
+          if (d.rotationPeriodDays) {
+            const dir = Math.sign(d.rotationPeriodDays);
+            const rotScale = timeMultiplier <= 1
+              ? Math.pow(timeMultiplier, 0.55)
+              : 1 + Math.log10(timeMultiplier) * 0.9;
+            const baseRotOmega = 1.85 / Math.pow(Math.abs(d.rotationPeriodDays), 0.58);
+            const maxRotOmega = 4.8;
+            const smoothRotOmega = maxRotOmega * Math.tanh((dir * baseRotOmega * rotScale) / maxRotOmega);
+            entry.mesh.rotation.y += smoothRotOmega * dt;
+
+            if (entry.cloudsMesh) {
+              // Clouds drift gently eastward (~8% faster than Earth's surface)
+              entry.cloudsMesh.rotation.y += smoothRotOmega * 1.08 * dt;
+            }
+          }
+
+          // Advance satellites at a calm, legible Kepler-ordered visual rate
+          // (shorter orbital period = faster angular speed, retrograde = opposite direction)
+          if (entry.satelliteEntries.length > 0 && showSatellites) {
+            const satSpeedScale = timeMultiplier <= 1
+              ? Math.pow(timeMultiplier, 0.65)
+              : 1 + Math.log10(timeMultiplier) * 1.15;
+
+            entry.satelliteEntries.forEach((se) => {
+              const dir = Math.sign(se.sat.periodDays);
+              const baseOmega = 0.42 / Math.pow(Math.abs(se.sat.periodDays), 0.38); // ~0.66 rad/s inner -> ~0.12 rad/s Luna -> ~0.013 rad/s Neso
+              const rawOmega = dir * baseOmega * satSpeedScale;
+              const maxOmega = 1.65; // Calm cap even at 50x slider speed so moons remain easy to observe & click
+              const smoothOmega = maxOmega * Math.tanh(rawOmega / maxOmega);
+              se.angle += smoothOmega * dt;
+              se.mesh.position.set(
+                Math.cos(se.angle) * se.sat.orbitRadius,
+                0,
+                -Math.sin(se.angle) * se.sat.orbitRadius
+              );
+            });
+          }
+        });
+
+        // Slow asteroid belt drift (~4.6 Earth years average period, counter-clockwise)
+        if (asteroidBelt) {
+          asteroidBelt.rotation.y += (Math.PI * 2 * deltaDays) / 1680;
+        }
+      }
+
+      // Make selection indicator ring face camera and fade away smoothly when zoomed close
+      if (selectedEntry && !selectedSatEntry) {
+        selectedEntry.selectRing.lookAt(camera.position);
+        selectedEntry.bodyGroup.getWorldPosition(tmpWorldPos);
+        const selDist = camera.position.distanceTo(tmpWorldPos);
+        const fadeStart = Math.max(selectedEntry.data.radius * 12, 22);
+        const fadeEnd = Math.max(selectedEntry.data.radius * 22, 42);
+        const ringAlpha = THREE.MathUtils.clamp((selDist - fadeStart) / (fadeEnd - fadeStart), 0, 1) * 0.82;
+        selectedEntry.selectRing.material.opacity = ringAlpha;
+      }
+
+      // Keep 3D highlight ring centered on selected satellite and facing camera
+      if (selectedSatEntry && showSatellites) {
+        selectedSatEntry.mesh.getWorldPosition(tmpMoonPos);
+        satSelectRing.position.copy(tmpMoonPos);
+        satSelectRing.lookAt(camera.position);
+        const satDist = camera.position.distanceTo(tmpMoonPos);
+        const satRingAlpha = THREE.MathUtils.clamp((satDist - selectedSatEntry.sat.size * 3.5) / (selectedSatEntry.sat.size * 6.5), 0.25, 0.9);
+        satSelectRing.material.opacity = satRingAlpha;
+        satSelectRing.visible = true;
+      } else {
+        satSelectRing.visible = false;
+      }
+
+      // Smooth camera transition or tracking of followed planet / satellite system / individual satellite
+      if (camTransition) {
+        camTransition.progress += dt / camTransition.duration;
+        const t = Math.min(camTransition.progress, 1);
+        const ease = 1 - Math.pow(1 - t, 3);
+
+        if (camTransition.trackSat) {
+          camTransition.trackSat.mesh.getWorldPosition(tmpWorldPos);
+          const deltaMove = tmpWorldPos.clone().sub(prevFollowedPos);
+          camTransition.endTarget.add(deltaMove);
+          camTransition.endPos.add(deltaMove);
+          prevFollowedPos.copy(tmpWorldPos);
+        } else if (camTransition.trackEntry) {
+          camTransition.trackEntry.bodyGroup.getWorldPosition(tmpWorldPos);
+          const deltaMove = tmpWorldPos.clone().sub(prevFollowedPos);
+          camTransition.endTarget.add(deltaMove);
+          camTransition.endPos.add(deltaMove);
+          prevFollowedPos.copy(tmpWorldPos);
+        }
+
+        camera.position.lerpVectors(camTransition.startPos, camTransition.endPos, ease);
+        controls.target.lerpVectors(camTransition.startTarget, camTransition.endTarget, ease);
+
+        if (t >= 1) {
+          camTransition = null;
+        }
+      } else if (isFollowing) {
+        if (followMode === 'satellite' && selectedSatEntry) {
+          selectedSatEntry.mesh.getWorldPosition(tmpWorldPos);
+          const deltaMove = tmpWorldPos.clone().sub(prevFollowedPos);
+          camera.position.add(deltaMove);
+          controls.target.add(deltaMove);
+          prevFollowedPos.copy(tmpWorldPos);
+        } else if (selectedEntry) {
+          selectedEntry.bodyGroup.getWorldPosition(tmpWorldPos);
+          const deltaMove = tmpWorldPos.clone().sub(prevFollowedPos);
+          camera.position.add(deltaMove);
+          controls.target.add(deltaMove);
+          prevFollowedPos.copy(tmpWorldPos);
+        }
+      }
+
+      controls.update();
+      updateLabels();
+      updateMeasurements();
+      renderer.render(scene, camera);
+    }
+
+    /* Resize handling */
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>

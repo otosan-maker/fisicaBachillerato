@@ -149,151 +149,202 @@
             <span class="subject-pill physics">Bloque · Física</span>
             <h2 id="heading-fisica">Física</h2>
           </div>
-          <p class="subject-subtitle">Electromagnetismo (electrostática, magnetismo 3D, inducción) y movimiento ondulatorio en 2D</p>
+          <p class="subject-subtitle">Electromagnetismo, movimiento ondulatorio y gravitación universal en 2D y 3D</p>
         </div>
 
-        <div class="modules-grid">
-          <!-- Física · Módulo 01: Electrostática -->
-          <article class="module-card module-electrostatica">
-            <div class="module-card-top">
-              <span class="module-number emerald">Física · 01</span>
-              <div class="module-icon-badge emerald" aria-hidden="true">
-                <svg viewBox="0 0 44 44" fill="none">
-                  <circle cx="14" cy="22" r="6.5" fill="rgba(244,63,94,0.24)" stroke="#f43f5e" stroke-width="2.2" />
-                  <path d="M11 22H17M14 19V25" stroke="#f43f5e" stroke-width="2.1" stroke-linecap="round" />
-                  <circle cx="30" cy="22" r="6.5" fill="rgba(56,189,248,0.24)" stroke="#38bdf8" stroke-width="2.2" />
-                  <path d="M27 22H33" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round" />
-                  <path d="M16 15C20 9 24 9 28 15" stroke="#34d399" stroke-width="1.8" stroke-dasharray="2.5 2.5" stroke-linecap="round" />
-                  <path d="M16 29C20 35 24 35 28 29" stroke="#34d399" stroke-width="1.8" stroke-dasharray="2.5 2.5" stroke-linecap="round" />
-                </svg>
+        <div class="physics-subsection">
+          <div class="subsection-header">
+            <h3>Electromagnetismo y Ondas</h3>
+            <span class="subsection-subtitle">Electrostática, magnetismo 3D, inducción Faraday-Lenz y ondas 2D</span>
+          </div>
+
+          <div class="modules-grid">
+            <!-- Física · Módulo 01: Electrostática -->
+            <article class="module-card module-electrostatica">
+              <div class="module-card-top">
+                <span class="module-number emerald">Física · 01</span>
+                <div class="module-icon-badge emerald" aria-hidden="true">
+                  <svg viewBox="0 0 44 44" fill="none">
+                    <circle cx="14" cy="22" r="6.5" fill="rgba(244,63,94,0.24)" stroke="#f43f5e" stroke-width="2.2" />
+                    <path d="M11 22H17M14 19V25" stroke="#f43f5e" stroke-width="2.1" stroke-linecap="round" />
+                    <circle cx="30" cy="22" r="6.5" fill="rgba(56,189,248,0.24)" stroke="#38bdf8" stroke-width="2.2" />
+                    <path d="M27 22H33" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round" />
+                    <path d="M16 15C20 9 24 9 28 15" stroke="#34d399" stroke-width="1.8" stroke-dasharray="2.5 2.5" stroke-linecap="round" />
+                    <path d="M16 29C20 35 24 35 28 29" stroke="#34d399" stroke-width="1.8" stroke-dasharray="2.5 2.5" stroke-linecap="round" />
+                  </svg>
+                </div>
               </div>
-            </div>
 
-            <h3>Simulador de Electrostática</h3>
-            <p class="module-desc">
-              Coloca cargas eléctricas puntuales en un plano cartesiano 2D y mide en tiempo real la fuerza eléctrica,
-              el vector campo eléctrico y el potencial en múltiples puntos testigo.
-            </p>
+              <h3>Simulador de Electrostática</h3>
+              <p class="module-desc">
+                Coloca cargas eléctricas puntuales en un plano cartesiano 2D y mide en tiempo real la fuerza eléctrica,
+                el vector campo eléctrico y el potencial en múltiples puntos testigo.
+              </p>
 
-            <ul class="module-features">
-              <li>Cargas positivas y negativas arrastrables con cálculo exacto en el Sistema Internacional.</li>
-              <li>Modo <em>Fuerzas por carga + Suma</em> con construcción geométrica (paralelogramo y polígono).</li>
-              <li>Líneas de campo eléctrico (RK4), rejilla vectorial y mapa de curvas equipotenciales.</li>
-              <li>Escenas precargadas: dipolo eléctrico, cuadrupolo, triángulo equilátero y placas paralelas.</li>
-            </ul>
+              <ul class="module-features">
+                <li>Cargas positivas y negativas arrastrables con cálculo exacto en el Sistema Internacional.</li>
+                <li>Modo <em>Fuerzas por carga + Suma</em> con construcción geométrica (paralelogramo y polígono).</li>
+                <li>Líneas de campo eléctrico (RK4), rejilla vectorial y mapa de curvas equipotenciales.</li>
+                <li>Escenas precargadas: dipolo eléctrico, cuadrupolo, triángulo equilátero y placas paralelas.</li>
+              </ul>
 
-            <div class="module-card-footer">
-              <span class="module-meta-chip">Cargas · Campo E · Fuerza F · Potencial V</span>
-              <a class="module-cta-btn emerald" href="20-fisica/01-electromagnetismo/electroestatica.html">
-                Entrar en Electrostática →
-              </a>
-            </div>
-          </article>
-
-          <!-- Física · Módulo 02: Magnetismo 3D Isométrico -->
-          <article class="module-card module-magnetismo">
-            <div class="module-card-top">
-              <span class="module-number amber">Física · 02</span>
-              <div class="module-icon-badge amber" aria-hidden="true">
-                <svg viewBox="0 0 44 44" fill="none">
-                  <path d="M22 6V38" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round" />
-                  <path d="M19 10L22 6L25 10" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-                  <ellipse cx="22" cy="22" rx="14" ry="6.5" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3 2.5" />
-                  <ellipse cx="22" cy="22" rx="9" ry="4" stroke="#f59e0b" stroke-width="1.8" />
-                </svg>
+              <div class="module-card-footer">
+                <span class="module-meta-chip">Cargas · Campo E · Fuerza F · Potencial V</span>
+                <a class="module-cta-btn emerald" href="20-fisica/01-electromagnetismo/electroestatica.html">
+                  Entrar en Electrostática →
+                </a>
               </div>
-            </div>
+            </article>
 
-            <h3>Corrientes Eléctricas, Campo Magnético y Dipolo 3D</h3>
-            <p class="module-desc">
-              Simulador en perspectiva isométrica 3D para colocar cables con corriente eléctrica, observar el campo
-              magnético B que generan y medir su interacción con brújulas (dipolos magnéticos).
-            </p>
-
-            <ul class="module-features">
-              <li>Proyección 3D isométrica con órbita libre, vista en planta y conductores en eje Z, X o Y.</li>
-              <li>Regla de la mano derecha: corriente animada, anillos 3D y líneas de campo cerradas (RK4).</li>
-              <li>Brújulas 3D con alineación dinámica, modo manual para medir par motor τ, energía U y fuerza ∇(μ·B).</li>
-              <li>Cargas eléctricas móviles en el plano XY con velocidad v para visualizar la fuerza de Lorentz F = q(v × B) en 3D.</li>
-              <li>Descomposición vectorial <em>Campos por cable + Suma</em> y 6 escenas de ejemplo (Oersted, Lorentz, pares, cuadrupolo).</li>
-            </ul>
-
-            <div class="module-card-footer">
-              <span class="module-meta-chip">3D Isométrico · Biot-Savart · Dipolo</span>
-              <a class="module-cta-btn amber" href="20-fisica/01-electromagnetismo/magnetismo.html">
-                Entrar en Magnetismo 3D →
-              </a>
-            </div>
-          </article>
-
-          <!-- Física · Módulo 03: Inducción Electromagnética 3D -->
-          <article class="module-card module-induccion">
-            <div class="module-card-top">
-              <span class="module-number cyan">Física · 03</span>
-              <div class="module-icon-badge cyan" aria-hidden="true">
-                <svg viewBox="0 0 44 44" fill="none">
-                  <ellipse cx="16" cy="22" rx="4.5" ry="12" stroke="#22d3ee" stroke-width="2.2" />
-                  <ellipse cx="22" cy="22" rx="4.5" ry="12" stroke="#22d3ee" stroke-width="2.2" />
-                  <ellipse cx="28" cy="22" rx="4.5" ry="12" stroke="#22d3ee" stroke-width="2.2" />
-                  <rect x="6" y="19" width="12" height="6" rx="1.5" fill="#f43f5e" />
-                  <rect x="26" y="19" width="12" height="6" rx="1.5" fill="#3b82f6" />
-                </svg>
+            <!-- Física · Módulo 02: Magnetismo 3D Isométrico -->
+            <article class="module-card module-magnetismo">
+              <div class="module-card-top">
+                <span class="module-number amber">Física · 02</span>
+                <div class="module-icon-badge amber" aria-hidden="true">
+                  <svg viewBox="0 0 44 44" fill="none">
+                    <path d="M22 6V38" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round" />
+                    <path d="M19 10L22 6L25 10" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                    <ellipse cx="22" cy="22" rx="14" ry="6.5" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3 2.5" />
+                    <ellipse cx="22" cy="22" rx="9" ry="4" stroke="#f59e0b" stroke-width="1.8" />
+                  </svg>
+                </div>
               </div>
-            </div>
 
-            <h3>Inducción Electromagnética 3D (Faraday-Lenz)</h3>
-            <p class="module-desc">
-              Simulador 3D interactivo con bobina de N vueltas (desde N = 1) para explorar las leyes de Faraday y Lenz:
-              fija una corriente para generar campo magnético o mueve un dipolo por su eje para medir la corriente inducida.
-            </p>
+              <h3>Corrientes Eléctricas, Campo Magnético y Dipolo 3D</h3>
+              <p class="module-desc">
+                Simulador en perspectiva isométrica 3D para colocar cables con corriente eléctrica, observar el campo
+                magnético B que generan y medir su interacción con brújulas (dipolos magnéticos).
+              </p>
 
-            <ul class="module-features">
-              <li>Bobina helicoidal 3D configurable (N = 1 a 20 vueltas, radio R y resistencia eléctrica).</li>
-              <li>Modo <em>Medir corriente inducida</em>: galvanómetro analógico, osciloscopio Φ<sub>B</sub>(t) / I<sub>ind</sub>(t) y vector de Lenz.</li>
-              <li>Modo <em>Espira móvil · Electrones (Lorentz)</em>: imán fijo, espira arrastrable y 1 a 16 electrones mostrando v, B y F = q(v × B).</li>
-              <li>Modo <em>Fijar corriente</em>: campo magnético 3D (Biot-Savart / RK4) generado por la espira o solenoide.</li>
-            </ul>
+              <ul class="module-features">
+                <li>Proyección 3D isométrica con órbita libre, vista en planta y conductores en eje Z, X o Y.</li>
+                <li>Regla de la mano derecha: corriente animada, anillos 3D y líneas de campo cerradas (RK4).</li>
+                <li>Brújulas 3D con alineación dinámica, modo manual para medir par motor τ, energía U y fuerza ∇(μ·B).</li>
+                <li>Cargas eléctricas móviles en el plano XY con velocidad v para visualizar la fuerza de Lorentz F = q(v × B) en 3D.</li>
+                <li>Descomposición vectorial <em>Campos por cable + Suma</em> y 6 escenas de ejemplo (Oersted, Lorentz, pares, cuadrupolo).</li>
+              </ul>
 
-            <div class="module-card-footer">
-              <span class="module-meta-chip">Faraday-Lenz · Bobina N vueltas · Dipolo</span>
-              <a class="module-cta-btn cyan" href="20-fisica/01-electromagnetismo/induccion.html">
-                Entrar en Inducción 3D →
-              </a>
-            </div>
-          </article>
-
-          <!-- Física · Módulo 04: Movimiento Ondulatorio 2D -->
-          <article class="module-card module-ondas">
-            <div class="module-card-top">
-              <span class="module-number rose">Física · 04</span>
-              <div class="module-icon-badge rose" aria-hidden="true">
-                <svg viewBox="0 0 44 44" fill="none">
-                  <path d="M5 22C9 10 13 10 17 22C21 34 25 34 29 22C31.5 14.5 34 12 36 16" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" />
-                  <circle cx="36" cy="16" r="4.5" fill="#f43f5e" stroke="#ffffff" stroke-width="1.5" />
-                </svg>
+              <div class="module-card-footer">
+                <span class="module-meta-chip">3D Isométrico · Biot-Savart · Dipolo</span>
+                <a class="module-cta-btn amber" href="20-fisica/01-electromagnetismo/magnetismo.html">
+                  Entrar en Magnetismo 3D →
+                </a>
               </div>
-            </div>
+            </article>
 
-            <h3>Movimiento Ondulatorio 2D (Ondas y MAS)</h3>
-            <p class="module-desc">
-              Simulador 2D para visualizar cómo una oscilación periódica genera una onda: ajusta frecuencia, amplitud
-              y velocidad de propagación alternando entre foco fijo con estela hacia atrás y punto móvil por el eje X.
-            </p>
+            <!-- Física · Módulo 03: Inducción Electromagnética 3D -->
+            <article class="module-card module-induccion">
+              <div class="module-card-top">
+                <span class="module-number cyan">Física · 03</span>
+                <div class="module-icon-badge cyan" aria-hidden="true">
+                  <svg viewBox="0 0 44 44" fill="none">
+                    <ellipse cx="16" cy="22" rx="4.5" ry="12" stroke="#22d3ee" stroke-width="2.2" />
+                    <ellipse cx="22" cy="22" rx="4.5" ry="12" stroke="#22d3ee" stroke-width="2.2" />
+                    <ellipse cx="28" cy="22" rx="4.5" ry="12" stroke="#22d3ee" stroke-width="2.2" />
+                    <rect x="6" y="19" width="12" height="6" rx="1.5" fill="#f43f5e" />
+                    <rect x="26" y="19" width="12" height="6" rx="1.5" fill="#3b82f6" />
+                  </svg>
+                </div>
+              </div>
 
-            <ul class="module-features">
-              <li><strong>Dos visiones conmutables:</strong> foco en <em>X fija</em> con estela retrocediendo o <em>punto móvil</em> trazando la onda en el eje X.</li>
-              <li>Controles en tiempo real de amplitud A, frecuencia f, velocidad de propagación v y fase inicial φ₀.</li>
-              <li>Cotas dinámicas de amplitud A y longitud de onda λ, vectores MAS (v<sub>y</sub>, a<sub>y</sub>) y círculo fasor opcional.</li>
-              <li>Ecuación instantánea de la onda y magnitudes características (T, ω, λ, k) en el Sistema Internacional.</li>
-            </ul>
+              <h3>Inducción Electromagnética 3D (Faraday-Lenz)</h3>
+              <p class="module-desc">
+                Simulador 3D interactivo con bobina de N vueltas (desde N = 1) para explorar las leyes de Faraday y Lenz:
+                fija una corriente para generar campo magnético o mueve un dipolo por su eje para medir la corriente inducida.
+              </p>
 
-            <div class="module-card-footer">
-              <span class="module-meta-chip">2D · MAS · Amplitud A · Longitud λ</span>
-              <a class="module-cta-btn rose" href="20-fisica/02-ondas/ondas.html">
-                Entrar en Ondas 2D →
-              </a>
-            </div>
-          </article>
+              <ul class="module-features">
+                <li>Bobina helicoidal 3D configurable (N = 1 a 20 vueltas, radio R y resistencia eléctrica).</li>
+                <li>Modo <em>Medir corriente inducida</em>: galvanómetro analógico, osciloscopio Φ<sub>B</sub>(t) / I<sub>ind</sub>(t) y vector de Lenz.</li>
+                <li>Modo <em>Espira móvil · Electrones (Lorentz)</em>: imán fijo, espira arrastrable y 1 a 16 electrones mostrando v, B y F = q(v × B).</li>
+                <li>Modo <em>Fijar corriente</em>: campo magnético 3D (Biot-Savart / RK4) generado por la espira o solenoide.</li>
+              </ul>
+
+              <div class="module-card-footer">
+                <span class="module-meta-chip">Faraday-Lenz · Bobina N vueltas · Dipolo</span>
+                <a class="module-cta-btn cyan" href="20-fisica/01-electromagnetismo/induccion.html">
+                  Entrar en Inducción 3D →
+                </a>
+              </div>
+            </article>
+
+            <!-- Física · Módulo 04: Movimiento Ondulatorio 2D -->
+            <article class="module-card module-ondas">
+              <div class="module-card-top">
+                <span class="module-number rose">Física · 04</span>
+                <div class="module-icon-badge rose" aria-hidden="true">
+                  <svg viewBox="0 0 44 44" fill="none">
+                    <path d="M5 22C9 10 13 10 17 22C21 34 25 34 29 22C31.5 14.5 34 12 36 16" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" />
+                    <circle cx="36" cy="16" r="4.5" fill="#f43f5e" stroke="#ffffff" stroke-width="1.5" />
+                  </svg>
+                </div>
+              </div>
+
+              <h3>Movimiento Ondulatorio 2D (Ondas y MAS)</h3>
+              <p class="module-desc">
+                Simulador 2D para visualizar cómo una oscilación periódica genera una onda: ajusta frecuencia, amplitud
+                y velocidad de propagación alternando entre foco fijo con estela hacia atrás y punto móvil por el eje X.
+              </p>
+
+              <ul class="module-features">
+                <li><strong>Dos visiones conmutables:</strong> foco en <em>X fija</em> con estela retrocediendo o <em>punto móvil</em> trazando la onda en el eje X.</li>
+                <li>Controles en tiempo real de amplitud A, frecuencia f, velocidad de propagación v y fase inicial φ₀.</li>
+                <li>Cotas dinámicas de amplitud A y longitud de onda λ, vectores MAS (v<sub>y</sub>, a<sub>y</sub>) y círculo fasor opcional.</li>
+                <li>Ecuación instantánea de la onda y magnitudes características (T, ω, λ, k) en el Sistema Internacional.</li>
+              </ul>
+
+              <div class="module-card-footer">
+                <span class="module-meta-chip">2D · MAS · Amplitud A · Longitud λ</span>
+                <a class="module-cta-btn rose" href="20-fisica/02-ondas/ondas.html">
+                  Entrar en Ondas 2D →
+                </a>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Subsección dentro de Física: Gravedad -->
+        <div class="physics-subsection" id="seccion-gravedad">
+          <div class="subsection-header">
+            <h3>Gravedad</h3>
+            <span class="subsection-subtitle">Gravitación universal, leyes de Kepler y mecánica celeste en 3D</span>
+          </div>
+
+          <div class="modules-grid">
+            <!-- Gravedad · Módulo 01: Sistema Solar 3D -->
+            <article class="module-card module-sistema-solar">
+              <div class="module-card-top">
+                <span class="module-number gold">Gravedad · 01</span>
+                <div class="module-icon-badge gold" aria-hidden="true">
+                  <svg viewBox="0 0 44 44" fill="none">
+                    <circle cx="22" cy="22" r="8" fill="#fbbf24" />
+                    <ellipse cx="22" cy="22" rx="17" ry="6.5" transform="rotate(-18 22 22)" stroke="#38bdf8" stroke-width="2" />
+                    <circle cx="35.5" cy="17.5" r="3" fill="#60a5fa" stroke="#ffffff" stroke-width="1.2" />
+                  </svg>
+                </div>
+              </div>
+
+              <h3>Sistema Solar 3D — Simulador Interactivo</h3>
+              <p class="module-desc">
+                Simulador astronómico 3D con Three.js, efemérides reales J2000.0, texturas de la NASA/USGS, los 8 planetas,
+                48 satélites naturales interactivos, cinturón de asteroides (Ceres, Vesta, Palas, Higía) y Plutón con sus 5 lunas.
+              </p>
+
+              <ul class="module-features">
+                <li>Órbitas 3D con velocidades keplerianas, planos orbitales corregidos y selector de fecha astronómica.</li>
+                <li>Fichas completas de planetas, asteroides y satélites con cámara de seguimiento individual.</li>
+                <li>Herramienta <em>↔ Medir</em> para calcular en tiempo real distancias en km, UA y tiempo-luz entre dos cuerpos.</li>
+                <li>Control de velocidad temporal logarítmico (de horas/s a años/s) y rotación axial proporcional.</li>
+              </ul>
+
+              <div class="module-card-footer">
+                <span class="module-meta-chip">Three.js 3D · Kepler · J2000 · 48 Lunas</span>
+                <a class="module-cta-btn gold" href="20-fisica/03-sistema_solar/sistema-solar.html">
+                  Entrar en Sistema Solar 3D →
+                </a>
+              </div>
+            </article>
+          </div>
         </div>
       </section>
 

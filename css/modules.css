@@ -146,6 +146,40 @@
   color: #c7d2fe;
 }
 
+.physics-subsection {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 4px;
+  scroll-margin-top: 84px;
+}
+
+.subsection-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding-left: 12px;
+  border-left: 3px solid rgba(52, 211, 153, 0.65);
+}
+
+#seccion-gravedad .subsection-header {
+  border-left-color: rgba(250, 204, 21, 0.78);
+}
+
+.subsection-header h3 {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: #f1f5f9;
+  letter-spacing: -0.01em;
+}
+
+.subsection-subtitle {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
 /* ==========================================================================
    Landing Page (index.html)
    ========================================================================== */
@@ -307,6 +341,20 @@
   color: #818cf8;
 }
 
+.module-sistema-solar {
+  background:
+    radial-gradient(circle at 90% 10%, rgba(250, 204, 21, 0.15), transparent 48%),
+    rgba(15, 23, 42, 0.88);
+}
+
+.module-sistema-solar:hover {
+  border-color: rgba(250, 204, 21, 0.54);
+}
+
+.module-sistema-solar .module-features li::before {
+  color: #facc15;
+}
+
 .module-card-top {
   display: flex;
   align-items: center;
@@ -362,6 +410,12 @@
   color: #c7d2fe;
 }
 
+.module-number.gold {
+  background: rgba(250, 204, 21, 0.14);
+  border-color: rgba(250, 204, 21, 0.42);
+  color: #fef08a;
+}
+
 .module-icon-badge {
   width: 52px;
   height: 52px;
@@ -400,6 +454,11 @@
 .module-icon-badge.indigo {
   background: rgba(99, 102, 241, 0.16);
   border-color: rgba(129, 140, 248, 0.38);
+}
+
+.module-icon-badge.gold {
+  background: rgba(250, 204, 21, 0.14);
+  border-color: rgba(250, 204, 21, 0.36);
 }
 
 .module-icon-badge svg {
@@ -524,6 +583,11 @@
 .module-cta-btn.indigo {
   background: linear-gradient(135deg, #818cf8, #6366f1);
   color: #0f0d2b;
+}
+
+.module-cta-btn.gold {
+  background: linear-gradient(135deg, #fde047, #eab308);
+  color: #271a02;
 }
 
 .module-cta-btn.disabled {
